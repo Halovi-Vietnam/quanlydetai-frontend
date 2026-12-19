@@ -1,0 +1,72 @@
+.converted-hours-preview-modal {
+  .modal-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .modal-title-main {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+  }
+
+  .modal-title-heading {
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .modal-title-pub {
+    display: block;
+    font-size: 14px;
+    line-height: 1.5;
+    word-break: break-word;
+    white-space: normal;
+  }
+
+  .loading-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 200px;
+  }
+
+  .preview-content {
+    .table-header-row {
+      margin: 12px 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .summary-descriptions {
+      border-radius: 10px;
+      overflow: hidden;
+
+      .ant-descriptions-item-label {
+        background: #fafafa;
+        font-weight: 500;
+      }
+    }
+
+    .authors-breakdown-table {
+      margin-top: 4px;
+
+      .ant-table-cell:nth-child(2) {
+        word-break: break-word;
+        white-space: normal;
+      }
+
+      .viewer-row > td {
+        background: #f9f0ff !important;
+      }
+    }
+  }
+}

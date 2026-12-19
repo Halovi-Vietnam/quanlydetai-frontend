@@ -1,0 +1,746 @@
+/**
+ * Global Styles - Top Menu Layout
+ * Professional & Modern Design
+ */
+
+/* ========== TOP MENU LAYOUT STYLES ========== */
+
+// Header với logo và title
+.khcn-top-header-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  height: 100%;
+  padding: 0 4px;
+  
+  &:hover {
+    text-decoration: none;
+  }
+}
+
+.khcn-logo-wrapper {
+  display: flex;
+  align-items: center;
+  
+  img {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    object-fit: contain;
+  }
+}
+
+.khcn-title-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+}
+
+.khcn-title-line1,
+.khcn-title-line2 {
+  font-weight: 700;
+  color: #f5a623;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.khcn-title-line1 {
+  font-size: 15px;
+}
+
+.khcn-title-line2 {
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+// User dropdown trên top menu
+.khcn-user-trigger-top {
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+  }
+}
+
+.khcn-user-text-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.25;
+  max-width: 180px;
+}
+
+.khcn-user-name-top {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.9);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.khcn-user-role-top {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.8);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ========== PRO LAYOUT TOP MENU OVERRIDES ========== */
+
+// Header styling với gradient xanh dương #1890ff
+.ant-pro-top-nav-header {
+  background: linear-gradient(135deg, #0050b3 0%, #1890ff 50%, #40a9ff 100%) !important;
+  box-shadow: 0 4px 16px rgba(24, 144, 255, 0.35);
+  
+  .ant-pro-top-nav-header-main {
+    max-width: 100%;
+    padding: 0 24px;
+    background: transparent !important;
+  }
+  
+  .ant-pro-top-nav-header-logo {
+    background: transparent !important;
+  }
+}
+
+// Menu styling cho top nav - FIX: Đảm bảo text màu trắng rõ ràng
+.ant-pro-top-nav-header-menu,
+.ant-pro-top-nav-header .ant-pro-top-nav-header-menu {
+  .ant-menu,
+  .ant-menu-horizontal,
+  .ant-menu-light {
+    background: transparent !important;
+    border-bottom: none !important;
+    line-height: 58px;
+    color: #fff !important;
+    
+    // Tất cả menu items - compact hơn để đủ chỗ
+    .ant-menu-item,
+    .ant-menu-submenu,
+    .ant-menu-overflow-item {
+      padding: 0 10px !important;
+      margin: 0 1px !important;
+      border-radius: 6px;
+      color: #fff !important;
+      
+      // Tất cả text và links - font nhỏ hơn để compact
+      &,
+      a,
+      span,
+      .ant-menu-title-content {
+        color: #fff !important;
+        font-weight: 500;
+        font-size: 13px;
+      }
+      
+      // Icons - nhỏ hơn
+      .anticon,
+      .ant-menu-item-icon {
+        color: #fff !important;
+        font-size: 14px;
+      }
+      
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.18) !important;
+        
+        &,
+        a,
+        span,
+        .ant-menu-title-content,
+        .anticon {
+          color: #fff !important;
+        }
+      }
+    }
+    
+    // Selected state
+    .ant-menu-item-selected,
+    .ant-menu-submenu-selected,
+    .ant-menu-item-active {
+      background-color: rgba(255, 255, 255, 0.22) !important;
+      
+      &::after {
+        display: none !important;
+      }
+      
+      &,
+      a,
+      span,
+      .ant-menu-title-content,
+      .anticon {
+        color: #fff !important;
+      }
+    }
+    
+    // Submenu title (dropdown trigger)
+    .ant-menu-submenu-title {
+      display: flex !important;
+      align-items: center;
+      gap: 6px;
+      color: #fff !important;
+      padding: 0 14px !important;
+      
+      &,
+      span,
+      .ant-menu-title-content,
+      .anticon,
+      .ant-menu-submenu-arrow {
+        color: #fff !important;
+      }
+    }
+  }
+}
+
+// Dropdown menu styling - FIX: Text màu đen rõ ràng trên nền trắng, width rộng hơn
+.ant-menu-submenu-popup {
+  .ant-menu {
+    padding: 8px !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    min-width: 270px !important;
+    width: max-content !important;
+    max-width: 420px !important;
+    box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.12), 
+                0 3px 6px -4px rgba(0, 0, 0, 0.15), 
+                0 9px 28px 8px rgba(0, 0, 0, 0.08);
+    
+    // Menu item trong dropdown - text màu đen, width đủ rộng
+    .ant-menu-item {
+      color: rgba(0, 0, 0, 0.88) !important;
+      margin: 4px 0 !important;
+      padding: 10px 16px !important;
+      border-radius: 8px !important;
+      height: auto !important;
+      line-height: 1.6 !important;
+      font-size: 14px !important;
+      white-space: nowrap !important;
+      
+      a {
+        color: rgba(0, 0, 0, 0.88) !important;
+        display: block;
+        width: 100%;
+      }
+      
+      .anticon {
+        color: rgba(0, 0, 0, 0.65) !important;
+        margin-right: 10px;
+        font-size: 15px;
+      }
+      
+      .ant-menu-title-content {
+        color: rgba(0, 0, 0, 0.88) !important;
+        font-weight: 400;
+        // Hiện đầy đủ text trong dropdown, không cắt bằng dấu ...
+        white-space: nowrap !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+      }
+      
+      &:hover {
+        background-color: #e6f7ff !important;
+        color: #1890ff !important;
+        
+        a, .ant-menu-title-content {
+          color: #1890ff !important;
+        }
+        
+        .anticon {
+          color: #1890ff !important;
+        }
+      }
+      
+      &.ant-menu-item-selected {
+        background-color: #e6f7ff !important;
+        color: #1890ff !important;
+        font-weight: 500;
+        
+        a, .ant-menu-title-content {
+          color: #1890ff !important;
+        }
+        
+        .anticon {
+          color: #1890ff !important;
+        }
+      }
+    }
+
+    // Gạch phân cách giữa nhóm "Người dùng & phân quyền" và nhóm "Danh mục / Nhật ký / Cấu hình"
+    .ant-menu-item[data-menu-id$="/admin/catalog"] {
+      position: relative;
+      margin-top: 16px !important;
+      padding-top: 16px !important;
+      // Đường kẻ kéo dài hết bề ngang popup (bù lại padding 8px của .ant-menu)
+      &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -8px;
+        right: -8px;
+        border-top: 1px solid #e8e8e8;
+      }
+    }
+    
+    // Submenu trong dropdown
+    .ant-menu-submenu {
+      .ant-menu-submenu-title {
+        color: rgba(0, 0, 0, 0.88) !important;
+        padding: 8px 16px !important;
+        border-radius: 6px;
+        
+        .anticon {
+          color: rgba(0, 0, 0, 0.65) !important;
+        }
+        
+        .ant-menu-title-content {
+          color: rgba(0, 0, 0, 0.88) !important;
+        }
+        
+        &:hover {
+          background-color: #f5f5f5 !important;
+        }
+      }
+    }
+  }
+}
+
+// Override cho tất cả popup menu từ top nav - width rộng, style đẹp
+.ant-pro-top-nav-header .ant-menu-submenu-popup,
+.ant-menu-submenu-popup.ant-menu-submenu-placement-bottomLeft,
+.ant-menu-submenu-popup.ant-menu-submenu-placement-bottomRight {
+  .ant-menu {
+    background: #fff !important;
+    min-width: 270px !important;
+    width: max-content !important;
+    max-width: 420px !important;
+    padding: 6px !important;
+    border-radius: 10px !important;
+    
+    .ant-menu-item {
+      color: rgba(0, 0, 0, 0.85) !important;
+      padding: 10px 16px !important;
+      margin: 3px 0 !important;
+      border-radius: 6px !important;
+      font-size: 14px !important;
+      
+      &:hover {
+        color: #1890ff !important;
+        background: #e6f7ff !important;
+      }
+      
+      a,
+      .ant-menu-title-content {
+        color: inherit !important;
+        white-space: nowrap !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+      }
+      
+      &.ant-menu-item-selected {
+        color: #1890ff !important;
+        background: #e6f7ff !important;
+        font-weight: 500 !important;
+      }
+    }
+  }
+}
+
+// Actions area (notifications, user)
+.ant-pro-top-nav-header-main-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ========== LEGACY SIDEBAR STYLES (fallback) ========== */
+
+.khcn-menu-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 12px;
+}
+
+.khcn-menu-header-collapsed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 0;
+}
+
+/* ========== HEADER RIGHT ========== */
+
+.khcn-header-right {
+  display: flex;
+  align-items: center;
+  padding-right: 24px;
+}
+
+.khcn-header-icon {
+  font-size: 18px;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.75);
+  transition: color 0.3s;
+  
+  &:hover {
+    color: #fff;
+  }
+}
+
+.khcn-user-trigger {
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: background-color 0.3s;
+  
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+  }
+}
+
+.khcn-user-name-header {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.9);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.khcn-user-dropdown-info {
+  padding: 4px 0;
+  white-space: normal;
+}
+
+.khcn-user-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.khcn-user-role {
+  display: block;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+  margin-top: 2px;
+  white-space: normal;
+  line-height: 1.4;
+}
+
+.ant-dropdown-menu-item:has(.khcn-user-dropdown-info) {
+  height: auto;
+  white-space: normal;
+
+  .ant-dropdown-menu-title-content {
+    white-space: normal;
+  }
+}
+
+/* ========== SUBMENU ICONS ========== */
+
+// Custom submenu item với icon
+.khcn-submenu-item {
+  display: flex !important;
+  align-items: center;
+  
+  .anticon {
+    margin-right: 8px;
+    font-size: 14px;
+    min-width: 14px;
+  }
+}
+
+// Fix menu item text overflow
+.ant-pro-base-menu .ant-menu-title-content {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ========== PROFILE MODULE ENHANCEMENTS ========== */
+
+// Profile page container
+.profile-me-page,
+.profile-list-page,
+.profile-detail-page {
+  .ant-page-header {
+    padding: 16px 24px;
+  }
+}
+
+// Pro components enhancements
+.ant-pro-form {
+  .ant-form-item {
+    margin-bottom: 16px;
+  }
+}
+
+.ant-pro-table {
+  .ant-pro-table-search {
+    margin-bottom: 16px;
+    padding: 16px;
+    background: #fff;
+    border-radius: 8px;
+  }
+}
+
+// Editable table improvements
+.ant-pro-edit-table {
+  .ant-table {
+    border-radius: 8px;
+    overflow: hidden;
+  }
+}
+
+// List improvements
+.ant-pro-list {
+  .ant-pro-list-row {
+    border-radius: 8px;
+    transition: background-color 0.2s;
+
+    &:hover {
+      background-color: #fafafa;
+    }
+  }
+}
+
+// Card improvements for profile
+.ant-card {
+  &.profile-header-card,
+  &.profile-tabs-card,
+  &.summary-card {
+    .ant-card-body {
+      padding: 24px;
+    }
+  }
+}
+
+// Timeline improvements
+.ant-timeline {
+  .ant-timeline-item-content {
+    padding-bottom: 16px;
+  }
+}
+
+// Progress improvements
+.ant-progress-circle {
+  .ant-progress-text {
+    font-weight: 600;
+  }
+}
+
+// Tag improvements
+.ant-tag {
+  &.status-tag {
+    font-weight: 500;
+  }
+}
+
+// Drawer improvements
+.ant-drawer {
+  .ant-drawer-body {
+    padding: 24px;
+  }
+
+  .ant-drawer-footer {
+    padding: 16px 24px;
+    border-top: 1px solid #f0f0f0;
+  }
+}
+
+// Alert improvements
+.profile-alert {
+  .ant-alert-message {
+    font-weight: 600;
+  }
+}
+
+// Descriptions improvements
+.ant-descriptions {
+  .ant-descriptions-item-label {
+    color: #666;
+  }
+
+  .ant-descriptions-item-content {
+    color: #1a1a2e;
+  }
+}
+
+/* ========== PRO TABLE COMPACT FILTER ========== */
+// Bộ lọc ProTable — nhãn (có dấu :) canh giữa dọc với input/dropdown
+.ant-pro-table-search {
+  padding: 12px 16px !important;
+  margin-bottom: 0 !important;
+
+  .ant-form {
+    gap: 8px !important;
+  }
+
+  .ant-form-item {
+    margin-bottom: 8px !important;
+  }
+
+  .ant-row {
+    row-gap: 8px !important;
+  }
+}
+
+.ant-pro-query-filter {
+  padding: 12px 16px !important;
+
+  .ant-form-item {
+    margin-bottom: 8px !important;
+  }
+
+  // Horizontal form mặc định baseline → đổi center
+  .ant-form-item-row {
+    display: flex !important;
+    flex-wrap: nowrap;
+    align-items: center !important;
+  }
+
+  .ant-form-item-label {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    padding-bottom: 0 !important;
+    align-self: center !important;
+
+    > label {
+      display: inline-flex !important;
+      align-items: center !important;
+      height: 32px !important;
+      line-height: 32px !important;
+      font-size: 13px !important;
+      font-weight: 400 !important;
+      white-space: nowrap;
+    }
+
+    > label::after {
+      line-height: 32px !important;
+      margin-inline: 2px 8px !important;
+    }
+  }
+
+  .ant-form-item-control {
+    flex: 1 1 0 !important;
+    min-width: 0;
+    align-self: center !important;
+  }
+
+  .ant-form-item-control-input {
+    min-height: 32px !important;
+    align-items: center !important;
+  }
+
+  .ant-form-item-control-input-content {
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+  }
+
+  .ant-pro-query-filter-row {
+    align-items: center !important;
+  }
+
+  .ant-pro-query-filter-actions {
+    margin-bottom: 8px !important;
+  }
+}
+
+// Page header và content căn chỉnh thẳng hàng
+.ant-pro-page-container-warp,
+.ant-pro-page-container {
+  // Page header - padding-left 32px giống bộ lọc
+  .ant-page-header {
+    padding: 12px 32px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    
+    .ant-page-header-heading {
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      flex-direction: row !important;
+      
+      .ant-page-header-heading-left {
+        flex: none;
+        margin: 0 !important;
+        
+        .ant-page-header-heading-title {
+          font-size: 18px;
+          font-weight: 600;
+          margin: 0;
+        }
+      }
+      
+      .ant-page-header-heading-extra {
+        margin: 0 !important;
+      }
+    }
+  }
+  
+  // Breadcrumb bên phải
+  nav.ant-breadcrumb {
+    position: absolute !important;
+    right: 32px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    margin: 0 !important;
+    font-size: 12px !important;
+    
+    .ant-breadcrumb-link,
+    .ant-breadcrumb-separator,
+    a {
+      color: #888 !important;
+      font-size: 12px !important;
+    }
+    
+    a:hover {
+      color: #1890ff !important;
+    }
+  }
+  
+  // Container cần position relative cho breadcrumb absolute
+  .ant-pro-page-container-warp-page-header,
+  > .ant-page-header {
+    position: relative !important;
+  }
+}
+
+
+// ProTable - đảm bảo không có margin/padding thừa
+.ant-pro-table {
+  margin: 0 !important;
+  padding: 0 !important;
+  
+  .ant-pro-table-search {
+    margin: 0 0 16px 0 !important;
+    border-radius: 8px;
+    background: #fafafa;
+    border: 1px solid #f0f0f0;
+  }
+  
+  .ant-pro-table-list-toolbar {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  
+  .ant-pro-card {
+    padding: 0 !important;
+  }
+}
+
