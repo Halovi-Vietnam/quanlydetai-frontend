@@ -1,7 +1,14 @@
 /**
  * IAM Users API Service (Quản lý người dùng IAM)
  */
-import { get, post, put, patch, ApiResponse, PaginatedResponse } from '../request';
+import {
+  ApiResponse,
+  get,
+  PaginatedResponse,
+  patch,
+  post,
+  put,
+} from '../request';
 import type { RoleItem } from './roles';
 
 // Types
@@ -75,7 +82,7 @@ export interface UpdateUserPayload {
 }
 
 export interface ChangeUserStatusPayload {
-  status: UserStatus;
+  isActive: boolean;
 }
 
 export interface ResetPasswordPayload {
@@ -88,31 +95,41 @@ export interface AssignRolesPayload {
 }
 
 // Constants
-export const USER_STATUS_MAP: Record<UserStatus, { text: string; color: string; status: string }> = {
+export const USER_STATUS_MAP: Record<
+  UserStatus,
+  { text: string; color: string; status: string }
+> = {
   ACTIVE: { text: 'Hoạt động', color: 'success', status: 'success' },
   INACTIVE: { text: 'Ngừng hoạt động', color: 'default', status: 'default' },
   LOCKED: { text: 'Bị khóa', color: 'error', status: 'error' },
 };
 
-export const USER_STATUS_OPTIONS = Object.entries(USER_STATUS_MAP).map(([value, config]) => ({
-  value,
-  label: config.text,
-}));
+export const USER_STATUS_OPTIONS = Object.entries(USER_STATUS_MAP).map(
+  ([value, config]) => ({
+    value,
+    label: config.text,
+  }),
+);
 
 // API Functions
 
 /**
  * Lấy danh sách users (có phân trang)
  */
-export async function queryIAMUsers(params?: QueryIAMUsersParams): Promise<any> {
+export async function queryIAMUsers(
+  params?: QueryIAMUsersParams,
+): Promise<any> {
   const q: Record<string, any> = {};
-  if (params?.page != null) q.page = params.page;
-  if (params?.perPage != null) q.perPage = params.perPage;
+  if (params?.page !== undefined && params.page !== null) q.page = params.page;
+  if (params?.perPage !== undefined && params.perPage !== null)
+    q.perPage = params.perPage;
   const keyword = params?.keyword || params?.full_name || params?.email;
   if (keyword) q.keyword = keyword;
   if (params?.username) q.username = params.username;
-  if (params?.departmentId != null) q.departmentId = params.departmentId;
-  if (params?.roleId != null) q.roleId = params.roleId;
+  if (params?.departmentId !== undefined && params.departmentId !== null)
+    q.departmentId = params.departmentId;
+  if (params?.roleId !== undefined && params.roleId !== null)
+    q.roleId = params.roleId;
   if (params?.status) q.status = params.status;
   if (params?.sortBy) q.sortBy = params.sortBy;
   if (params?.order) q.order = params.order;
@@ -122,43 +139,65 @@ export async function queryIAMUsers(params?: QueryIAMUsersParams): Promise<any> 
 /**
  * Lấy chi tiết user
  */
-export async function getIAMUserDetail(id: number): Promise<ApiResponse<IAMUserItem>> {
+export async function getIAMUserDetail(
+  id: number,
+): Promise<ApiResponse<IAMUserItem>> {
   return get<ApiResponse<IAMUserItem>>(`/api/admin/users/${id}`);
 }
 
 /**
  * Tạo user mới
  */
-export async function createIAMUser(payload: CreateUserPayload): Promise<ApiResponse<IAMUserItem>> {
+export async function createIAMUser(
+  payload: CreateUserPayload,
+): Promise<ApiResponse<IAMUserItem>> {
   return post<ApiResponse<IAMUserItem>>('/api/admin/users', payload);
 }
 
 /**
  * Cập nhật user
  */
-export async function updateIAMUser(id: number, payload: UpdateUserPayload): Promise<ApiResponse<IAMUserItem>> {
+export async function updateIAMUser(
+  id: number,
+  payload: UpdateUserPayload,
+): Promise<ApiResponse<IAMUserItem>> {
   return put<ApiResponse<IAMUserItem>>(`/api/admin/users/${id}`, payload);
 }
 
 /**
  * Đổi trạng thái user
  */
-export async function changeIAMUserStatus(id: number, payload: ChangeUserStatusPayload): Promise<ApiResponse<IAMUserItem>> {
-  return patch<ApiResponse<IAMUserItem>>(`/api/admin/users/${id}/status`, payload);
+export async function changeIAMUserStatus(
+  id: number,
+  payload: ChangeUserStatusPayload,
+): Promise<ApiResponse<IAMUserItem>> {
+  return patch<ApiResponse<IAMUserItem>>(
+    `/api/admin/users/${id}/status`,
+    payload,
+  );
 }
 
 /**
  * Reset mật khẩu user
  */
-export async function resetIAMUserPassword(id: number, payload: ResetPasswordPayload): Promise<ApiResponse<any>> {
-  return patch<ApiResponse<any>>(`/api/admin/users/${id}/reset-password`, payload);
+export async function resetIAMUserPassword(
+  id: number,
+  payload: ResetPasswordPayload,
+): Promise<ApiResponse<any>> {
+  return patch<ApiResponse<any>>(
+    `/api/admin/users/${id}/reset-password`,
+    payload,
+  );
 }
 
 /**
  * Gán roles cho user
  * Gửi cả role_ids (snake_case) và roleIds (camelCase) để tương thích backend
  */
-export async function assignRolesToUser(id: number, payload: AssignRolesPayload): Promise<ApiResponse<IAMUserItem>> {
+export async function assignRolesToUser(
+  id: number,
+  payload: AssignRolesPayload,
+): Promise<ApiResponse<IAMUserItem>> {
   const ids = (payload.role_ids || []).map((rid) => Number(rid));
   const data = { role_ids: ids, roleIds: ids };
   return put<ApiResponse<IAMUserItem>>(`/api/admin/users/${id}/roles`, data);
@@ -172,11 +211,13 @@ export async function getDepartmentOptions(): Promise<DepartmentOption[]> {
     status: 'ACTIVE',
     perPage: 200,
   });
-  return result.data?.map((d: any) => ({
-    id: d.id,
-    name: d.name,
-    code: d.code,
-  })) || [];
+  return (
+    result.data?.map((d: any) => ({
+      id: d.id,
+      name: d.name,
+      code: d.code,
+    })) || []
+  );
 }
 
 /**
@@ -191,10 +232,10 @@ export async function getRoleOptions(): Promise<RoleItem[]> {
   const raw = Array.isArray(result?.data)
     ? result.data
     : Array.isArray((result as any)?.data?.data)
-      ? (result as any).data.data
-      : Array.isArray(result)
-        ? (result as unknown as RoleItem[])
-        : [];
+    ? (result as any).data.data
+    : Array.isArray(result)
+    ? (result as unknown as RoleItem[])
+    : [];
   return raw.map((r: any) => ({
     id: Number(r.id),
     code: String(r.code ?? ''),

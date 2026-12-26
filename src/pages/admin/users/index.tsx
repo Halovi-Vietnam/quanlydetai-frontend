@@ -1,34 +1,41 @@
 /**
  * Quản lý Người dùng (IAM Users)
  */
-import { PageContainer, ProTable } from '@ant-design/pro-components';
-import type { ProColumns, ActionType } from '@ant-design/pro-components';
-import { Badge, Button, message, Popconfirm, Space, Tag, Typography } from 'antd';
 import {
-  PlusOutlined,
-  EditOutlined,
-  SwapOutlined,
-  TeamOutlined,
-  KeyOutlined,
-} from '@ant-design/icons';
-import { useRef, useState, useEffect } from 'react';
-import { useAccess } from '@umijs/max';
-import {
-  queryIAMUsers,
   changeIAMUserStatus,
   getDepartmentOptions,
   getRoleOptions,
+  queryIAMUsers,
   USER_STATUS_MAP,
+  type DepartmentOption,
   type IAMUserItem,
   type UserStatus,
-  type DepartmentOption,
 } from '@/services/api/iamUsers';
 import type { RoleItem } from '@/services/api/roles';
-import dayjs from 'dayjs';
-import UserForm from './components/UserForm';
+import { formatDateTime } from '@/utils/datetime';
+import {
+  EditOutlined,
+  KeyOutlined,
+  PlusOutlined,
+  SwapOutlined,
+  TeamOutlined,
+} from '@ant-design/icons';
+import type { ActionType, ProColumns } from '@ant-design/pro-components';
+import { PageContainer, ProTable } from '@ant-design/pro-components';
+import { useAccess } from '@umijs/max';
+import {
+  Badge,
+  Button,
+  message,
+  Popconfirm,
+  Space,
+  Tag,
+  Typography,
+} from 'antd';
+import { useEffect, useRef, useState } from 'react';
 import AssignRolesModal from './components/AssignRolesModal';
 import ResetPasswordModal from './components/ResetPasswordModal';
-import { formatDateTime } from '@/utils/datetime';
+import UserForm from './components/UserForm';
 
 const { Text } = Typography;
 
@@ -40,12 +47,10 @@ const UsersPage: React.FC = () => {
   const [assignRolesVisible, setAssignRolesVisible] = useState(false);
   const [resetPasswordVisible, setResetPasswordVisible] = useState(false);
   const [selectedUser, setSelectedUser] = useState<IAMUserItem | null>(null);
-  const [departmentOptions, setDepartmentOptions] = useState<DepartmentOption[]>([]);
+  const [departmentOptions, setDepartmentOptions] = useState<
+    DepartmentOption[]
+  >([]);
   const [roleOptions, setRoleOptions] = useState<RoleItem[]>([]);
-
-  useEffect(() => {
-    loadOptions();
-  }, []);
 
   const loadOptions = async () => {
     try {
@@ -60,6 +65,10 @@ const UsersPage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    loadOptions();
+  }, []);
+
   const handleCreate = () => {
     setEditingRecord(null);
     setFormVisible(true);
@@ -71,11 +80,16 @@ const UsersPage: React.FC = () => {
   };
 
   const handleToggleStatus = async (record: IAMUserItem) => {
-    const newStatus: UserStatus = record.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+    const newStatus: UserStatus =
+      record.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
     try {
-      const result = await changeIAMUserStatus(record.id, { status: newStatus });
+      const result = await changeIAMUserStatus(record.id, {
+        isActive: newStatus === 'ACTIVE',
+      });
       if (result?.data || result) {
-        message.success(`Đã chuyển trạng thái sang "${USER_STATUS_MAP[newStatus].text}"`);
+        message.success(
+          `Đã chuyển trạng thái sang "${USER_STATUS_MAP[newStatus].text}"`,
+        );
         actionRef.current?.reload();
       }
     } catch (error) {
@@ -109,7 +123,6 @@ const UsersPage: React.FC = () => {
     setResetPasswordVisible(false);
     setSelectedUser(null);
   };
-
 
   const columns: ProColumns<IAMUserItem>[] = [
     {
@@ -165,11 +178,11 @@ const UsersPage: React.FC = () => {
         return (
           <Space wrap size={[4, 4]}>
             {record.roles.slice(0, 2).map((role) => (
-              <Tag key={role.id} color="blue">{role.name}</Tag>
+              <Tag key={role.id} color="blue">
+                {role.name}
+              </Tag>
             ))}
-            {record.roles.length > 2 && (
-              <Tag>+{record.roles.length - 2}</Tag>
-            )}
+            {record.roles.length > 2 && <Tag>+{record.roles.length - 2}</Tag>}
           </Space>
         );
       },
@@ -185,7 +198,9 @@ const UsersPage: React.FC = () => {
       }, {} as Record<string, { text: string; status: string }>),
       render: (_, record) => {
         const statusConfig = USER_STATUS_MAP[record.status];
-        return <Badge status={statusConfig.status as any} text={statusConfig.text} />;
+        return (
+          <Badge status={statusConfig.status as any} text={statusConfig.text} />
+        );
       },
     },
     {
@@ -278,7 +293,12 @@ const UsersPage: React.FC = () => {
         toolBarRender={() =>
           access.canCreateUser
             ? [
-                <Button key="create" type="primary" icon={<PlusOutlined />} onClick={handleCreate}>
+                <Button
+                  key="create"
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  onClick={handleCreate}
+                >
                   Thêm người dùng
                 </Button>,
               ]
@@ -301,14 +321,16 @@ const UsersPage: React.FC = () => {
 
           // ProTable đôi khi trả object lồng từ dataIndex mảng — chỉ lấy chuỗi tìm kiếm
           const layChuoiTim = (v: unknown): string | undefined => {
-            if (v == null || v === '') return undefined;
+            if (v === undefined || v === null || v === '') return undefined;
             if (typeof v === 'string') {
               const s = v.trim();
               return s || undefined;
             }
             if (typeof v === 'object') {
               const o = v as Record<string, unknown>;
-              return layChuoiTim(o.fullName ?? o.full_name ?? o.keyword ?? o.value);
+              return layChuoiTim(
+                o.fullName ?? o.full_name ?? o.keyword ?? o.value,
+              );
             }
             return undefined;
           };
@@ -338,7 +360,9 @@ const UsersPage: React.FC = () => {
             order,
           });
 
-          const data = Array.isArray(result?.data) ? result.data : result?.data?.data || [];
+          const data = Array.isArray(result?.data)
+            ? result.data
+            : result?.data?.data || [];
           const total = result?.meta?.total ?? result?.data?.meta?.total ?? 0;
 
           return {
@@ -356,7 +380,8 @@ const UsersPage: React.FC = () => {
           defaultPageSize: 10,
           showSizeChanger: true,
           showQuickJumper: true,
-          showTotal: (total, range) => `${range[0]}-${range[1]} / ${total} người dùng`,
+          showTotal: (total, range) =>
+            `${range[0]}-${range[1]} / ${total} người dùng`,
         }}
         scroll={{ x: 1600 }}
         options={{
