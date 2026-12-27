@@ -86,6 +86,8 @@ export interface HomeCharts {
   projectsByYear: ChartDataItem[];
   projectsByLevel: ChartDataItem[];
   growthTrend: ChartDataItem[];
+  /** Năm của biểu đồ xu hướng theo tháng */
+  trendYear: number;
 }
 
 export interface TopProjectItem {
@@ -94,7 +96,8 @@ export interface TopProjectItem {
   title: string;
   level: string;
   budget: number;
-  progress: number;
+  /** null khi đề tài chưa có kỳ báo cáo tiến độ */
+  progress: number | null;
 }
 
 export interface TopResearcherItem {
@@ -184,6 +187,8 @@ export interface HomeOverviewData {
 // API Functions
 
 export interface HomeFilterParams {
+  /** Lãnh đạo: lấy bộ thẻ tổng hợp, kể cả khi tài khoản có thêm quyền Phòng KH */
+  view?: 'leader';
   year?: number;
   academicYear?: string;
   department?: string;

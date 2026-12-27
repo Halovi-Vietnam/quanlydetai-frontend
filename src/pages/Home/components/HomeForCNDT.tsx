@@ -469,13 +469,13 @@ const QuickActions: React.FC = () => {
       <Tooltip title="Tạo đề xuất đề tài mới" placement="left">
         <FloatButton
           icon={<FileAddOutlined />}
-          onClick={() => (window.location.href = '/projects/proposals/new')}
+          onClick={() => (window.location.href = '/projects/register/form')}
         />
       </Tooltip>
       <Tooltip title="Upload minh chứng nghiệm thu" placement="left">
         <FloatButton
           icon={<UploadOutlined />}
-          onClick={() => (window.location.href = '/projects/evidence')}
+          onClick={() => (window.location.href = '/projects/my')}
         />
       </Tooltip>
     </FloatButton.Group>
@@ -563,7 +563,7 @@ const HomeForCNDT: React.FC = () => {
       dataIndex: 'code',
       width: 120,
       render: (_, record) => (
-        <a href={`/projects/${record.id}`}>{record.code}</a>
+        <a href={`/projects/register/form/${record.id}`}>{record.code}</a>
       ),
     },
     {
@@ -644,7 +644,7 @@ const HomeForCNDT: React.FC = () => {
       dataIndex: 'title',
       ellipsis: true,
       render: (_, record) => (
-        <a href={`/ideas/${record.id}`}>{record.title}</a>
+        <a href="/ideas/my">{record.title}</a>
       ),
     },
     {
@@ -850,11 +850,6 @@ const HomeForCNDT: React.FC = () => {
               }
               bordered
               className={styles.listCard}
-              extra={
-                <Button type="link" href="/tasks">
-                  Xem tất cả
-                </Button>
-              }
             >
               <TaskList tasks={tasks} loading={loading} />
             </ProCard>
@@ -873,11 +868,6 @@ const HomeForCNDT: React.FC = () => {
               }
               bordered
               className={styles.listCard}
-              extra={
-                <Button type="link" href="/notifications">
-                  Xem tất cả
-                </Button>
-              }
             >
               <NotificationList notifications={notifications} loading={loading} />
             </ProCard>

@@ -163,6 +163,8 @@ export default function access(initialState: AccessInitialState | undefined) {
     canScoreIdea: has(PERM.council.score),
     // Menu Hội đồng chấm điểm: ai có council.view hoặc council.score (từ IAM) đều vào được
     canAccessCouncil: hasAny([PERM.council.view, PERM.council.score]),
+    /** Tạo phiên hội đồng ý tưởng — council.view chỉ để xem */
+    canEditCouncil: hasAny([PERM.council.create, PERM.council.update]),
     canProposeOrder: has(PERM.council.propose_order),
     canApproveOrder: has(PERM.council.approve_order),
     canViewProjectRegister:
@@ -262,6 +264,13 @@ export default function access(initialState: AccessInitialState | undefined) {
     canApproveOutlineBudget: false,
     canViewOutlineBudgetFlow: false,
     canBudgetConfirm: has(PERM.project.budget_confirm),
+    /** Đồng ý / từ chối thanh toán tạm ứng — khớp API; finance.view chỉ để xem */
+    canApprovePayment:
+      has(PERM.project.budget_confirm) || has(PERM.finance.approve),
+    /** BGH xem Dashboard Lãnh đạo (có lọc năm, đơn vị) */
+    canViewLeaderDashboard:
+      has(PERM.council.approve_order) ||
+      (has(PERM.project.outline_approve) && has(PERM.dashboard.view_all)),
     /**
      * Menu Hợp đồng / Nghiệm thu.
      * - PKH/BGH/KH-TC: xem toàn trường
@@ -311,7 +320,8 @@ export default function access(initialState: AccessInitialState | undefined) {
     canViewProjectManage: has(PERM.project.view),
     canViewAcceptance: has(PERM.project.acceptance),
     /** TC/thanh lý — tổng quan kinh phí (IAM) */
-    canViewFinance: has(PERM.finance.view),
+    canViewFinance:
+      has(PERM.finance.view) || has(PERM.project.budget_confirm),
     /**
      * Tài chính nhiệm vụ (BM.07) — CNNV thấy theo workspace cá nhân,
      * không cần IAM: hệ thống biết chủ nhiệm qua owner nhiệm vụ.

@@ -204,7 +204,8 @@ export const PERM = {
   },
   /** Tài chính - backend dùng project.liquidation */
   finance: {
-    view: 'project.liquidation',
+    view: 'finance.view',
+    approve: 'finance.approve',
   },
   /** Dashboard/Report - backend dùng dashboard.* */
   dashboard: {

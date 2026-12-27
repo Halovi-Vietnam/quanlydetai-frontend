@@ -405,7 +405,7 @@ const HomeForPhongKH: React.FC = () => {
       dataIndex: 'title',
       ellipsis: true,
       render: (_, record) => (
-        <a href={`/ideas/${record.id}`}>{record.title}</a>
+        <a href="/ideas/review">{record.title}</a>
       ),
     },
     {
@@ -451,7 +451,7 @@ const HomeForPhongKH: React.FC = () => {
       dataIndex: 'code',
       width: 110,
       render: (_, record) => (
-        <a href={`/projects/${record.id}`}>{record.code}</a>
+        <a href={`/projects/progress/${record.id}`}>{record.code}</a>
       ),
     },
     {
@@ -480,7 +480,7 @@ const HomeForPhongKH: React.FC = () => {
       ),
     },
     {
-      title: 'Hạn',
+      title: 'Hạn báo cáo',
       dataIndex: 'endDate',
       width: 100,
       render: (date) => (
@@ -587,7 +587,7 @@ const HomeForPhongKH: React.FC = () => {
               bordered
               className={styles.tableCard}
               extra={
-                <Button type="link" href="/ideas">
+                <Button type="link" href="/ideas/review">
                   Xem tất cả
                 </Button>
               }
@@ -626,7 +626,7 @@ const HomeForPhongKH: React.FC = () => {
               bordered
               className={styles.tableCard}
               extra={
-                <Button type="link" href="/projects/delayed">
+                <Button type="link" href="/projects/contracts">
                   Xem tất cả
                 </Button>
               }
@@ -660,11 +660,6 @@ const HomeForPhongKH: React.FC = () => {
               }
               bordered
               className={styles.tableCard}
-              extra={
-                <Button type="link" href="/tasks">
-                  Xem tất cả
-                </Button>
-              }
             >
               <ApprovalTaskList tasks={tasks} loading={loading} />
             </ProCard>

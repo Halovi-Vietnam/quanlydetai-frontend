@@ -21,7 +21,7 @@ const HomePage: React.FC = () => {
   }
 
   // Lãnh đạo → Phòng KH → cán bộ/GV. Thành viên hội đồng chỉ có quyền chấm, không mở dashboard Phòng KH.
-  if (access.canApproveOrder) {
+  if (access.canViewLeaderDashboard) {
     return <HomeForLanhDao />;
   }
   if (access.canManageIdeaBank || access.canReviewProjectProposal) {

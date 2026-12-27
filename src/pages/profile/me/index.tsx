@@ -1775,9 +1775,6 @@ const MyProfilePage: React.FC = () => {
       title: 'Mã đề tài',
       dataIndex: 'code',
       width: 120,
-      render: (text, record) => (
-        <a onClick={() => history.push(`/projects/${record.id}`)}>{text}</a>
-      ),
     },
     {
       title: 'Tên đề tài',

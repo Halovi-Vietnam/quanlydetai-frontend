@@ -94,7 +94,7 @@ const DefenseDetailPage: React.FC = () => {
     access.canApproveProjectProposal ||
     access.canApproveSelectionSession ||
     access.canApproveOutlineBudget;
-  const canTchc = access.canConfirmOutlineBudget || access.canManageOutlineDefense;
+  const canTchc = access.canPublishContract;
 
   const handleSubmitBgh = () => {
     Modal.confirm({

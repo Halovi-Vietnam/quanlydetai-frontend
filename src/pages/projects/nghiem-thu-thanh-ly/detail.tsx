@@ -12,6 +12,7 @@ import {
   type ProjectContractFlow,
   type ProjectContractStatus,
 } from '@/services/api/projectContracts';
+import { thongBaoCuoiKy } from '@/services/api/module56';
 import { getOutline, type ProjectOutline } from '@/services/api/projectOutlines';
 import { PageContainer } from '@ant-design/pro-components';
 import {
@@ -24,12 +25,13 @@ import {
 import {
   AuditOutlined,
   BankOutlined,
+  BellOutlined,
   FileDoneOutlined,
   FileSearchOutlined,
   FormOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
-import { Alert, Space, Spin, Tabs, Tag, Tooltip, message } from 'antd';
+import { Alert, Button, Popconfirm, Space, Spin, Tabs, Tag, Tooltip, message } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 
 function nhanTab(icon: React.ReactNode, text: string, khoa?: string) {
@@ -174,7 +176,7 @@ const NghiemThuThanhLyDetailPage: React.FC = () => {
         (!!outline && Number(outline.ownerId) === Number(userId)),
       canBgh: !!access.canBghSign || !!flow?.roles?.canBgh,
       canPublish: !!access.canPublishContract || !!flow?.roles?.canPublish,
-      canTc: !!access.canConfirmOutlineBudget,
+      canTc: !!access.canBudgetConfirm,
       canCsvc: !!access.canHandleProcurement,
       canLead: !!access.canLeadConfirmContract,
       userId,
@@ -206,6 +208,21 @@ const NghiemThuThanhLyDetailPage: React.FC = () => {
     !!flow?.executionStatus ||
     !!outline?.executionStatus;
   const stTrienKhai = outline?.executionStatus || flow?.executionStatus || null;
+  /** Khớp ProjectFinalService.notify: chỉ báo khi chủ nhiệm còn được nộp hồ sơ */
+  const coTheThongBao =
+    vaiTro.canManage &&
+    outlineId > 0 &&
+    ['DANG_THUC_HIEN', 'DGCK_DRAFT', 'DGCK_BS'].includes(stTrienKhai || '');
+  const guiThongBao = async () => {
+    try {
+      await thongBaoCuoiKy(outlineId);
+      message.success('Đã gửi thông báo chuẩn bị nghiệm thu cho chủ nhiệm.');
+    } catch (e: any) {
+      message.error(
+        e?.response?.data?.message || e?.message || 'Không gửi được thông báo.',
+      );
+    }
+  };
   const sanPham = (outline?.expectedProducts || []).map((p) => p.name);
   const ketThuc = outline?.endDate;
 
@@ -257,6 +274,19 @@ const NghiemThuThanhLyDetailPage: React.FC = () => {
         ) : undefined
       }
       onBack={() => history.push('/projects/nghiem-thu-thanh-ly')}
+      extra={
+        coTheThongBao ? (
+          <Popconfirm
+            title="Gửi thông báo chuẩn bị nghiệm thu cho chủ nhiệm?"
+            description="Chủ nhiệm nhận thông báo trên hệ thống và email kèm danh mục hồ sơ."
+            okText="Gửi"
+            cancelText="Hủy"
+            onConfirm={guiThongBao}
+          >
+            <Button icon={<BellOutlined />}>Thông báo nghiệm thu</Button>
+          </Popconfirm>
+        ) : undefined
+      }
     >
       {!flow && !loadingMeta ? (
         <Alert type="error" message="Không tải được hợp đồng." />

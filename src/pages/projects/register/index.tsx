@@ -121,10 +121,10 @@ const ProjectRegisterPage: React.FC = () => {
   const coTheXuLyKhoa = (p: ProjectProposal | null | undefined) =>
     Boolean(canUnitReview) && (p?.status === 'SUBMITTED' || p?.status === 'UNIT_REVIEWED');
 
-  /** PKH xử lý khi hồ sơ đã sang Chờ PKH (kể cả mã cũ UNIT_REVIEWED) hoặc vẫn Chờ Khoa */
+  /** PKH xử lý khi hồ sơ đã sang Chờ PKH (kể cả mã cũ UNIT_REVIEWED) */
   const coTheXuLyPkh = (p: ProjectProposal | null | undefined) =>
     Boolean(canPkhReview) &&
-    (p?.status === 'CHO_PKH' || p?.status === 'UNIT_REVIEWED' || p?.status === 'SUBMITTED');
+    (p?.status === 'CHO_PKH' || p?.status === 'UNIT_REVIEWED');
 
   const nutXuLyPkh = (record: ProjectProposal | null) => {
     if (!record || !coTheXuLyPkh(record)) return null;

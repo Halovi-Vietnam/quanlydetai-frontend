@@ -20,6 +20,7 @@ import {
   Space,
   Tag,
   Tooltip,
+  Empty,
   Typography,
 } from 'antd';
 import {
@@ -126,7 +127,7 @@ interface KPICardProps {
 }
 
 const KPICard: React.FC<KPICardProps> = ({ card, loading, delay = 0 }) => {
-  const isDecimal = card.unit === 'tỷ đồng';
+  const isDecimal = card.unit === 'triệu đồng';
   const animatedValue = useCountUp(
     loading ? 0 : card.value,
     1200,
@@ -218,6 +219,10 @@ const BarChart: React.FC<BarChartProps> = ({ data, loading }) => {
     return <Skeleton active paragraph={{ rows: 5 }} />;
   }
 
+  if (data.length === 0) {
+    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có đề tài" />;
+  }
+
   const maxValue = Math.max(...data.map((d) => d.value));
 
   return (
@@ -266,8 +271,13 @@ const DonutChart: React.FC<DonutChartProps> = ({ data, loading }) => {
     return <Skeleton active paragraph={{ rows: 4 }} />;
   }
 
+  if (data.length === 0) {
+    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có đề tài" />;
+  }
+
   const total = data.reduce((sum, item) => sum + item.value, 0);
-  const colors = ['#1890ff', '#52c41a', '#722ed1'];
+  const palette = ['#1890ff', '#52c41a', '#722ed1', '#faad14', '#13c2c2', '#eb2f96'];
+  const colors = data.map((_, i) => palette[i % palette.length]);
 
   // Calculate percentages for donut segments
   let cumulativePercent = 0;
@@ -455,6 +465,10 @@ const WarningCards: React.FC<WarningCardsProps> = ({ warnings, loading }) => {
     return <Skeleton active paragraph={{ rows: 3 }} />;
   }
 
+  if (warnings.length === 0) {
+    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có cảnh báo" />;
+  }
+
   const getSeverityConfig = (severity: WarningItem['severity']) => {
     const configs = {
       HIGH: { color: '#ff4d4f', bg: '#fff2f0', icon: <AlertOutlined /> },
@@ -570,7 +584,7 @@ const HomeForLanhDao: React.FC = () => {
       };
       const [summaryRes, chartsRes, projectsRes, researchersRes, warningsRes] =
         await Promise.all([
-          fetchHomeSummary(filterParams),
+          fetchHomeSummary({ ...filterParams, view: 'leader' }),
           fetchHomeCharts(filterParams),
           fetchTopProjects(filterParams),
           fetchTopResearchers(filterParams),
@@ -614,7 +628,7 @@ const HomeForLanhDao: React.FC = () => {
       dataIndex: 'code',
       width: 100,
       render: (_, record) => (
-        <a href={`/projects/${record.id}`}>{record.code}</a>
+        <a href={`/projects/outline-approvals/${record.id}`}>{record.code}</a>
       ),
     },
     {
@@ -649,13 +663,16 @@ const HomeForLanhDao: React.FC = () => {
       title: 'Tiến độ',
       dataIndex: 'progress',
       width: 100,
-      render: (progress) => (
-        <Progress
-          percent={progress as number}
-          size="small"
-          status={(progress as number) >= 70 ? 'success' : 'active'}
-        />
-      ),
+      render: (_, record) =>
+        record.progress === null ? (
+          <Text type="secondary">Chưa có</Text>
+        ) : (
+          <Progress
+            percent={record.progress}
+            size="small"
+            status={record.progress >= 70 ? 'success' : 'active'}
+          />
+        ),
     },
   ];
 
@@ -682,7 +699,7 @@ const HomeForLanhDao: React.FC = () => {
       render: (_, record) => (
         <Space>
           <Avatar size="small" icon={<UserOutlined />} />
-          <a href={`/researchers/${record.id}`}>{record.name}</a>
+          <Text>{record.name}</Text>
         </Space>
       ),
     },
@@ -862,7 +879,7 @@ const HomeForLanhDao: React.FC = () => {
               title={
                 <Space>
                   <LineChartOutlined style={{ color: '#52c41a' }} />
-                  <span>Xu hướng năm 2025</span>
+                  <span>Xu hướng năm {charts?.trendYear ?? currentYear}</span>
                 </Space>
               }
               bordered
@@ -890,11 +907,6 @@ const HomeForLanhDao: React.FC = () => {
           }
           bordered
           className={styles.warningSection}
-          extra={
-            <Button type="link" href="/warnings">
-              Xem tất cả
-            </Button>
-          }
         >
           <WarningCards warnings={warnings} loading={loading} />
         </ProCard>
@@ -912,7 +924,7 @@ const HomeForLanhDao: React.FC = () => {
               bordered
               className={styles.tableCard}
               extra={
-                <Button type="link" href="/projects/top">
+                <Button type="link" href="/projects/outline-approvals">
                   Xem tất cả
                 </Button>
               }
@@ -942,11 +954,6 @@ const HomeForLanhDao: React.FC = () => {
               }
               bordered
               className={styles.tableCard}
-              extra={
-                <Button type="link" href="/researchers/top">
-                  Xem tất cả
-                </Button>
-              }
             >
               {loading ? (
                 <Skeleton active paragraph={{ rows: 5 }} />

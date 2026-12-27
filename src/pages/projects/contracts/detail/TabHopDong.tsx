@@ -549,7 +549,7 @@ export function TabHopDong({
               label={
                 <Space size={4}>
                   <TeamOutlined />
-                  Đơn vị
+                  Đơn vị chủ trì
                 </Space>
               }
             >

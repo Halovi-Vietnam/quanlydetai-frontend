@@ -603,6 +603,20 @@ const ProposalFormPage: React.FC = () => {
               }
             >
               <Row gutter={[16, 0]}>
+                {proposal ? (
+                  <>
+                    <Col xs={24} md={12}>
+                      <Form.Item label="Chủ nhiệm">
+                        <Input value={proposal.ownerName || '—'} disabled />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} md={12}>
+                      <Form.Item label="Đơn vị">
+                        <Input value={proposal.ownerUnit || '—'} disabled />
+                      </Form.Item>
+                    </Col>
+                  </>
+                ) : null}
                 <Col span={24}>
                   <ProFormText
                     name="title"

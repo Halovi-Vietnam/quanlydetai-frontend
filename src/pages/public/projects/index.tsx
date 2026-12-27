@@ -59,7 +59,19 @@ const NHAN_VAI_TRO_TV: Record<string, string> = {
   THANH_VIEN_CHINH: 'Thành viên chính',
   THANH_VIEN: 'Thành viên tham gia',
   KY_THUAT_VIEN: 'Kỹ thuật viên',
+  PRINCIPAL: 'Chủ nhiệm đề tài',
+  SECRETARY: 'Thư ký khoa học',
+  MEMBER: 'Thành viên tham gia',
 };
+
+/** Nội dung soạn bằng trình soạn thảo có thẻ HTML; trang công khai chỉ hiện chữ. */
+function htmlSangChu(html: string): string {
+  const coXuongDong = html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6]|tr)>/gi, '\n');
+  const doc = new DOMParser().parseFromString(coXuongDong, 'text/html');
+  return (doc.body.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
+}
 
 function hienThiTrangThai(item: PublicProjectItem) {
   if (item.executionStatus && NHAN_TRANG_THAI_THUC_HIEN[item.executionStatus]) {
@@ -417,7 +429,7 @@ const PublicProjectsPage: React.FC = () => {
                 <Divider orientation="left" plain>
                   Tóm tắt đề tài
                 </Divider>
-                <Paragraph style={{ whiteSpace: 'pre-wrap' }}>{detail.summary}</Paragraph>
+                <Paragraph style={{ whiteSpace: 'pre-wrap' }}>{htmlSangChu(detail.summary)}</Paragraph>
               </>
             )}
 
@@ -427,7 +439,7 @@ const PublicProjectsPage: React.FC = () => {
                   Mục tiêu nghiên cứu
                 </Divider>
                 <Paragraph style={{ whiteSpace: 'pre-wrap' }}>
-                  {detail.detailedObjectives}
+                  {htmlSangChu(detail.detailedObjectives)}
                 </Paragraph>
               </>
             )}
@@ -438,7 +450,7 @@ const PublicProjectsPage: React.FC = () => {
                   Nội dung nghiên cứu
                 </Divider>
                 <Paragraph style={{ whiteSpace: 'pre-wrap' }}>
-                  {detail.researchContent}
+                  {htmlSangChu(detail.researchContent)}
                 </Paragraph>
               </>
             )}

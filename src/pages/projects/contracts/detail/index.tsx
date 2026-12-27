@@ -189,7 +189,7 @@ const ProjectContractDetailPage: React.FC = () => {
         (!!outline && Number(outline.ownerId) === Number(userId)),
       canBgh: !!access.canBghSign || !!flow?.roles?.canBgh,
       canPublish: !!access.canPublishContract || !!flow?.roles?.canPublish,
-      canTc: !!access.canConfirmOutlineBudget,
+      canTc: !!access.canBudgetConfirm,
       canCsvc: !!access.canHandleProcurement,
       canLead: !!access.canLeadConfirmContract,
       userId,
