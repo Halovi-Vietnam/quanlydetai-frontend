@@ -928,7 +928,9 @@ export function TabCuoiKy({
 }) {
   const chi = (k: PhanCuoiKy) => phan === 'all' || phan === k;
   const { initialState } = useModel('@@initialState');
-  const laAdmin = isAdminKeKhaiUser(initialState?.currentUser);
+  const laAdmin =
+    isAdminKeKhaiUser(initialState?.currentUser) ||
+    !!initialState?.currentUser?.permissions?.includes('*');
   const [hs, setHs] = useState<HoSoCuoiKy | null>(null);
   const [loi, setLoi] = useState('');
   const [products, setProducts] = useState<{ name: string }[]>([]);
