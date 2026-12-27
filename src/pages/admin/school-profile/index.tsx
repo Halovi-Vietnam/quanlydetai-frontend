@@ -143,7 +143,7 @@ const SchoolProfilePage: React.FC = () => {
           {canEdit && (
             <Upload
               showUploadList={false}
-              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              accept=".png,.jpg,.jpeg,.webp"
               beforeUpload={async (file) => {
                 if (file.size > 5 * 1024 * 1024) {
                   message.error('Logo tối đa 5MB');

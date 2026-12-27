@@ -838,6 +838,7 @@ export function TabPhieuChi({
           >
             <Upload
               multiple
+              accept=".pdf,.jpg,.jpeg,.png,.webp"
               showUploadList={false}
               beforeUpload={async (file) => {
                 if (file.size > HAN_FILE.phieu) {

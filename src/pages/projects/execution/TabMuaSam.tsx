@@ -783,13 +783,10 @@ export function TabMuaSam({
           >
             <Upload
               multiple
-              accept=".pdf,.jpg,.jpeg,.png,image/*,application/pdf"
+              accept=".pdf,.jpg,.jpeg,.png"
               showUploadList={false}
               beforeUpload={async (file) => {
-                const okType =
-                  file.type === 'application/pdf' ||
-                  file.type.startsWith('image/') ||
-                  /\.(pdf|jpe?g|png)$/i.test(file.name);
+                const okType = /\.(pdf|jpe?g|png)$/i.test(file.name);
                 if (!okType) {
                   message.error('Chỉ nhận PDF hoặc JPG/PNG');
                   return Upload.LIST_IGNORE;

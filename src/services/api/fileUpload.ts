@@ -56,11 +56,12 @@ export async function uploadFileDon(
     body: fd,
   });
 
+  const json = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error('Tải file lên thất bại');
+    // Lỗi định dạng / dung lượng: hiện lý do do backend trả về
+    throw new Error(json?.message || 'Tải file lên thất bại');
   }
 
-  const json = await res.json().catch(() => null);
   const url =
     json?.data?.url ||
     json?.url ||
