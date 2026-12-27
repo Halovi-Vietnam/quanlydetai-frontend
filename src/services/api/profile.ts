@@ -25,7 +25,6 @@ export type AuthorRole = 'CHU_TRI' | 'DONG_TAC_GIA';
 export type ProjectRole = 'CHU_NHIEM' | 'THAM_GIA';
 export type ProjectStatus = 'DANG_THUC_HIEN' | 'DA_NGHIEM_THU' | 'TAM_DUNG';
 export type VerifyAction = 'VERIFY' | 'REQUEST_MORE_INFO' | 'CANCEL_VERIFY';
-export type SuggestionStatus = 'PENDING' | 'CONFIRMED' | 'IGNORED';
 
 export interface ProfileLanguage {
   id: number | string;
@@ -146,21 +145,6 @@ export interface PublicationItem {
   verifiedByNcv: boolean;
   approvedInternal?: boolean;
   attachmentUrl?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface PublicationSuggestion {
-  id: number;
-  profileId: number;
-  source: PublicationSource;
-  title: string;
-  year?: number;
-  journalOrConference?: string;
-  authors?: string;
-  url?: string;
-  publicationType?: PublicationType;
-  status: SuggestionStatus;
   createdAt: string;
   updatedAt: string;
 }
@@ -343,28 +327,6 @@ export async function updatePublication(id: number, data: Partial<PublicationIte
 
 export async function deletePublication(id: number): Promise<ApiResponse<null>> {
   return del<ApiResponse<null>>(`/api/profile/me/publications/${id}`);
-}
-
-// Publication suggestions
-
-export async function getMySuggestions(): Promise<ApiResponse<PublicationSuggestion[]>> {
-  return get<ApiResponse<PublicationSuggestion[]>>('/api/profile/me/suggestions');
-}
-
-export async function syncGoogleScholar(): Promise<ApiResponse<{ data: PublicationSuggestion[]; newCount: number }>> {
-  return post<ApiResponse<{ data: PublicationSuggestion[]; newCount: number }>>('/api/profile/me/suggestions/sync-google-scholar');
-}
-
-export async function syncSCV(): Promise<ApiResponse<{ data: PublicationSuggestion[]; newCount: number }>> {
-  return post<ApiResponse<{ data: PublicationSuggestion[]; newCount: number }>>('/api/profile/me/suggestions/sync-scv');
-}
-
-export async function confirmSuggestion(id: number): Promise<ApiResponse<null>> {
-  return post<ApiResponse<null>>(`/api/profile/me/suggestions/${id}/confirm`);
-}
-
-export async function ignoreSuggestion(id: number): Promise<ApiResponse<null>> {
-  return post<ApiResponse<null>>(`/api/profile/me/suggestions/${id}/ignore`);
 }
 
 // API Functions - Admin/Phòng KH

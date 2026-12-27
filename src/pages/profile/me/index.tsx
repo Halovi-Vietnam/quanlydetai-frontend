@@ -46,7 +46,6 @@ import {
   FileTextOutlined,
   GlobalOutlined,
   TeamOutlined,
-  CloudSyncOutlined,
   PlusOutlined,
   EditOutlined,
   DeleteOutlined,
@@ -74,11 +73,6 @@ import {
   createMyProfile,
   updateMyProfile,
   submitProfile,
-  getMySuggestions,
-  syncGoogleScholar,
-  syncSCV,
-  confirmSuggestion,
-  ignoreSuggestion,
   PROFILE_STATUS_MAP,
   LANGUAGES,
   PUBLICATION_TYPE_MAP,
@@ -87,7 +81,6 @@ import {
   type ProfileLanguage,
   type PublicationItem,
   type LinkedProject,
-  type PublicationSuggestion,
   type ProfileAttachment,
 } from '@/services/api/profile';
 import { THU_MUC_UPLOAD_MAC_DINH, uploadFileDon } from '@/services/api/fileUpload';
@@ -217,9 +210,6 @@ const BREADCRUMB_HO_SO_CUA_TOI = {
 
 interface PublicationsTabProps {
   publications: PublicationItem[];
-  suggestions: PublicationSuggestion[];
-  onConfirmSuggestion: (id: number) => void;
-  onIgnoreSuggestion: (id: number) => void;
   onReloadPublications: () => void;
   /** Hồ sơ khoa học hiện tại — bắt buộc có ít nhất một dòng tác giả là chính mình */
   myProfileId: number;
@@ -238,9 +228,6 @@ interface PublicationsTabProps {
 
 const PublicationsTab: React.FC<PublicationsTabProps> = ({
   publications,
-  suggestions,
-  onConfirmSuggestion,
-  onIgnoreSuggestion,
   onReloadPublications,
   myProfileId,
   myFullName,
@@ -556,62 +543,6 @@ const PublicationsTab: React.FC<PublicationsTabProps> = ({
 
   return (
     <div className="publications-tab">
-      {/* Section B: Suggestions from external sources */}
-      {suggestions.length > 0 && (
-        <div className="suggestions-section">
-          <div className="section-header">
-            <Title level={5}>
-              <CloudSyncOutlined /> Gợi ý kết quả NCKH từ nguồn ngoài ({suggestions.length})
-            </Title>
-            <Text type="secondary">
-              Xác nhận để thêm vào hồ sơ hoặc bỏ qua nếu không phải của bạn
-            </Text>
-          </div>
-          <div className="suggestions-list">
-            {suggestions.map((sug) => (
-              <div key={sug.id} className="suggestion-item">
-                <div className="suggestion-content">
-                  <div className="suggestion-title">{sug.title}</div>
-                  <div className="suggestion-meta">
-                    <Space split="·" size="small">
-                      {sug.year && <span>{sug.year}</span>}
-                      {sug.journalOrConference && <span>{sug.journalOrConference}</span>}
-                      {sug.publicationType && (
-                        <Tag color={PUBLICATION_TYPE_MAP[sug.publicationType]?.color}>
-                          {PUBLICATION_TYPE_MAP[sug.publicationType]?.text}
-                        </Tag>
-                      )}
-                      <Tag color={sug.source === 'GOOGLE_SCHOLAR' ? 'green' : 'purple'}>
-                        {sug.source === 'GOOGLE_SCHOLAR' ? 'Google Scholar' : 'SCV ĐHĐN'}
-                      </Tag>
-                    </Space>
-                  </div>
-                  {sug.authors && (
-                    <div className="suggestion-authors">
-                      <Text type="secondary">{sug.authors}</Text>
-                    </div>
-                  )}
-                </div>
-                <div className="suggestion-actions">
-                  <Button
-                    type="primary"
-                    size="small"
-                    icon={<CheckCircleOutlined />}
-                    onClick={() => onConfirmSuggestion(sug.id)}
-                  >
-                    Xác nhận
-                  </Button>
-                  <Button size="small" onClick={() => onIgnoreSuggestion(sug.id)}>
-                    Bỏ qua
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-          <Divider />
-        </div>
-      )}
-
       {kqncCanHieuChinh.length > 0 && (
         <Alert
           type="warning"
@@ -1188,12 +1119,10 @@ const MyProfilePage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [syncing, setSyncing] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
 
   const [profile, setProfile] = useState<ScientificProfile | null>(null);
-  const [suggestions, setSuggestions] = useState<PublicationSuggestion[]>([]);
   const [activeTab, setActiveTab] = useState<string>('general');
   const [languageEditableKeys, setLanguageEditableKeys] = useState<React.Key[]>([]);
   const [researchOutputTree, setResearchOutputTree] = useState<ResearchOutputTypeTreeNode[]>([]);
@@ -1384,10 +1313,6 @@ const MyProfilePage: React.FC = () => {
 
       if (result.success && result.data) {
         setProfile(chuanHoaProfileTuApi(result.data));
-        const sugResult = await getMySuggestions();
-        if (sugResult.success) {
-          setSuggestions(sugResult.data);
-        }
       } else {
         // Chưa có hồ sơ -> tạo mới (không show message, đây là luồng bình thường)
         const createResult = await createMyProfile({
@@ -1559,61 +1484,6 @@ const MyProfilePage: React.FC = () => {
       message.error('Lỗi gửi cập nhật');
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  // Sync from external sources
-  const handleSync = async (source: 'scholar' | 'scv') => {
-    if (!profile || !currentUser) return;
-
-    setSyncing(true);
-    try {
-      let result;
-      if (source === 'scholar') {
-        result = await syncGoogleScholar();
-      } else {
-        result = await syncSCV();
-      }
-
-      if (result.success) {
-        // Reload suggestions
-        const sugResult = await getMySuggestions();
-        if (sugResult.success) {
-          setSuggestions(sugResult.data);
-        }
-
-        if (result.data?.newCount && result.data.newCount > 0) {
-          message.success(`Tìm thấy ${result.data.newCount} gợi ý kết quả NCKH mới`);
-        } else {
-          message.info('Không có gợi ý kết quả NCKH mới');
-        }
-      }
-    } catch (error) {
-      message.error('Lỗi đồng bộ');
-    } finally {
-      setSyncing(false);
-    }
-  };
-
-  // Confirm suggestion
-  const handleConfirmSuggestion = async (suggestionId: number) => {
-    if (!profile) return;
-    const result = await confirmSuggestion(suggestionId);
-    if (result.success) {
-      setSuggestions(prev => prev.filter(s => s.id !== suggestionId));
-      // Reload profile to get updated publications
-      await loadProfile();
-      message.success('Đã thêm kết quả NCKH vào hồ sơ');
-    }
-  };
-
-  // Ignore suggestion
-  const handleIgnoreSuggestion = async (suggestionId: number) => {
-    if (!profile) return;
-    const result = await ignoreSuggestion(suggestionId);
-    if (result.success) {
-      setSuggestions(prev => prev.filter(s => s.id !== suggestionId));
-      message.success('Đã bỏ qua');
     }
   };
 
@@ -2601,20 +2471,12 @@ const MyProfilePage: React.FC = () => {
                         <FileTextOutlined />
                         Kết quả NCKH
                         <DownOutlined style={{ fontSize: 10, marginLeft: 4 }} />
-                        {suggestions.length > 0 && (
-                          <Tag color="red" className="tab-badge">
-                            {suggestions.length}
-                          </Tag>
-                        )}
                       </span>
                     </Dropdown>
                   ),
                   children: (
                     <PublicationsTab
                       publications={profile.publications || []}
-                      suggestions={suggestions}
-                      onConfirmSuggestion={handleConfirmSuggestion}
-                      onIgnoreSuggestion={handleIgnoreSuggestion}
                       onReloadPublications={loadProfile}
                       myProfileId={profile.id}
                       myFullName={profile.fullName || ''}
