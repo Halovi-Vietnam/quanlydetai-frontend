@@ -116,6 +116,9 @@ const ProjectRegisterPage: React.FC = () => {
   const chiXemCuaToi = new URLSearchParams(location.search).get('mine') === '1';
   const hideUnitSearch = !canPkhReview && !canUnitReview;
   const currentUserId = Number(currentUser?.id || 0);
+  const currentUserUnit = String(currentUser?.department?.name || currentUser?.unit || '')
+    .trim()
+    .toLowerCase();
 
   // Tránh hiện trùng toast khi request.ts đã báo lỗi
   const baoLoiNeuChuaHien = (e: any, fallback: string) => {
@@ -123,9 +126,15 @@ const ProjectRegisterPage: React.FC = () => {
     message.error(e?.data?.message || e?.message || fallback);
   };
 
-  /** Trưởng đơn vị xử lý khi hồ sơ đang Chờ Khoa */
-  const coTheXuLyKhoa = (p: ProjectProposal | null | undefined) =>
-    Boolean(canUnitReview) && (p?.status === 'SUBMITTED' || p?.status === 'UNIT_REVIEWED');
+  /** Trưởng đơn vị xử lý khi hồ sơ đang Chờ Khoa và cùng đơn vị với chủ nhiệm */
+  const coTheXuLyKhoa = (p: ProjectProposal | null | undefined) => {
+    if (!canUnitReview) return false;
+    if (p?.status !== 'SUBMITTED' && p?.status !== 'UNIT_REVIEWED') return false;
+    const ownerUnit = String(p?.ownerUnit || '')
+      .trim()
+      .toLowerCase();
+    return Boolean(currentUserUnit && ownerUnit && currentUserUnit === ownerUnit);
+  };
 
   /** PKH xử lý chỉ khi hồ sơ đã sang Chờ PKH (kể cả mã cũ UNIT_REVIEWED) */
   const coTheXuLyPkh = (p: ProjectProposal | null | undefined) =>
