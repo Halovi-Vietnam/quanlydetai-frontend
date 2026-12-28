@@ -42,10 +42,7 @@ function coTheXemMenuKqnc(user?: { permissions?: string[] } | null): boolean {
   const perms = user?.permissions ?? [];
   if (perms.includes('*')) return true;
   if (isAdminKeKhaiUser(user as never)) return true;
-  return hasAnyPermission(perms, [
-    PERM.publication.view,
-    PERM.profile.view_all,
-  ]);
+  return hasAnyPermission(perms, [PERM.publication.view]);
 }
 
 /** BGH / PKH mới được xem hàng chờ phê duyệt TM — TC-HC (contract_publish) không có. */
