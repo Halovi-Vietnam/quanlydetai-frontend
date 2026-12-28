@@ -357,11 +357,9 @@ export default function access(initialState: AccessInitialState | undefined) {
       hasWildcard ||
       canUsePersonalWorkspace,
 
-    /** Menu Kết quả nghiên cứu khoa học — admin vận hành hoặc user có quyền publication / xem toàn trường */
+    /** Menu Kết quả nghiên cứu khoa học — admin vận hành hoặc user có quyền publication.view */
     canViewResearchOutputs:
-      isAdminSystemAccount ||
-      has(PERM.publication.view) ||
-      has(PERM.profile.view_all),
+      isAdminSystemAccount || has(PERM.publication.view),
     canCreateResearchOutput:
       isAdminSystemAccount || has(PERM.publication.create),
     canUpdateResearchOutput:
