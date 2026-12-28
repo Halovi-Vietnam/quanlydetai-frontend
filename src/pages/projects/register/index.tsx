@@ -116,15 +116,29 @@ const ProjectRegisterPage: React.FC = () => {
   const chiXemCuaToi = new URLSearchParams(location.search).get('mine') === '1';
   const hideUnitSearch = !canPkhReview && !canUnitReview;
   const currentUserId = Number(currentUser?.id || 0);
+  const currentUserUnit = String(currentUser?.department?.name || currentUser?.unit || '')
+    .trim()
+    .toLowerCase();
 
-  /** Trưởng đơn vị xử lý khi hồ sơ đang Chờ Khoa */
-  const coTheXuLyKhoa = (p: ProjectProposal | null | undefined) =>
-    Boolean(canUnitReview) && (p?.status === 'SUBMITTED' || p?.status === 'UNIT_REVIEWED');
+  // Tránh hiện trùng toast khi request.ts đã báo lỗi
+  const baoLoiNeuChuaHien = (e: any, fallback: string) => {
+    if (e?.__toastShown) return;
+    message.error(e?.data?.message || e?.message || fallback);
+  };
 
-  /** PKH xử lý khi hồ sơ đã sang Chờ PKH (kể cả mã cũ UNIT_REVIEWED) hoặc vẫn Chờ Khoa */
+  /** Trưởng đơn vị xử lý khi hồ sơ đang Chờ Khoa và cùng đơn vị với chủ nhiệm */
+  const coTheXuLyKhoa = (p: ProjectProposal | null | undefined) => {
+    if (!canUnitReview) return false;
+    if (p?.status !== 'SUBMITTED' && p?.status !== 'UNIT_REVIEWED') return false;
+    const ownerUnit = String(p?.ownerUnit || '')
+      .trim()
+      .toLowerCase();
+    return Boolean(currentUserUnit && ownerUnit && currentUserUnit === ownerUnit);
+  };
+
+  /** PKH xử lý chỉ khi hồ sơ đã sang Chờ PKH (kể cả mã cũ UNIT_REVIEWED) */
   const coTheXuLyPkh = (p: ProjectProposal | null | undefined) =>
-    Boolean(canPkhReview) &&
-    (p?.status === 'CHO_PKH' || p?.status === 'UNIT_REVIEWED' || p?.status === 'SUBMITTED');
+    Boolean(canPkhReview) && (p?.status === 'CHO_PKH' || p?.status === 'UNIT_REVIEWED');
 
   const nutXuLyPkh = (record: ProjectProposal | null) => {
     if (!record || !coTheXuLyPkh(record)) return null;
@@ -234,7 +248,7 @@ const ProjectRegisterPage: React.FC = () => {
           message.success('Đã duyệt hợp lệ');
           await sauKhiXuLyKhoa(record.id);
         } catch (e: any) {
-          message.error(e?.data?.message || e?.message || 'Duyệt hợp lệ thất bại');
+          baoLoiNeuChuaHien(e, 'Duyệt hợp lệ thất bại');
           throw e;
         } finally {
           setUnitActing(false);
@@ -260,7 +274,7 @@ const ProjectRegisterPage: React.FC = () => {
           message.success('Đã duyệt — chuyển chờ PKH');
           await sauKhiXuLyKhoa(record.id);
         } catch (e: any) {
-          message.error(e?.data?.message || e?.message || 'Duyệt thất bại');
+          baoLoiNeuChuaHien(e, 'Duyệt thất bại');
           throw e;
         } finally {
           setUnitActing(false);
@@ -310,7 +324,7 @@ const ProjectRegisterPage: React.FC = () => {
           tableRef.current?.reload();
           reloadPending();
         } catch (e: any) {
-          message.error(e?.data?.message || e?.message || 'Gửi thất bại');
+          baoLoiNeuChuaHien(e, 'Gửi thất bại');
         }
       },
     });
@@ -329,7 +343,7 @@ const ProjectRegisterPage: React.FC = () => {
           tableRef.current?.reload();
           reloadPending();
         } catch (e: any) {
-          message.error(e?.data?.message || e?.message || 'Rút thất bại');
+          baoLoiNeuChuaHien(e, 'Rút thất bại');
         }
       },
     });
@@ -347,7 +361,7 @@ const ProjectRegisterPage: React.FC = () => {
           message.success('Đã xóa');
           tableRef.current?.reload();
         } catch (e: any) {
-          message.error(e?.data?.message || e?.message || 'Xóa thất bại');
+          baoLoiNeuChuaHien(e, 'Xóa thất bại');
         }
       },
     });
@@ -401,9 +415,7 @@ const ProjectRegisterPage: React.FC = () => {
                     history.push(`/projects/outlines/form/${res.data.id}`);
                   }
                 } catch (e: any) {
-                  message.error(
-                    e?.data?.message || e?.message || 'Không mở được thuyết minh',
-                  );
+                  baoLoiNeuChuaHien(e, 'Không mở được thuyết minh');
                 }
               })();
             }}
@@ -678,7 +690,7 @@ const ProjectRegisterPage: React.FC = () => {
             returnForm.resetFields();
             await sauKhiXuLyKhoa(returnTarget.id);
           } catch (e: any) {
-            message.error(e?.data?.message || e?.message || 'Thất bại');
+            baoLoiNeuChuaHien(e, 'Thất bại');
           } finally {
             setUnitActing(false);
           }
@@ -720,7 +732,7 @@ const ProjectRegisterPage: React.FC = () => {
             boSungForm.resetFields();
             await sauKhiXuLyKhoa(selectedProposal.id);
           } catch (e: any) {
-            message.error(e?.data?.message || e?.message || 'Yêu cầu bổ sung thất bại');
+            baoLoiNeuChuaHien(e, 'Yêu cầu bổ sung thất bại');
           } finally {
             setUnitActing(false);
           }
@@ -758,7 +770,7 @@ const ProjectRegisterPage: React.FC = () => {
             loaiForm.resetFields();
             await sauKhiXuLyKhoa(selectedProposal.id);
           } catch (e: any) {
-            message.error(e?.data?.message || e?.message || 'Loại hồ sơ thất bại');
+            baoLoiNeuChuaHien(e, 'Loại hồ sơ thất bại');
           } finally {
             setUnitActing(false);
           }
