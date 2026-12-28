@@ -271,7 +271,7 @@ const ProjectRegisterPage: React.FC = () => {
             unitApproved: true,
             unitComment: 'Khoa đã duyệt đề xuất',
           });
-          message.success('Đã duyệt — chuyển chờ PKH');
+          message.success('Đã duyệt — chuyển chờ BGH');
           await sauKhiXuLyKhoa(record.id);
         } catch (e: any) {
           baoLoiNeuChuaHien(e, 'Duyệt thất bại');
