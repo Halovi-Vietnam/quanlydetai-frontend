@@ -163,6 +163,7 @@ export default function access(initialState: AccessInitialState | undefined) {
     canScoreIdea: has(PERM.council.score),
     // Menu Hội đồng chấm điểm: ai có council.view hoặc council.score (từ IAM) đều vào được
     canAccessCouncil: hasAny([PERM.council.view, PERM.council.score]),
+    canCreateCouncil: has(PERM.council.create),
     canProposeOrder: has(PERM.council.propose_order),
     canApproveOrder: has(PERM.council.approve_order),
     canViewProjectRegister:
