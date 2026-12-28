@@ -505,7 +505,7 @@ const OutlineFormPage: React.FC = () => {
               position: info.position || null,
               phone: info.phone || null,
               email: info.email || null,
-              organization: info.organization || null,
+              organization: info.organization || d.ownerUnit || d.hostUnit || null,
               workAddress: info.workAddress || null,
             });
             setPrincipalSearch(info.fullName || '');
