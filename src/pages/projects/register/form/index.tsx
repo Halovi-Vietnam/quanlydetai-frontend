@@ -61,6 +61,7 @@ import {
   Typography,
 } from 'antd';
 import dayjs from 'dayjs';
+import { theoGioVN } from '@/utils/datetime';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 const { Text, Title, Paragraph } = Typography;
@@ -481,7 +482,7 @@ const ProposalFormPage: React.FC = () => {
             message={
               <span>
                 Kỳ đang mở: <strong>{kyMo.title}</strong> — hạn nộp{' '}
-                <strong>{dayjs(kyMo.deadlineAt).format('DD/MM/YYYY')}</strong>{' '}
+                <strong>{theoGioVN(kyMo.deadlineAt).format('DD/MM/YYYY')}</strong>{' '}
                 (tham khảo — vẫn nộp được khi chưa có / hết kỳ)
               </span>
             }
