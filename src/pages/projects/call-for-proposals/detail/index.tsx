@@ -21,6 +21,7 @@ import {
 import { history, useAccess, useParams } from '@umijs/max';
 import { useCallback, useEffect, useState } from 'react';
 import dayjs from 'dayjs';
+import { theoGioVN } from '@/utils/datetime';
 import {
   getCallForProposal,
   submitCallForProposal,
@@ -53,6 +54,8 @@ const ACTION_LABEL: Record<string, string> = {
   EXTEND: 'Gia hạn',
   CLOSE: 'Đóng sớm',
   REMIND_HC: 'Nhắc HC',
+  FIX_DEADLINE: 'Hiệu chỉnh hạn nộp',
+  UNDO_FIX_DEADLINE: 'Hoàn tác hiệu chỉnh hạn nộp',
 };
 
 const CfpDetailPage: React.FC = () => {
@@ -283,7 +286,7 @@ const CfpDetailPage: React.FC = () => {
           <div className="cfp-o">
             <div className="cfp-nhan">Hạn nộp hồ sơ</div>
             <div className="cfp-gia-tri">
-              {data?.deadlineAt ? dayjs(data.deadlineAt).format('HH:mm DD/MM/YYYY') : '—'}
+              {data?.deadlineAt ? theoGioVN(data.deadlineAt).format('HH:mm DD/MM/YYYY') : '—'}
             </div>
           </div>
           <div className="cfp-o">
@@ -323,7 +326,9 @@ const CfpDetailPage: React.FC = () => {
                 {data.submissionPeriod.isAccepting ? 'Đang nhận hồ sơ' : 'Đã đóng'}
               </Tag>
               <Text type="secondary">
-                hạn {dayjs(data.submissionPeriod.deadlineAt).format('DD/MM/YYYY')}
+                hạn {data.submissionPeriod.deadlineAt
+                  ? theoGioVN(data.submissionPeriod.deadlineAt).format('DD/MM/YYYY')
+                  : '—'}
               </Text>
             </div>
           ) : null}

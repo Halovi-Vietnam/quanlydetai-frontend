@@ -4,6 +4,11 @@
  * - Ngày giờ: HH:mm DD/MM/YYYY (giờ trước, ngày sau)
  */
 import dayjs, { type ConfigType } from 'dayjs';
+import timezone from 'dayjs/plugin/timezone';
+import utc from 'dayjs/plugin/utc';
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 /** Chỉ ngày (hạn nộp, kỳ, … không kèm giờ) */
 export const DATE_FORMAT = 'DD/MM/YYYY';
@@ -16,6 +21,10 @@ export const DATETIME_PICKER_FORMAT = DATETIME_FORMAT;
 
 /** Format Ant Design DatePicker (chỉ ngày) */
 export const DATE_PICKER_FORMAT = DATE_FORMAT;
+
+/** Hạn nộp là ngày nghiệp vụ VN: không theo múi giờ của trình duyệt */
+export const theoGioVN = (value: string) =>
+  dayjs(value).tz('Asia/Ho_Chi_Minh');
 
 export function formatDate(
   value?: ConfigType | null,

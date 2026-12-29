@@ -27,6 +27,7 @@ import {
   type CfpWritePayload,
 } from '@/services/api/callForProposals';
 import { getProjectProcessTypeOptions } from '@/services/api/projectProcessTypes';
+import { theoGioVN } from '@/utils/datetime';
 import PublicationAttachmentUpload from '@/components/PublicationForm/PublicationAttachmentUpload';
 import RichTextHtmlField from '@/components/RichTextHtmlField';
 import NhiemVuThongBao from '../detail/NhiemVuThongBao';
@@ -105,7 +106,7 @@ const CfpFormPage: React.FC = () => {
           title: d.title,
           periodKind: d.periodKind,
           periodLabel: d.periodLabel,
-          deadlineAt: d.deadlineAt ? dayjs(d.deadlineAt).format('YYYY-MM-DD') : undefined,
+          deadlineAt: d.deadlineAt ? theoGioVN(d.deadlineAt).format('YYYY-MM-DD') : undefined,
           projectProcessTypeIds: cap,
           contentHtml: d.contentHtml || '',
           attachmentUrls: d.attachmentUrls || [],
