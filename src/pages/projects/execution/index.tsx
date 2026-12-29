@@ -69,7 +69,7 @@ const ExecutionPage: React.FC = () => {
       canCnnv: !!outline && outline.ownerId === userId,
       canBgh: !!access.canBghSign,
       canPublish: !!access.canPublishContract,
-      canTc: !!access.canConfirmOutlineBudget,
+      canTc: !!access.canBudgetConfirm,
       canCsvc: !!access.canHandleProcurement,
       canLead: !!access.canLeadConfirmContract,
       userId,

@@ -71,7 +71,7 @@ const PaymentReviewPage: React.FC = () => {
 
   const paymentId = Number(id || 0);
   const canPkh = !!access.canContractManage;
-  const canTc = !!(access.canBudgetConfirm || access.canConfirmOutlineBudget);
+  const canTc = !!access.canApprovePayment;
 
   const tai = useCallback(() => {
     if (!paymentId) {
