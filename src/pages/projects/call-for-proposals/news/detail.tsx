@@ -17,13 +17,14 @@ import {
   type CfpStatus,
 } from '@/services/api/callForProposals';
 import { getProposal, PROPOSAL_STATUS_MAP, type ProjectProposal } from '@/services/api/projectProposals';
+import { theoGioVN } from '@/utils/datetime';
 import NhiemVuThongBao from '../detail/NhiemVuThongBao';
 
 const { Text } = Typography;
 const CAO_RUT = 72;
 
 function chuDem(han: string | null, bayGio: dayjs.Dayjs, daDong: boolean) {
-  const hanChu = han ? dayjs(han).format('HH:mm DD/MM/YYYY') : '';
+  const hanChu = han ? theoGioVN(han).format('HH:mm DD/MM/YYYY') : '';
   if (daDong) return { het: true, chinh: 'Đã hết hạn đăng ký', phu: hanChu };
   if (!han) return { het: true, chinh: 'Chưa có hạn đăng ký', phu: '' };
   const con = dayjs(han).diff(bayGio, 'second');
@@ -220,7 +221,7 @@ const CfpNewsDetailPage: React.FC = () => {
               <div className="cfp-o">
                 <div className="cfp-nhan">Hạn nộp hồ sơ</div>
                 <div className="cfp-gia-tri">
-                  {data.deadlineAt ? dayjs(data.deadlineAt).format('HH:mm DD/MM/YYYY') : '—'}
+                  {data.deadlineAt ? theoGioVN(data.deadlineAt).format('HH:mm DD/MM/YYYY') : '—'}
                 </div>
               </div>
               <div className="cfp-o">
@@ -254,7 +255,9 @@ const CfpNewsDetailPage: React.FC = () => {
                     {data.submissionPeriod.isAccepting ? 'Đang nhận hồ sơ' : 'Đã đóng'}
                   </Tag>
                   <Text type="secondary">
-                    hạn {dayjs(data.submissionPeriod.deadlineAt).format('DD/MM/YYYY')}
+                    hạn {data.submissionPeriod.deadlineAt
+                      ? theoGioVN(data.submissionPeriod.deadlineAt).format('DD/MM/YYYY')
+                      : '—'}
                   </Text>
                 </div>
               ) : null}
