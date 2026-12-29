@@ -41,7 +41,7 @@ import {
   WarningOutlined,
 } from '@ant-design/icons';
 import { useEffect, useState, useRef } from 'react';
-import { history, useModel } from '@umijs/max';
+import { history, useAccess, useModel } from '@umijs/max';
 import {
   fetchHomeSummary,
   fetchHomeTasks,
@@ -322,6 +322,7 @@ const ApprovalTaskList: React.FC<ApprovalTaskListProps> = ({ tasks, loading }) =
 // ============ MAIN COMPONENT ============
 
 const HomeForPhongKH: React.FC = () => {
+  const access = useAccess();
   const { initialState } = useModel('@@initialState');
   const currentUser = initialState?.currentUser;
   const [summaryCards, setSummaryCards] = useState<HomeSummaryCard[]>([]);
@@ -392,7 +393,7 @@ const HomeForPhongKH: React.FC = () => {
           size="small"
           onClick={() => history.push(`/projects/register?id=${record.id}`)}
         >
-          Xét duyệt
+          {access.canBghDuyetDeXuat ? 'Xét duyệt' : 'Xem'}
         </Button>
       ),
     },

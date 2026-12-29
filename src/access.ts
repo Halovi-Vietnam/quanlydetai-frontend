@@ -45,6 +45,16 @@ export default function access(initialState: AccessInitialState | undefined) {
   const hasAny = (codes: string[]) =>
     hasAnyPerm(permissions, codes) || hasWildcard;
 
+  /** Khớp PermissionService.laBghDuyetDeXuat ở API: loại PKH và Trưởng đơn vị được gán kèm project.approve. */
+  const laBghDuyetDeXuat =
+    hasWildcard ||
+    (has(PERM.project.approve) &&
+      !hasAny([
+        PERM.project.review,
+        PERM.project.selection_manage,
+        PERM.project.unit_review,
+      ]));
+
   const hasAdminPermission = hasAny([
     PERM.department.view,
     PERM.field.view,
@@ -170,7 +180,9 @@ export default function access(initialState: AccessInitialState | undefined) {
         PERM.project.create,
         PERM.project.submit,
         PERM.project.unit_review,
-      ]) || has(PERM.project.review),
+      ]) ||
+      has(PERM.project.review) ||
+      laBghDuyetDeXuat,
     /** GV soạn thuyết minh: workspace cá nhân + quyền tạo/nộp/xem đề tài */
     canViewMyProjects:
       canUsePersonalWorkspace &&
@@ -299,6 +311,8 @@ export default function access(initialState: AccessInitialState | undefined) {
     canLeadConfirmContract: has(PERM.project.contract_lead_confirm),
     /** Màn triển khai ẩn menu: CNNV, hội đồng, PKH, TC, CSVC đều mở được từ link */
     canOpenModule56: !!initialState?.currentUser,
+    /** BGH duyệt / yêu cầu bổ sung / loại đề xuất sau khi Khoa duyệt */
+    canBghDuyetDeXuat: laBghDuyetDeXuat,
     canApproveProjectProposal:
       has(PERM.project.approve) || has(PERM.project.selection_approve),
     /** BGH / phê duyệt phiên — còn dùng ở thẩm định thuyết minh */

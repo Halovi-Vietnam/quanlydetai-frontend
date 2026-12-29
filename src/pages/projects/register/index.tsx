@@ -1,5 +1,5 @@
 /**
- * Danh sách đề xuất đề tài + xử lý Khoa / PKH
+ * Danh sách đề xuất đề tài + xử lý Khoa / BGH
  * Form tạo/sửa: /projects/register/form (+ FooterToolbar)
  */
 import React, { useEffect, useRef, useState } from 'react';
@@ -47,6 +47,7 @@ import {
   rejectProposalByPkh,
   getPendingUnitProposalCount,
   PROPOSAL_STATUS_MAP,
+  PROPOSAL_STATUS_OPTIONS,
   LEVEL_OPTIONS,
   PROPOSAL_AUDIT_ACTION_LABEL,
   type ProjectProposal,
@@ -65,10 +66,13 @@ import {
 
 const { Title, Paragraph } = Typography;
 
+const nhanTrangThai = (st?: string | null) =>
+  PROPOSAL_STATUS_MAP[st as ProposalStatus]?.label || st || '—';
+
 const ProjectRegisterPage: React.FC = () => {
   const { initialState } = useModel('@@initialState');
   const access = useAccess();
-  const currentUser = initialState?.currentUser as { id?: number | string; name?: string } | undefined;
+  const currentUser = initialState?.currentUser as { id?: number | string; name?: string; unit?: string } | undefined;
   const tableRef = useRef<ActionType>();
 
   const [drawerVisible, setDrawerVisible] = useState(false);
@@ -111,12 +115,13 @@ const ProjectRegisterPage: React.FC = () => {
   const canCreate = access.canCreateProjectProposal;
   const canUnitReview = access.canUnitReviewProjectProposal;
   const canPkhReview = access.canReviewProjectProposal;
+  const canBghDuyet = access.canBghDuyetDeXuat;
   const location = useLocation();
   // Menu cá nhân "Đề xuất đề tài của tôi" luôn lọc theo người đăng nhập.
   const chiXemCuaToi = new URLSearchParams(location.search).get('mine') === '1';
-  const hideUnitSearch = !canPkhReview && !canUnitReview;
+  const hideUnitSearch = !canPkhReview && !canUnitReview && !canBghDuyet;
   const currentUserId = Number(currentUser?.id || 0);
-  const currentUserUnit = String(currentUser?.department?.name || currentUser?.unit || '')
+  const currentUserUnit = String(currentUser?.unit || '')
     .trim()
     .toLowerCase();
 
@@ -129,19 +134,19 @@ const ProjectRegisterPage: React.FC = () => {
   /** Trưởng đơn vị xử lý khi hồ sơ đang Chờ Khoa và cùng đơn vị với chủ nhiệm */
   const coTheXuLyKhoa = (p: ProjectProposal | null | undefined) => {
     if (!canUnitReview) return false;
-    if (p?.status !== 'SUBMITTED' && p?.status !== 'UNIT_REVIEWED') return false;
+    if (p?.status !== 'SUBMITTED') return false;
     const ownerUnit = String(p?.ownerUnit || '')
       .trim()
       .toLowerCase();
     return Boolean(currentUserUnit && ownerUnit && currentUserUnit === ownerUnit);
   };
 
-  /** PKH xử lý chỉ khi hồ sơ đã sang Chờ PKH (kể cả mã cũ UNIT_REVIEWED) */
-  const coTheXuLyPkh = (p: ProjectProposal | null | undefined) =>
-    Boolean(canPkhReview) && (p?.status === 'CHO_PKH' || p?.status === 'UNIT_REVIEWED');
+  /** BGH xử lý khi hồ sơ đã sang Chờ BGH (mã CHO_PKH, kể cả mã cũ UNIT_REVIEWED) */
+  const coTheXuLyBgh = (p: ProjectProposal | null | undefined) =>
+    Boolean(canBghDuyet) && (p?.status === 'CHO_PKH' || p?.status === 'UNIT_REVIEWED');
 
-  const nutXuLyPkh = (record: ProjectProposal | null) => {
-    if (!record || !coTheXuLyPkh(record)) return null;
+  const nutXuLyBgh = (record: ProjectProposal | null) => {
+    if (!record || !coTheXuLyBgh(record)) return null;
     return (
       <Space size={8} wrap>
         <Button
@@ -234,7 +239,7 @@ const ProjectRegisterPage: React.FC = () => {
     }
   };
 
-  /** PKH xác nhận hồ sơ hợp lệ */
+  /** BGH xác nhận hồ sơ hợp lệ */
   const xuLyHopLe = (record: ProjectProposal) => {
     Modal.confirm({
       title: 'Duyệt hợp lệ',
@@ -257,7 +262,7 @@ const ProjectRegisterPage: React.FC = () => {
     });
   };
 
-  /** Khoa duyệt → Chờ PKH */
+  /** Khoa duyệt → Chờ BGH */
   const handleUnitApprove = (record: ProjectProposal) => {
     Modal.confirm({
       title: 'Xác nhận duyệt',
@@ -481,10 +486,7 @@ const ProjectRegisterPage: React.FC = () => {
       width: 130,
       valueType: 'select',
       fieldProps: {
-        options: Object.entries(PROPOSAL_STATUS_MAP).map(([value, v]) => ({
-          label: v.label,
-          value,
-        })),
+        options: PROPOSAL_STATUS_OPTIONS,
       },
       render: (_, r) => {
         const m = PROPOSAL_STATUS_MAP[r.status as ProposalStatus];
@@ -530,7 +532,7 @@ const ProjectRegisterPage: React.FC = () => {
         columns={columns}
         scroll={{ x: 1280 }}
         request={async (params) => {
-          const isCreatorOnly = canCreate && !canUnitReview && !canPkhReview;
+          const isCreatorOnly = canCreate && !canUnitReview && !canPkhReview && !canBghDuyet;
           const result = await queryProposals({
             keyword: params.keyword,
             year: params.year,
@@ -578,7 +580,7 @@ const ProjectRegisterPage: React.FC = () => {
         extra={
           <Space size={8} wrap>
             {nutXuLyKhoa(selectedProposal)}
-            {nutXuLyPkh(selectedProposal)}
+            {nutXuLyBgh(selectedProposal)}
           </Space>
         }
       >
@@ -653,7 +655,7 @@ const ProjectRegisterPage: React.FC = () => {
                   <div>
                     <strong>{PROPOSAL_AUDIT_ACTION_LABEL[a.action] || a.action}</strong>
                     {a.fromStatus || a.toStatus
-                      ? ` · ${a.fromStatus || '—'} → ${a.toStatus || '—'}`
+                      ? ` · ${nhanTrangThai(a.fromStatus)} → ${nhanTrangThai(a.toStatus)}`
                       : ''}
                     {a.actorName ? ` — ${a.actorName}` : ''}
                     <div style={{ color: '#888', fontSize: 12 }}>

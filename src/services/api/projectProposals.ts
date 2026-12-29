@@ -183,12 +183,12 @@ export async function unitReturnProposal(
   return post<ApiResponse<ProjectProposal>>(`/api/project-proposals/${id}/unit-return`, { reason });
 }
 
-/** PKH xác nhận hồ sơ hợp lệ */
+/** BGH xác nhận hồ sơ hợp lệ */
 export async function markProposalValid(id: number): Promise<ApiResponse<ProjectProposal>> {
   return post<ApiResponse<ProjectProposal>>(`/api/project-proposals/${id}/mark-valid`);
 }
 
-/** PKH yêu cầu bổ sung */
+/** BGH yêu cầu bổ sung */
 export async function requestProposalSupplement(
   id: number,
   note: string,
@@ -198,7 +198,7 @@ export async function requestProposalSupplement(
   });
 }
 
-/** PKH loại hồ sơ */
+/** BGH loại hồ sơ */
 export async function rejectProposalByPkh(
   id: number,
   reason: string,
@@ -339,6 +339,11 @@ export const PROPOSAL_STATUS_MAP: Record<ProposalStatus, { label: string; color:
   WITHDRAWN: { label: 'Đã rút', color: 'default' },
 };
 
+/** Lọc trạng thái: bỏ mã cũ UNIT_REVIEWED vì trùng nhãn với CHO_PKH và đã migrate hết */
+export const PROPOSAL_STATUS_OPTIONS = Object.entries(PROPOSAL_STATUS_MAP)
+  .filter(([value]) => value !== 'UNIT_REVIEWED')
+  .map(([value, { label }]) => ({ value, label }));
+
 export const PROPOSAL_AUDIT_ACTION_LABEL: Record<string, string> = {
   CREATE: 'Tạo nháp',
   UPDATE: 'Cập nhật',
@@ -346,6 +351,12 @@ export const PROPOSAL_AUDIT_ACTION_LABEL: Record<string, string> = {
   WITHDRAW: 'Rút về Nháp',
   UNIT_CONFIRM: 'Khoa xác nhận',
   UNIT_RETURN: 'Khoa trả lại',
+  SUBMIT_SKIP_UNIT: 'Gửi BGH (không qua Khoa)',
+  BGH_MARK_VALID: 'BGH duyệt hợp lệ',
+  BGH_REQUEST_SUPPLEMENT: 'BGH yêu cầu bổ sung',
+  RESUBMIT_TO_BGH: 'GV gửi lại BGH',
+  BGH_REJECT: 'BGH loại hồ sơ',
+  // Lịch sử cũ, khi PKH còn xử lý bước này
   PKH_MARK_VALID: 'PKH xác nhận hợp lệ',
   PKH_REQUEST_SUPPLEMENT: 'PKH yêu cầu bổ sung',
   RESUBMIT_TO_PKH: 'GV gửi lại PKH',
