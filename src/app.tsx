@@ -217,6 +217,8 @@ export interface CurrentUser {
   id?: number;
   name: string;
   email?: string;
+  unit?: string;
+  departmentId?: number | null;
   role?: UserRole;
   roleLabel?: string;
   avatar?: string;
@@ -292,6 +294,8 @@ export async function getInitialState(): Promise<InitialState> {
           id: userData.id,
           name: userData.fullName ?? userData.full_name ?? userData.email ?? '',
           email: userData.email,
+          unit: userData.department?.name ?? userData.unit ?? undefined,
+          departmentId: userData.departmentId ?? userData.department_id ?? null,
           role: role,
           roleLabel: hienThi.label,
           avatar: userData.avatar,

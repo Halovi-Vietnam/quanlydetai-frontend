@@ -114,12 +114,12 @@ const MyIdeasPage: React.FC = () => {
       setLevelMeta(levels.meta);
       const profile = profileRes?.data;
       setProposerInfo({
-        name: profile?.fullName || currentUser?.name || '',
+        name: profile?.fullName?.trim() || currentUser?.name || '',
         unit:
-          profile?.faculty || (currentUser as { unit?: string })?.unit || '',
+          profile?.effectiveUnit ?? (profile?.departmentUnit?.name?.trim() || profile?.faculty?.trim() || currentUser?.unit || ''),
       });
     })();
-  }, [currentUser?.name]);
+  }, [currentUser?.id, currentUser?.name, currentUser?.unit]);
 
   // Làm mới thông tin người đề xuất / đơn vị mỗi khi mở modal để khớp dữ liệu mới lưu ở /profile/me
   useEffect(() => {
@@ -129,13 +129,13 @@ const MyIdeasPage: React.FC = () => {
         const profile = res?.data;
         if (!profile) return;
         setProposerInfo({
-          name: profile.fullName || currentUser?.name || '',
+          name: profile.fullName?.trim() || currentUser?.name || '',
           unit:
-            profile.faculty || (currentUser as { unit?: string })?.unit || '',
+            profile.effectiveUnit ?? (profile.departmentUnit?.name?.trim() || profile.faculty?.trim() || currentUser?.unit || ''),
         });
       })
       .catch(() => {});
-  }, [modalVisible, currentUser?.name]);
+  }, [modalVisible, currentUser?.id, currentUser?.name, currentUser?.unit]);
 
   // Xem chi tiết
   const handleView = (record: Idea) => {

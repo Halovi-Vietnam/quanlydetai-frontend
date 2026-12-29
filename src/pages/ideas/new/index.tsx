@@ -48,12 +48,12 @@ const NewIdeaPage: React.FC = () => {
       setLevelOptions(levels.options);
       const profile = profileRes?.data;
       setProposerInfo({
-        name: profile?.fullName || currentUser?.name || '',
+        name: profile?.fullName?.trim() || currentUser?.name || '',
         unit:
-          profile?.faculty || (currentUser as { unit?: string })?.unit || '',
+          profile?.effectiveUnit ?? (profile?.departmentUnit?.name?.trim() || profile?.faculty?.trim() || currentUser?.unit || ''),
       });
     })();
-  }, [currentUser?.name]);
+  }, [currentUser?.id, currentUser?.name, currentUser?.unit]);
 
   const handleSubmit = async (values: IdeaCreateData) => {
     setLoading(true);

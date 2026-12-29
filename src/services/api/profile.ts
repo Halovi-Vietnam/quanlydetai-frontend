@@ -192,6 +192,8 @@ export interface ScientificProfile {
   bio?: string;
   organization: string;
   faculty?: string;
+  effectiveUnit?: string;
+  departmentUnit?: { id: number; name: string } | null;
   department?: string;
   currentTitle?: string;
   managementRole?: string;
@@ -281,6 +283,9 @@ export async function createMyProfile(data: {
   fullName: string;
   workEmail: string;
   organization: string;
+  faculty?: string;
+  departmentId?: number;
+  organizationId?: string;
 }): Promise<ApiResponse<ScientificProfile>> {
   return post<ApiResponse<ScientificProfile>>('/api/profile/me', data);
 }
