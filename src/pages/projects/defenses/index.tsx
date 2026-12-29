@@ -22,7 +22,7 @@ import {
 import { history, useAccess } from '@umijs/max';
 import { useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import type { ProjectOutline } from '@/services/api/projectOutlines';
+import { OUTLINE_STATUS_MAP, type ProjectOutline } from '@/services/api/projectOutlines';
 import { DATETIME_PICKER_FORMAT } from '@/utils/datetime';
 import {
   listEligibleForDefense,
@@ -171,7 +171,15 @@ const DefensesPage: React.FC = () => {
     { title: 'Tên', dataIndex: 'title', ellipsis: true },
     { title: 'CNĐT', dataIndex: 'ownerName', width: 160 },
     { title: 'Đơn vị', dataIndex: 'ownerUnit', width: 160, ellipsis: true },
-    { title: 'Trạng thái', dataIndex: 'status', width: 140 },
+    {
+      title: 'Trạng thái',
+      dataIndex: 'status',
+      width: 160,
+      render: (_, r) => {
+        const m = OUTLINE_STATUS_MAP[r.status];
+        return <Tag color={m?.color}>{m?.label || r.status}</Tag>;
+      },
+    },
   ];
 
   return (
