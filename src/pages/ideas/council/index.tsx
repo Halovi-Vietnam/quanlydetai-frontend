@@ -905,16 +905,20 @@ const CouncilPage: React.FC = () => {
         dataSource={sessions}
         loading={loading}
         search={false}
-        toolBarRender={() => [
-          <Button
-            key="create"
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => setCreateModalVisible(true)}
-          >
-            Tạo phiên mới
-          </Button>,
-        ]}
+        toolBarRender={() =>
+          access.canCreateCouncil
+            ? [
+                <Button
+                  key="create"
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  onClick={() => setCreateModalVisible(true)}
+                >
+                  Tạo phiên mới
+                </Button>,
+              ]
+            : []
+        }
         pagination={{
           defaultPageSize: 10,
           showSizeChanger: true,
