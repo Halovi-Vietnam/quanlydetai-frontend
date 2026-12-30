@@ -14,7 +14,7 @@ import {
   type CallForProposal,
   type CfpStatus,
 } from '@/services/api/callForProposals';
-import dayjs from 'dayjs';
+import { theoGioVN } from '@/utils/datetime';
 
 const CallForProposalsListPage: React.FC = () => {
   const access = useAccess();
@@ -75,7 +75,7 @@ const CallForProposalsListPage: React.FC = () => {
       dataIndex: 'deadlineAt',
       width: 120,
       search: false,
-      render: (_, r) => (r.deadlineAt ? dayjs(r.deadlineAt).format('DD/MM/YYYY') : '—'),
+      render: (_, r) => (r.deadlineAt ? theoGioVN(r.deadlineAt).format('DD/MM/YYYY') : '—'),
     },
     {
       title: 'Trạng thái',

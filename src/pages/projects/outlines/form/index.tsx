@@ -479,42 +479,10 @@ const OutlineFormPage: React.FC = () => {
           }),
         );
       }
-      // Chủ nhiệm: snapshot đã lưu hoặc nạp lại từ profileId thành viên PRINCIPAL
-      if (d.principalInfo?.fullName || d.principalInfo?.profileId) {
-        setPrincipal(d.principalInfo);
-        setPrincipalSearch(d.principalInfo.fullName || '');
-      } else {
-        const cn = (d.members || []).find(
-          (m) =>
-            (m as { role?: string }).role === 'PRINCIPAL' ||
-            (m as { proposalMemberRole?: string }).proposalMemberRole ===
-              'PRINCIPAL',
-        );
-        const pid = Number((cn as { profileId?: number } | undefined)?.profileId || 0);
-        if (pid > 0) {
-          void getAuthorPrincipalInfo(pid).then((info) => {
-            if (!info) return;
-            setPrincipal({
-              profileId: info.profileId,
-              fullName: info.fullName || null,
-              identityNumber: info.identityNumber || null,
-              dateOfBirth: info.dateOfBirth || null,
-              gender: info.gender || null,
-              academicTitleDegree: info.academicTitleDegree || null,
-              professionalTitle: info.professionalTitle || null,
-              position: info.position || null,
-              phone: info.phone || null,
-              email: info.email || null,
-              organization: info.organization || null,
-              workAddress: info.workAddress || null,
-            });
-            setPrincipalSearch(info.fullName || '');
-          });
-        } else {
-          setPrincipal(null);
-          setPrincipalSearch('');
-        }
-      }
+      // API đã ghép bản đã lưu, đơn vị chốt ở M3 và hồ sơ. Không gọi thêm API hồ sơ ở đây
+      // vì kết quả về muộn sẽ ghi đè đơn vị kế thừa.
+      setPrincipal(d.principalInfo || null);
+      setPrincipalSearch(d.principalInfo?.fullName || '');
       // Gán initialValues + remount form để chắc chắn đổ data từ đề xuất
       const hostOrg: OutlineHostOrganization = {
         name: d.hostOrganization?.name || d.hostUnit || '',

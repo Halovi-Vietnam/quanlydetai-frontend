@@ -183,12 +183,12 @@ export async function unitReturnProposal(
   return post<ApiResponse<ProjectProposal>>(`/api/project-proposals/${id}/unit-return`, { reason });
 }
 
-/** PKH xác nhận hồ sơ hợp lệ */
+/** BGH xác nhận hồ sơ hợp lệ */
 export async function markProposalValid(id: number): Promise<ApiResponse<ProjectProposal>> {
   return post<ApiResponse<ProjectProposal>>(`/api/project-proposals/${id}/mark-valid`);
 }
 
-/** PKH yêu cầu bổ sung */
+/** BGH yêu cầu bổ sung */
 export async function requestProposalSupplement(
   id: number,
   note: string,
@@ -198,7 +198,7 @@ export async function requestProposalSupplement(
   });
 }
 
-/** PKH loại hồ sơ */
+/** BGH loại hồ sơ */
 export async function rejectProposalByPkh(
   id: number,
   reason: string,
@@ -326,18 +326,23 @@ export const PROPOSAL_STATUS_MAP: Record<ProposalStatus, { label: string; color:
   DRAFT: { label: 'Nháp', color: 'default' },
   SUBMITTED: { label: 'Chờ Khoa', color: 'processing' },
   RETURNED: { label: 'Khoa trả lại', color: 'warning' },
-  CHO_PKH: { label: 'Chờ PKH', color: 'cyan' },
+  CHO_PKH: { label: 'Chờ BGH', color: 'cyan' },
   YEU_CAU_BS: { label: 'Yêu cầu bổ sung', color: 'orange' },
   HOP_LE: { label: 'Hợp lệ', color: 'success' },
   DA_LOAI: { label: 'Đã loại', color: 'error' },
   DUOC_CHON: { label: 'Được chọn', color: 'success' },
   DIEU_CHINH: { label: 'Cần điều chỉnh', color: 'warning' },
   KHONG_CHON: { label: 'Không chọn', color: 'error' },
-  UNIT_REVIEWED: { label: 'Chờ PKH', color: 'cyan' },
+  UNIT_REVIEWED: { label: 'Chờ BGH', color: 'cyan' },
   APPROVED: { label: 'Đã phê duyệt', color: 'success' },
   REJECTED: { label: 'Không phê duyệt', color: 'error' },
   WITHDRAWN: { label: 'Đã rút', color: 'default' },
 };
+
+/** Lọc trạng thái: bỏ mã cũ UNIT_REVIEWED vì trùng nhãn với CHO_PKH và đã migrate hết */
+export const PROPOSAL_STATUS_OPTIONS = Object.entries(PROPOSAL_STATUS_MAP)
+  .filter(([value]) => value !== 'UNIT_REVIEWED')
+  .map(([value, { label }]) => ({ value, label }));
 
 export const PROPOSAL_AUDIT_ACTION_LABEL: Record<string, string> = {
   CREATE: 'Tạo nháp',
@@ -346,6 +351,12 @@ export const PROPOSAL_AUDIT_ACTION_LABEL: Record<string, string> = {
   WITHDRAW: 'Rút về Nháp',
   UNIT_CONFIRM: 'Khoa xác nhận',
   UNIT_RETURN: 'Khoa trả lại',
+  SUBMIT_SKIP_UNIT: 'Gửi BGH (không qua Khoa)',
+  BGH_MARK_VALID: 'BGH duyệt hợp lệ',
+  BGH_REQUEST_SUPPLEMENT: 'BGH yêu cầu bổ sung',
+  RESUBMIT_TO_BGH: 'GV gửi lại BGH',
+  BGH_REJECT: 'BGH loại hồ sơ',
+  // Lịch sử cũ, khi PKH còn xử lý bước này
   PKH_MARK_VALID: 'PKH xác nhận hợp lệ',
   PKH_REQUEST_SUPPLEMENT: 'PKH yêu cầu bổ sung',
   RESUBMIT_TO_PKH: 'GV gửi lại PKH',

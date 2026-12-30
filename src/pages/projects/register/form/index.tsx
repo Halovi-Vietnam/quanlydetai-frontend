@@ -2,16 +2,50 @@
  * Form nộp hồ sơ đề xuất đề tài — full page + FooterToolbar cố định
  * Phân cấp đề tài = danh mục Cấp ý tưởng/đề tài (QT-I … QT-V)
  */
+import ProposalAttachmentUpload from '@/components/ProposalAttachmentUpload';
+import { getActiveSubmissionPeriod } from '@/services/api/callForProposals';
+import { getMyProfile } from '@/services/api/profile';
+import { openOrCreateOutlineFromProposal } from '@/services/api/projectOutlines';
 import {
+  getProjectProcessTypeOptions,
+  type ProjectProcessTypeOption,
+} from '@/services/api/projectProcessTypes';
+import {
+  createProposal,
+  extendProposalAdjustment,
+  getProposal,
+  getProposalAdjustmentVersions,
+  PROPOSAL_STATUS_MAP,
+  resubmitProposalToPkh,
+  submitCouncilAdjustment,
+  submitProposal,
+  updateProposal,
+  type ProjectProposal,
+  type ProposalAdjustmentVersion,
+  type ProposalCreateData,
+  type ProposalLevel,
+} from '@/services/api/projectProposals';
+import { vndInputNumberProps } from '@/utils/format';
+import {
+  loadFieldSelectOptions,
+  type SelectOption,
+} from '@/utils/researchCatalogOptions';
+import {
+  ArrowLeftOutlined,
+  SaveOutlined,
+  SendOutlined,
+} from '@ant-design/icons';
+import {
+  FooterToolbar,
   PageContainer,
   ProForm,
-  ProFormText,
-  ProFormSelect,
-  ProFormTextArea,
   ProFormDigit,
-  FooterToolbar,
+  ProFormSelect,
+  ProFormText,
+  ProFormTextArea,
   type ProFormInstance,
 } from '@ant-design/pro-components';
+import { history, useAccess, useModel, useParams } from '@umijs/max';
 import {
   Alert,
   Button,
@@ -19,41 +53,16 @@ import {
   Col,
   Form,
   Input,
+  message,
   Modal,
   Row,
   Space,
   Tag,
   Typography,
-  message,
 } from 'antd';
-import { ArrowLeftOutlined, SaveOutlined, SendOutlined } from '@ant-design/icons';
-import { history, useAccess, useModel, useParams } from '@umijs/max';
-import { useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { vndInputNumberProps } from '@/utils/format';
-import {
-  createProposal,
-  updateProposal,
-  getProposal,
-  submitProposal,
-  resubmitProposalToPkh,
-  submitCouncilAdjustment,
-  getProposalAdjustmentVersions,
-  extendProposalAdjustment,
-  PROPOSAL_STATUS_MAP,
-  type ProposalCreateData,
-  type ProposalLevel,
-  type ProjectProposal,
-  type ProposalAdjustmentVersion,
-} from '@/services/api/projectProposals';
-import { getActiveSubmissionPeriod } from '@/services/api/callForProposals';
-import {
-  getProjectProcessTypeOptions,
-  type ProjectProcessTypeOption,
-} from '@/services/api/projectProcessTypes';
-import { openOrCreateOutlineFromProposal } from '@/services/api/projectOutlines';
-import ProposalAttachmentUpload from '@/components/ProposalAttachmentUpload';
-import { loadFieldSelectOptions, type SelectOption } from '@/utils/researchCatalogOptions';
+import { theoGioVN } from '@/utils/datetime';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const { Text, Title, Paragraph } = Typography;
 
@@ -83,15 +92,23 @@ const ProposalFormPage: React.FC = () => {
   const isEdit = !!id;
   const access = useAccess();
   const { initialState } = useModel('@@initialState');
-  const currentUser = initialState?.currentUser as { id?: number | string } | undefined;
+  const currentUser = initialState?.currentUser as
+    | { id?: number | string; name?: string; unit?: string }
+    | undefined;
   const formRef = useRef<ProFormInstance>();
 
   const [loading, setLoading] = useState(false);
+  const [ownerInfo, setOwnerInfo] = useState<{ name: string; unit: string }>({
+    name: '',
+    unit: '',
+  });
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [loadingTypes, setLoadingTypes] = useState(true);
   const [proposal, setProposal] = useState<ProjectProposal | null>(null);
-  const [processTypes, setProcessTypes] = useState<ProjectProcessTypeOption[]>([]);
+  const [processTypes, setProcessTypes] = useState<ProjectProcessTypeOption[]>(
+    [],
+  );
   const [fieldOptions, setFieldOptions] = useState<SelectOption[]>([]);
   const [kyMo, setKyMo] = useState<{
     title: string;
@@ -104,7 +121,9 @@ const ProposalFormPage: React.FC = () => {
   const [versions, setVersions] = useState<ProposalAdjustmentVersion[]>([]);
 
   const isOwner =
-    !!currentUser?.id && !!proposal && Number(currentUser.id) === Number(proposal.ownerId);
+    !!currentUser?.id &&
+    !!proposal &&
+    Number(currentUser.id) === Number(proposal.ownerId);
   const dangDieuChinh = proposal?.status === 'DIEU_CHINH' && isOwner;
   const khoaTruongDieuChinh = dangDieuChinh && !!proposal?.adjustmentOverdue;
 
@@ -132,12 +151,16 @@ const ProposalFormPage: React.FC = () => {
   );
 
   const levelTuProcessTypeId = (processTypeId: number): ProposalLevel => {
-    const row = processTypes.find((p) => Number(p.id) === Number(processTypeId));
+    const row = processTypes.find(
+      (p) => Number(p.id) === Number(processTypeId),
+    );
     return (row && QT_CODE_TO_LEVEL[row.code]) || 'TRUONG';
   };
 
   /** Mã QT trên đề xuất → id danh mục để prefill multi-select */
-  const idsTuSuitableLevels = (proposalRow?: ProjectProposal | null): number[] => {
+  const idsTuSuitableLevels = (
+    proposalRow?: ProjectProposal | null,
+  ): number[] => {
     if (!proposalRow || !processTypes.length) return [];
     const codes = (proposalRow.suitableLevels || [])
       .map((c) => {
@@ -151,11 +174,15 @@ const ProposalFormPage: React.FC = () => {
         .filter((p) => codes.includes(p.code))
         .map((p) => Number(p.id));
     }
-    if (proposalRow.projectProcessTypeId) return [Number(proposalRow.projectProcessTypeId)];
+    if (proposalRow.projectProcessTypeId)
+      return [Number(proposalRow.projectProcessTypeId)];
     return [];
   };
 
-  const kiemTraKy = async (level: ProposalLevel, processTypeId?: number | null) => {
+  const kiemTraKy = async (
+    level: ProposalLevel,
+    processTypeId?: number | null,
+  ) => {
     if (!processTypeId) {
       setKyMo(null);
       setKyHetHan(false);
@@ -194,8 +221,8 @@ const ProposalFormPage: React.FC = () => {
         const rows = Array.isArray(res?.data)
           ? res.data
           : Array.isArray(res)
-            ? (res as unknown as ProjectProcessTypeOption[])
-            : [];
+          ? (res as unknown as ProjectProcessTypeOption[])
+          : [];
         setProcessTypes(rows);
         setFieldOptions(fields);
         // Tạo mới: không check kỳ với QT-I mặc định — đợi user chọn cấp
@@ -205,7 +232,9 @@ const ProposalFormPage: React.FC = () => {
         if (!cancelled) {
           setProcessTypes([]);
           setFieldOptions([]);
-          message.error(e?.message || 'Không tải được danh mục cấp ý tưởng/đề tài');
+          message.error(
+            e?.message || 'Không tải được danh mục cấp ý tưởng/đề tài',
+          );
         }
       })
       .finally(() => {
@@ -241,13 +270,33 @@ const ProposalFormPage: React.FC = () => {
       .finally(() => setLoading(false));
   }, [id, isEdit]);
 
+  useEffect(() => {
+    if (access.isAdminSystemAccount) return;
+    void getMyProfile()
+      .then((res) => {
+        const p = res?.data;
+        if (!p) return;
+        setOwnerInfo({
+          name: p.fullName || currentUser?.name || '',
+          unit: p.faculty || currentUser?.unit || '',
+        });
+      })
+      .catch(() => {});
+  }, [access.isAdminSystemAccount, currentUser?.name, currentUser?.unit]);
+
   if (!access.canCreateProjectProposal) {
-    return <PageContainer>Bạn không có quyền nộp đề xuất đề tài.</PageContainer>;
+    return (
+      <PageContainer>Bạn không có quyền nộp đề xuất đề tài.</PageContainer>
+    );
   }
 
-  const buildPayload = (values: Record<string, unknown>): ProposalCreateData => {
+  const buildPayload = (
+    values: Record<string, unknown>,
+  ): ProposalCreateData => {
     const rawIds = Array.isArray(values.suitableProcessTypeIds)
-      ? (values.suitableProcessTypeIds as (number | string)[]).map(Number).filter((n) => n > 0)
+      ? (values.suitableProcessTypeIds as (number | string)[])
+          .map(Number)
+          .filter((n) => n > 0)
       : [];
     const projectProcessTypeId =
       rawIds[0] || Number(values.projectProcessTypeId) || 0;
@@ -263,7 +312,9 @@ const ProposalFormPage: React.FC = () => {
       year: Number(values.year) || dayjs().year(),
       durationMonths: Number(values.durationMonths),
       objectives: String(values.objectives || '').trim(),
-      summary: String(values.objectives || '').trim().slice(0, 2000),
+      summary: String(values.objectives || '')
+        .trim()
+        .slice(0, 2000),
       expectedResults: String(values.expectedResults || '').trim(),
       researchDirection: values.researchDirection
         ? String(values.researchDirection).trim()
@@ -337,7 +388,7 @@ const ProposalFormPage: React.FC = () => {
       if (!pid) throw new Error('Không có mã đề xuất');
       if (dangBoSungPkh) {
         await resubmitProposalToPkh(pid);
-        message.success('Đã gửi lại hồ sơ cho PKH');
+        message.success('Đã gửi lại hồ sơ cho BGH');
       } else {
         await submitProposal(pid);
         message.success('Đã gửi hồ sơ lên Khoa');
@@ -366,7 +417,10 @@ const ProposalFormPage: React.FC = () => {
       message.error('Ghi chú giải trình tối thiểu 50 ký tự');
       return;
     }
-    if (title === proposal.title.trim() && objectives === proposal.objectives.trim()) {
+    if (
+      title === proposal.title.trim() &&
+      objectives === proposal.objectives.trim()
+    ) {
       message.error('Cần cập nhật Tên đề tài và/hoặc Mục tiêu');
       return;
     }
@@ -378,9 +432,13 @@ const ProposalFormPage: React.FC = () => {
         explanation: note,
       });
       setProposal(res.data || null);
-      message.success('Đã nộp lại điều chỉnh — trạng thái Được chọn. Soạn thuyết minh đã mở.');
+      message.success(
+        'Đã nộp lại điều chỉnh — trạng thái Được chọn. Soạn thuyết minh đã mở.',
+      );
     } catch (e: any) {
-      message.error(e?.data?.message || e?.message || 'Nộp điều chỉnh thất bại');
+      message.error(
+        e?.data?.message || e?.message || 'Nộp điều chỉnh thất bại',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -401,13 +459,22 @@ const ProposalFormPage: React.FC = () => {
   /** Tạo mới: không prefill QT-I — user chọn cấp rồi hệ thống mới check kỳ OPEN */
   const defaultProcessTypeId = proposal?.projectProcessTypeId;
 
+  const chuNhiemHienThi =
+    proposal?.ownerName || ownerInfo.name || currentUser?.name || '';
+  const donViHienThi =
+    proposal?.ownerUnit || ownerInfo.unit || currentUser?.unit || '';
+
   return (
     <PageContainer
       loading={(loading && isEdit) || loadingTypes}
       title={isEdit ? 'Chỉnh sửa đề xuất đề tài' : 'Nộp hồ sơ đề xuất đề tài'}
       subTitle={proposal?.code}
     >
-      <Space direction="vertical" size={16} style={{ width: '100%', paddingBottom: 72 }}>
+      <Space
+        direction="vertical"
+        size={16}
+        style={{ width: '100%', paddingBottom: 72 }}
+      >
         {kyMo && (
           <Alert
             type="success"
@@ -415,8 +482,8 @@ const ProposalFormPage: React.FC = () => {
             message={
               <span>
                 Kỳ đang mở: <strong>{kyMo.title}</strong> — hạn nộp{' '}
-                <strong>{dayjs(kyMo.deadlineAt).format('DD/MM/YYYY')}</strong>
-                {' '}(tham khảo — vẫn nộp được khi chưa có / hết kỳ)
+                <strong>{theoGioVN(kyMo.deadlineAt).format('DD/MM/YYYY')}</strong>{' '}
+                (tham khảo — vẫn nộp được khi chưa có / hết kỳ)
               </span>
             }
           />
@@ -443,15 +510,17 @@ const ProposalFormPage: React.FC = () => {
             showIcon
             message={
               proposal.supplementOverdue
-                ? 'PKH yêu cầu bổ sung — đã quá hạn'
-                : 'PKH yêu cầu bổ sung hồ sơ'
+                ? 'BGH yêu cầu bổ sung — đã quá hạn'
+                : 'BGH yêu cầu bổ sung hồ sơ'
             }
             description={
               <>
-                {proposal.pkhComment || 'Vui lòng cập nhật hồ sơ và gửi lại PKH.'}
+                {proposal.pkhComment ||
+                  'Vui lòng cập nhật hồ sơ và gửi lại BGH.'}
                 {proposal.supplementDueAt && (
                   <div>
-                    Hạn bổ sung: {dayjs(proposal.supplementDueAt).format('HH:mm DD/MM/YYYY')}
+                    Hạn bổ sung:{' '}
+                    {dayjs(proposal.supplementDueAt).format('HH:mm DD/MM/YYYY')}
                   </div>
                 )}
               </>
@@ -476,16 +545,22 @@ const ProposalFormPage: React.FC = () => {
                 {proposal.adjustmentNotifiedAt && (
                   <div>
                     Ngày thông báo:{' '}
-                    {dayjs(proposal.adjustmentNotifiedAt).format('HH:mm DD/MM/YYYY')}
+                    {dayjs(proposal.adjustmentNotifiedAt).format(
+                      'HH:mm DD/MM/YYYY',
+                    )}
                   </div>
                 )}
                 {proposal.adjustmentDueAt && (
                   <div>
-                    Hạn nộp lại: {dayjs(proposal.adjustmentDueAt).format('HH:mm DD/MM/YYYY')}
+                    Hạn nộp lại:{' '}
+                    {dayjs(proposal.adjustmentDueAt).format('HH:mm DD/MM/YYYY')}
                     {proposal.adjustmentOverdue ? ' (quá hạn)' : ' (còn hạn)'}
                   </div>
                 )}
-                <div>Chỉ được sửa Tên đề tài và Mục tiêu. Ghi chú giải trình bắt buộc (≥50 ký tự).</div>
+                <div>
+                  Chỉ được sửa Tên đề tài và Mục tiêu. Ghi chú giải trình bắt
+                  buộc (≥50 ký tự).
+                </div>
               </>
             }
           />
@@ -499,7 +574,9 @@ const ProposalFormPage: React.FC = () => {
               <Space direction="vertical" size={8} style={{ width: '100%' }}>
                 {proposal.councilAdjustmentNote && (
                   <div>
-                    <strong>Góp ý Hội đồng (tham khảo khi soạn thuyết minh):</strong>{' '}
+                    <strong>
+                      Góp ý Hội đồng (tham khảo khi soạn thuyết minh):
+                    </strong>{' '}
                     {proposal.councilAdjustmentNote}
                   </div>
                 )}
@@ -509,13 +586,19 @@ const ProposalFormPage: React.FC = () => {
                     size="small"
                     onClick={async () => {
                       try {
-                        const res = await openOrCreateOutlineFromProposal(proposal.id);
+                        const res = await openOrCreateOutlineFromProposal(
+                          proposal.id,
+                        );
                         if (res.data?.id) {
-                          history.push(`/projects/outlines/form/${res.data.id}`);
+                          history.push(
+                            `/projects/outlines/form/${res.data.id}`,
+                          );
                         }
                       } catch (e: any) {
                         message.error(
-                          e?.data?.message || e?.message || 'Không mở được thuyết minh',
+                          e?.data?.message ||
+                            e?.message ||
+                            'Không mở được thuyết minh',
                         );
                       }
                     }}
@@ -547,7 +630,10 @@ const ProposalFormPage: React.FC = () => {
           />
         )}
         {stMeta && (
-          <Tag color={stMeta.color} style={{ fontSize: 14, padding: '2px 10px' }}>
+          <Tag
+            color={stMeta.color}
+            style={{ fontSize: 14, padding: '2px 10px' }}
+          >
             {stMeta.label}
           </Tag>
         )}
@@ -556,14 +642,16 @@ const ProposalFormPage: React.FC = () => {
           bordered={false}
           style={{
             borderRadius: 12,
-            boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04)',
+            boxShadow:
+              '0 1px 2px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04)',
           }}
         >
           <Title level={5} style={{ marginTop: 0 }}>
             Thông tin đề xuất
           </Title>
           <Paragraph type="secondary" style={{ marginBottom: 24 }}>
-            Điền đủ các trường bắt buộc, đính kèm biểu mẫu, lưu nháp rồi gửi lên Khoa khi sẵn sàng.
+            Điền đủ các trường bắt buộc, đính kèm biểu mẫu, lưu nháp rồi gửi lên
+            Khoa khi sẵn sàng.
           </Paragraph>
 
           {!loadingTypes && (
@@ -603,6 +691,27 @@ const ProposalFormPage: React.FC = () => {
               }
             >
               <Row gutter={[16, 0]}>
+                <Col xs={24} md={12}>
+                  <Form.Item label="Chủ nhiệm">
+                    <Input
+                      value={chuNhiemHienThi}
+                      title={chuNhiemHienThi}
+                      readOnly
+                      disabled
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={12}>
+                  <Form.Item label="Đơn vị">
+                    <Input
+                      value={donViHienThi}
+                      title={donViHienThi}
+                      readOnly
+                      disabled
+                      placeholder="Chưa cập nhật trên hồ sơ khoa học"
+                    />
+                  </Form.Item>
+                </Col>
                 <Col span={24}>
                   <ProFormText
                     name="title"
@@ -644,7 +753,10 @@ const ProposalFormPage: React.FC = () => {
                           projectProcessTypeId: primary,
                         });
                         if (primary) {
-                          void kiemTraKy(levelTuProcessTypeId(primary), primary);
+                          void kiemTraKy(
+                            levelTuProcessTypeId(primary),
+                            primary,
+                          );
                         } else {
                           void kiemTraKy('TRUONG', null);
                         }
@@ -764,37 +876,48 @@ const ProposalFormPage: React.FC = () => {
             </ProForm>
           )}
 
-          {currentUser?.id && proposal && Number(currentUser.id) !== Number(proposal.ownerId) && (
-            <Text type="secondary">Bạn đang xem hồ sơ của người khác.</Text>
-          )}
+          {currentUser?.id &&
+            proposal &&
+            Number(currentUser.id) !== Number(proposal.ownerId) && (
+              <Text type="secondary">Bạn đang xem hồ sơ của người khác.</Text>
+            )}
         </Card>
       </Space>
 
       <FooterToolbar>
-        <Button icon={<ArrowLeftOutlined />} onClick={() => history.push('/projects/register')}>
+        <Button
+          icon={<ArrowLeftOutlined />}
+          onClick={() => history.push('/projects/register')}
+        >
           Quay lại
         </Button>
-        {(proposal?.status === 'DIEU_CHINH' || proposal?.status === 'DUOC_CHON') && (
-          <Button onClick={() => void moSoSanhVersion()}>Xem bản gốc / sau điều chỉnh</Button>
-        )}
-        {access.canExtendProposalAdjustment && proposal?.status === 'DIEU_CHINH' && (
-          <Button
-            onClick={async () => {
-              try {
-                const res = await extendProposalAdjustment(proposal.id, {
-                  businessDays: 5,
-                  reason: 'PKH gia hạn 5 ngày làm việc',
-                });
-                setProposal(res.data || proposal);
-                message.success('Đã gia hạn điều chỉnh');
-              } catch (e: any) {
-                message.error(e?.data?.message || e?.message || 'Gia hạn thất bại');
-              }
-            }}
-          >
-            PKH gia hạn (+5 ngày LV)
+        {(proposal?.status === 'DIEU_CHINH' ||
+          proposal?.status === 'DUOC_CHON') && (
+          <Button onClick={() => void moSoSanhVersion()}>
+            Xem bản gốc / sau điều chỉnh
           </Button>
         )}
+        {access.canExtendProposalAdjustment &&
+          proposal?.status === 'DIEU_CHINH' && (
+            <Button
+              onClick={async () => {
+                try {
+                  const res = await extendProposalAdjustment(proposal.id, {
+                    businessDays: 5,
+                    reason: 'PKH gia hạn 5 ngày làm việc',
+                  });
+                  setProposal(res.data || proposal);
+                  message.success('Đã gia hạn điều chỉnh');
+                } catch (e: any) {
+                  message.error(
+                    e?.data?.message || e?.message || 'Gia hạn thất bại',
+                  );
+                }
+              }}
+            >
+              PKH gia hạn (+5 ngày LV)
+            </Button>
+          )}
         {dangDieuChinh && !khoaTruongDieuChinh && (
           <Button
             type="primary"
@@ -806,7 +929,11 @@ const ProposalFormPage: React.FC = () => {
           </Button>
         )}
         {coTheSua && (
-          <Button icon={<SaveOutlined />} loading={saving} onClick={() => void luuNhap()}>
+          <Button
+            icon={<SaveOutlined />}
+            loading={saving}
+            onClick={() => void luuNhap()}
+          >
             Lưu
           </Button>
         )}
@@ -817,7 +944,7 @@ const ProposalFormPage: React.FC = () => {
             loading={submitting}
             onClick={() => void guiHoSo()}
           >
-            {proposal?.status === 'YEU_CAU_BS' ? 'Gửi lại PKH' : 'Gửi lên Khoa'}
+            {proposal?.status === 'YEU_CAU_BS' ? 'Gửi lại BGH' : 'Gửi lên Khoa'}
           </Button>
         )}
       </FooterToolbar>
@@ -836,7 +963,11 @@ const ProposalFormPage: React.FC = () => {
             <Card
               key={v.id}
               size="small"
-              title={v.versionType === 'ORIGINAL' ? 'Bản gốc (trước điều chỉnh)' : 'Bản sau nộp lại'}
+              title={
+                v.versionType === 'ORIGINAL'
+                  ? 'Bản gốc (trước điều chỉnh)'
+                  : 'Bản sau nộp lại'
+              }
               style={{ marginBottom: 12 }}
             >
               <p>
@@ -851,7 +982,9 @@ const ProposalFormPage: React.FC = () => {
                 </p>
               )}
               {v.createdAt && (
-                <Text type="secondary">{dayjs(v.createdAt).format('HH:mm DD/MM/YYYY')}</Text>
+                <Text type="secondary">
+                  {dayjs(v.createdAt).format('HH:mm DD/MM/YYYY')}
+                </Text>
               )}
             </Card>
           ))

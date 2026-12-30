@@ -11,6 +11,7 @@ import {
   renderCfpProcessTypeTags,
   type CallForProposal,
 } from '@/services/api/callForProposals';
+import { theoGioVN } from '@/utils/datetime';
 import './tin.less';
 
 function hanNop(item: CallForProposal) {
@@ -50,12 +51,13 @@ function tenKy(item: CallForProposal) {
 function demNguoc(han: string | null, bayGio: dayjs.Dayjs) {
   if (!han) return { het: false, so: '—', donVi: 'Chưa có hạn nộp', phu: '' };
   const end = dayjs(han);
+  const phu = theoGioVN(han).format('DD/MM/YYYY');
   const phut = end.diff(bayGio, 'minute');
-  if (phut <= 0) return { het: true, so: 'Hết hạn', donVi: 'Đã đóng nhận hồ sơ', phu: ngay(han) };
+  if (phut <= 0) return { het: true, so: 'Hết hạn', donVi: 'Đã đóng nhận hồ sơ', phu };
   const ngayCon = Math.floor(phut / (60 * 24));
   const gio = Math.floor((phut % (60 * 24)) / 60);
-  if (ngayCon > 0) return { het: false, so: String(ngayCon), donVi: `ngày ${gio} giờ`, phu: ngay(han) };
-  return { het: false, so: String(Math.max(gio, 1)), donVi: 'giờ', phu: ngay(han) };
+  if (ngayCon > 0) return { het: false, so: String(ngayCon), donVi: `ngày ${gio} giờ`, phu };
+  return { het: false, so: String(Math.max(gio, 1)), donVi: 'giờ', phu };
 }
 
 function moTin(id: number) {
