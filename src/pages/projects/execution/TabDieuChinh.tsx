@@ -246,8 +246,8 @@ export function TabDieuChinh({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, outlineId]);
 
-  const napDongTuCtx = (c: ManDieuChinh) => {
-    const fromMs = (c.milestones || []).map((m, i) => {
+  const dongTuCtx = (c: ManDieuChinh): DongNoiDung[] => {
+    const fromMs: DongNoiDung[] = (c.milestones || []).map((m, i) => {
       const start = m.startDate ? dayjs(m.startDate) : null;
       const end = m.endDate ? dayjs(m.endDate) : null;
       return {
@@ -280,9 +280,26 @@ export function TabDieuChinh({
         reportStatus: p.reportStatus,
       });
     }
-    setDongNd(fromMs);
-    setEditableKeys(fromMs.map((x) => x.id));
+    return fromMs;
   };
+
+  const napDongTuCtx = (c: ManDieuChinh) => {
+    const dongs = dongTuCtx(c);
+    setDongNd(dongs);
+    setEditableKeys(dongs.map((x) => x.id));
+  };
+
+  /** Chỉ các ô người dùng sửa được, để so với nhiệm vụ hiện tại */
+  const rutGon = (ds: DongNoiDung[]) =>
+    JSON.stringify(
+      ds.map((d) => [
+        String(d.content || '').trim(),
+        d.thoiGianRange?.[0]?.format('YYYY-MM-DD') || '',
+        d.thoiGianRange?.[1]?.format('YYYY-MM-DD') || '',
+        String(d.progress || ''),
+        d.expectedResult || '',
+      ]),
+    );
 
   const moThem = () => {
     if (!ctx) {
@@ -405,8 +422,11 @@ export function TabDieuChinh({
       const changes: Record<string, unknown> = {};
       if (endMoi) changes.endDate = endMoi.format('YYYY-MM-DD');
       if (cnnvMoi?.userId) changes.principalUserId = cnnvMoi.userId;
-      if (milestones.length) changes.milestones = milestones;
-      if (progressUpdates.length) changes.progressUpdates = progressUpdates;
+      // Bảng nạp sẵn mốc hiện tại nên chỉ gửi khi có dòng khác đi
+      const coSuaBang = !ctx || rutGon(tuBang) !== rutGon(dongTuCtx(ctx));
+      if (coSuaBang && milestones.length) changes.milestones = milestones;
+      if (coSuaBang && progressUpdates.length)
+        changes.progressUpdates = progressUpdates;
 
       if (!Object.keys(changes).length) {
         message.warning('Cần ít nhất một nội dung thay đổi');
