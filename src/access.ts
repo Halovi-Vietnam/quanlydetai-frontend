@@ -168,6 +168,8 @@ export default function access(initialState: AccessInitialState | undefined) {
     canViewIdeaBank: has(PERM.idea.view),
     canViewMyIdeas: canUsePersonalWorkspace && has(PERM.idea.view),
     canManageIdeaBank: has(PERM.idea.manage),
+    /** Trang Sơ loại & đặt hàng: người sơ loại và người phê duyệt đặt hàng (BGH) */
+    canOpenIdeaReview: hasAny([PERM.idea.review, PERM.idea.approve]),
     canReviewIdea: has(PERM.idea.review),
     canApproveIdea: has(PERM.idea.approve),
     canScoreIdea: has(PERM.council.score),

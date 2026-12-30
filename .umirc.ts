@@ -181,7 +181,7 @@ export default defineConfig({
           name: 'Sơ loại & đặt hàng',
           icon: 'AuditOutlined',
           component: '@/pages/ideas/review',
-          access: 'canManageIdeaBank',
+          access: 'canOpenIdeaReview',
         },
         {
           path: '/ideas/council',
