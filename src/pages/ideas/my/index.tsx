@@ -3,26 +3,23 @@
  * Dành cho NCV/CNDT xem & quản lý ý tưởng của mình
  * Theo specs/ideas-v3-final.md
  */
-import { PageContainer, ProTable, ModalForm, ProFormText, ProFormSelect, ProFormTextArea, ProFormCheckbox } from '@ant-design/pro-components';
-import type { ProColumns, ActionType } from '@ant-design/pro-components';
-import { Badge, Button, Card, Col, Divider, Drawer, Descriptions, Progress, Row, Space, Tag, Typography, message, Popconfirm, Empty, Alert } from 'antd';
-import { CheckCircleOutlined, CloseCircleOutlined, PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined, SendOutlined, LinkOutlined, TrophyOutlined } from '@ant-design/icons';
-import IdeaCommentsPanel from '../components/IdeaCommentsPanel';
-import { THRESHOLD_SCORE, MAX_WEIGHTED_SCORE, SCORING_CRITERIA } from '@/services/api/ideaCouncil';
-import { useEffect, useRef, useState } from 'react';
-import dayjs from 'dayjs';
-import { history, useModel } from '@umijs/max';
 import {
-  queryMyIdeas,
+  MAX_WEIGHTED_SCORE,
+  SCORING_CRITERIA,
+  THRESHOLD_SCORE,
+} from '@/services/api/ideaCouncil';
+import {
   createIdea,
-  updateIdea,
   deleteIdea,
-  submitIdea,
-  IDEA_STATUS_MAP,
   IDEA_PRIORITY_MAP,
+  IDEA_STATUS_MAP,
+  queryMyIdeas,
+  submitIdea,
+  updateIdea,
   type Idea,
   type IdeaCreateData,
 } from '@/services/api/ideas';
+import { getMyProfile } from '@/services/api/profile';
 import {
   labelLevel,
   loadFieldSelectOptions,
@@ -30,6 +27,51 @@ import {
   type LevelMeta,
   type SelectOption,
 } from '@/utils/researchCatalogOptions';
+import {
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  EyeOutlined,
+  LinkOutlined,
+  PlusOutlined,
+  SendOutlined,
+  TrophyOutlined,
+} from '@ant-design/icons';
+import type { ActionType, ProColumns } from '@ant-design/pro-components';
+import {
+  ModalForm,
+  PageContainer,
+  ProFormCheckbox,
+  ProFormSelect,
+  ProFormText,
+  ProFormTextArea,
+  ProTable,
+} from '@ant-design/pro-components';
+import { history, useModel } from '@umijs/max';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Col,
+  Descriptions,
+  Divider,
+  Drawer,
+  Empty,
+  Form,
+  Input,
+  message,
+  Popconfirm,
+  Progress,
+  Row,
+  Space,
+  Tag,
+  Typography,
+} from 'antd';
+import dayjs from 'dayjs';
+import { useEffect, useRef, useState } from 'react';
+import IdeaCommentsPanel from '../components/IdeaCommentsPanel';
 
 const REJECT_STAGE_MAP: Record<string, string> = {
   PHONG_KH_SO_LOAI: 'Bị từ chối ở giai đoạn sơ loại (Phòng KH)',
@@ -42,7 +84,7 @@ const { Text } = Typography;
 const MyIdeasPage: React.FC = () => {
   const { initialState } = useModel('@@initialState');
   const currentUser = initialState?.currentUser;
-  
+
   const actionRef = useRef<ActionType>();
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
@@ -51,19 +93,49 @@ const MyIdeasPage: React.FC = () => {
   const [fieldOptions, setFieldOptions] = useState<SelectOption[]>([]);
   const [levelOptions, setLevelOptions] = useState<SelectOption[]>([]);
   const [levelMeta, setLevelMeta] = useState<Record<string, LevelMeta>>({});
+  const [proposerInfo, setProposerInfo] = useState<{
+    name: string;
+    unit: string;
+  }>({
+    name: '',
+    unit: '',
+  });
 
-  // Tải lĩnh vực + cấp từ danh mục
+  // Tải lĩnh vực + cấp từ danh mục và thông tin hồ sơ người đề xuất
   useEffect(() => {
     void (async () => {
-      const [fields, levels] = await Promise.all([
+      const [fields, levels, profileRes] = await Promise.all([
         loadFieldSelectOptions(),
         loadIdeaLevelOptions(),
+        getMyProfile().catch(() => null),
       ]);
       setFieldOptions(fields);
       setLevelOptions(levels.options);
       setLevelMeta(levels.meta);
+      const profile = profileRes?.data;
+      setProposerInfo({
+        name: profile?.fullName?.trim() || currentUser?.name || '',
+        unit:
+          profile?.effectiveUnit ?? (profile?.departmentUnit?.name?.trim() || profile?.faculty?.trim() || currentUser?.unit || ''),
+      });
     })();
-  }, []);
+  }, [currentUser?.id, currentUser?.name, currentUser?.unit]);
+
+  // Làm mới thông tin người đề xuất / đơn vị mỗi khi mở modal để khớp dữ liệu mới lưu ở /profile/me
+  useEffect(() => {
+    if (!modalVisible) return;
+    void getMyProfile()
+      .then((res) => {
+        const profile = res?.data;
+        if (!profile) return;
+        setProposerInfo({
+          name: profile.fullName?.trim() || currentUser?.name || '',
+          unit:
+            profile.effectiveUnit ?? (profile.departmentUnit?.name?.trim() || profile.faculty?.trim() || currentUser?.unit || ''),
+        });
+      })
+      .catch(() => {});
+  }, [modalVisible, currentUser?.id, currentUser?.name, currentUser?.unit]);
 
   // Xem chi tiết
   const handleView = (record: Idea) => {
@@ -134,14 +206,23 @@ const MyIdeasPage: React.FC = () => {
         return false;
       }
     } catch (error) {
-      message.error(editingIdea ? 'Chỉ có thể sửa ý tưởng ở trạng thái Nháp' : 'Không thể tạo ý tưởng');
+      message.error(
+        editingIdea
+          ? 'Chỉ có thể sửa ý tưởng ở trạng thái Nháp'
+          : 'Không thể tạo ý tưởng',
+      );
       return false;
     }
   };
 
   const xuongDong = {
     ellipsis: false as const,
-    onCell: () => ({ style: { whiteSpace: 'normal' as const, wordBreak: 'break-word' as const } }),
+    onCell: () => ({
+      style: {
+        whiteSpace: 'normal' as const,
+        wordBreak: 'break-word' as const,
+      },
+    }),
   };
 
   // Columns
@@ -185,7 +266,14 @@ const MyIdeasPage: React.FC = () => {
               <Tag
                 key={level}
                 color={meta.color}
-                style={{ whiteSpace: 'normal', height: 'auto', maxWidth: '100%', display: 'inline-block', wordBreak: 'break-word', marginInlineEnd: 0 }}
+                style={{
+                  whiteSpace: 'normal',
+                  height: 'auto',
+                  maxWidth: '100%',
+                  display: 'inline-block',
+                  wordBreak: 'break-word',
+                  marginInlineEnd: 0,
+                }}
               >
                 {meta.text}
               </Tag>
@@ -209,13 +297,18 @@ const MyIdeasPage: React.FC = () => {
         return (
           <Space direction="vertical" size={0}>
             <Badge status={status.color as any} text={status.text} />
-            {record.status === 'APPROVED_FOR_ORDER' && record.linkedProposalId ? (
+            {record.status === 'APPROVED_FOR_ORDER' &&
+            record.linkedProposalId ? (
               <Button
                 type="link"
                 size="small"
                 icon={<LinkOutlined />}
                 style={{ paddingInline: 0, height: 'auto' }}
-                onClick={() => history.push(`/projects/register/form/${record.linkedProposalId}`)}
+                onClick={() =>
+                  history.push(
+                    `/projects/register/form/${record.linkedProposalId}`,
+                  )
+                }
               >
                 Xem đề xuất đề tài
               </Button>
@@ -231,7 +324,12 @@ const MyIdeasPage: React.FC = () => {
       align: 'center',
       hideInSearch: true,
       render: (_, record) => {
-        if (record.councilAvgWeightedScore == null) return <Text type="secondary">—</Text>;
+        if (
+          record.councilAvgWeightedScore === null ||
+          record.councilAvgWeightedScore === undefined
+        ) {
+          return <Text type="secondary">—</Text>;
+        }
         const diem = Number(record.councilAvgWeightedScore);
         const dat = diem >= THRESHOLD_SCORE;
         return (
@@ -246,7 +344,8 @@ const MyIdeasPage: React.FC = () => {
       dataIndex: 'createdAt',
       width: 120,
       hideInSearch: true,
-      render: (_, record) => (record.createdAt ? dayjs(record.createdAt).format('DD-MM-YYYY') : '—'),
+      render: (_, record) =>
+        record.createdAt ? dayjs(record.createdAt).format('DD-MM-YYYY') : '—',
     },
     {
       title: 'Hành động',
@@ -277,7 +376,7 @@ const MyIdeasPage: React.FC = () => {
               onClick={() => handleEdit(record)}
             >
               Sửa
-            </Button>
+            </Button>,
           );
         }
 
@@ -292,10 +391,15 @@ const MyIdeasPage: React.FC = () => {
               okText="Gửi"
               cancelText="Hủy"
             >
-              <Button type="link" size="small" icon={<SendOutlined />} style={{ color: '#52c41a' }}>
+              <Button
+                type="link"
+                size="small"
+                icon={<SendOutlined />}
+                style={{ color: '#52c41a' }}
+              >
                 Gửi
               </Button>
-            </Popconfirm>
+            </Popconfirm>,
           );
         }
 
@@ -313,11 +417,15 @@ const MyIdeasPage: React.FC = () => {
               <Button type="link" size="small" danger icon={<DeleteOutlined />}>
                 Xóa
               </Button>
-            </Popconfirm>
+            </Popconfirm>,
           );
         }
 
-        return <Space direction="vertical" size={0}>{actions}</Space>;
+        return (
+          <Space direction="vertical" size={0}>
+            {actions}
+          </Space>
+        );
       },
     },
   ];
@@ -361,7 +469,8 @@ const MyIdeasPage: React.FC = () => {
           defaultPageSize: 10,
           showSizeChanger: true,
           showQuickJumper: true,
-          showTotal: (total, range) => `Đang xem ${range[0]}-${range[1]} trên tổng ${total} mục`,
+          showTotal: (total, range) =>
+            `Đang xem ${range[0]}-${range[1]} trên tổng ${total} mục`,
         }}
         tableLayout="fixed"
         options={{
@@ -376,7 +485,11 @@ const MyIdeasPage: React.FC = () => {
               image={Empty.PRESENTED_IMAGE_SIMPLE}
               description="Bạn chưa có ý tưởng nào"
             >
-              <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={handleAdd}
+              >
                 Thêm ý tưởng đầu tiên
               </Button>
             </Empty>
@@ -392,12 +505,52 @@ const MyIdeasPage: React.FC = () => {
         initialValues={editingIdea || {}}
         onFinish={handleFormSubmit}
         modalProps={{
+          centered: true,
           destroyOnClose: true,
           maskClosable: false,
-          styles: { body: { maxHeight: '75vh', overflowY: 'auto' } },
+          styles: {
+            body: {
+              maxHeight: 'calc(100vh - 180px)',
+              overflowY: 'auto',
+              overflowX: 'hidden',
+            },
+          },
         }}
         width={720}
       >
+        <Row gutter={16}>
+          <Col span={12}>
+            <Form.Item label="Người đề xuất">
+              <Input
+                value={
+                  editingIdea?.ownerName ||
+                  proposerInfo.name ||
+                  currentUser?.name ||
+                  ''
+                }
+                title={
+                  editingIdea?.ownerName ||
+                  proposerInfo.name ||
+                  currentUser?.name ||
+                  ''
+                }
+                readOnly
+                disabled
+              />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item label="Đơn vị">
+              <Input
+                value={editingIdea?.ownerUnit || proposerInfo.unit || ''}
+                title={editingIdea?.ownerUnit || proposerInfo.unit || ''}
+                readOnly
+                disabled
+                placeholder="Chưa cập nhật trên hồ sơ khoa học"
+              />
+            </Form.Item>
+          </Col>
+        </Row>
         <ProFormText
           name="title"
           label="Tiêu đề"
@@ -415,7 +568,12 @@ const MyIdeasPage: React.FC = () => {
         <ProFormCheckbox.Group
           name="suitableLevels"
           label="Cấp ý tưởng/đề tài"
-          rules={[{ required: true, message: 'Vui lòng chọn ít nhất một cấp ý tưởng/đề tài' }]}
+          rules={[
+            {
+              required: true,
+              message: 'Vui lòng chọn ít nhất một cấp ý tưởng/đề tài',
+            },
+          ]}
           options={levelOptions}
         />
         <ProFormTextArea
@@ -442,8 +600,8 @@ const MyIdeasPage: React.FC = () => {
         extra={
           <Space>
             {currentIdea?.status === 'DRAFT' && (
-              <Button 
-                type="primary" 
+              <Button
+                type="primary"
                 icon={<SendOutlined />}
                 onClick={() => {
                   handleSubmit(currentIdea.id);
@@ -468,13 +626,22 @@ const MyIdeasPage: React.FC = () => {
                 message={REJECT_STAGE_MAP[currentIdea.rejectedStage]}
                 description={
                   <>
-                    <div><strong>Lý do:</strong> {currentIdea.rejectedReason || 'Không có lý do'}</div>
+                    <div>
+                      <strong>Lý do:</strong>{' '}
+                      {currentIdea.rejectedReason || 'Không có lý do'}
+                    </div>
                     {currentIdea.rejectedAt && (
-                      <div><strong>Thời gian:</strong> {new Date(currentIdea.rejectedAt).toLocaleString('vi-VN')}</div>
+                      <div>
+                        <strong>Thời gian:</strong>{' '}
+                        {new Date(currentIdea.rejectedAt).toLocaleString(
+                          'vi-VN',
+                        )}
+                      </div>
                     )}
                     <div style={{ marginTop: 8 }}>
                       <Text type="secondary">
-                        Ý tưởng bị từ chối không thể nộp lại. Vui lòng tạo ý tưởng mới nếu muốn tiếp tục.
+                        Ý tưởng bị từ chối không thể nộp lại. Vui lòng tạo ý
+                        tưởng mới nếu muốn tiếp tục.
                       </Text>
                     </div>
                   </>
@@ -494,99 +661,170 @@ const MyIdeasPage: React.FC = () => {
                   <Button
                     size="small"
                     type="primary"
-                    onClick={() => history.push(`/projects/register/form/${currentIdea.linkedProposalId}`)}
+                    onClick={() =>
+                      history.push(
+                        `/projects/register/form/${currentIdea.linkedProposalId}`,
+                      )
+                    }
                   >
                     Xem đề xuất đề tài
                   </Button>
                 }
-                description={currentIdea.linkedProjectId ? `Mã đề xuất: ${currentIdea.linkedProjectId}` : undefined}
+                description={
+                  currentIdea.linkedProjectId
+                    ? `Mã đề xuất: ${currentIdea.linkedProjectId}`
+                    : undefined
+                }
               />
             )}
 
             {/* Kết quả chấm điểm Hội đồng */}
-            {currentIdea.councilAvgWeightedScore != null && (
-              <Card 
-                title={
-                  <Space>
-                    <TrophyOutlined />
-                    <span>Kết quả chấm điểm Hội đồng KH&ĐT</span>
-                  </Space>
-                }
-                size="small" 
-                style={{ marginBottom: 16 }}
-              >
-                <Row gutter={16}>
-                  <Col span={8}>
-                    <div style={{ textAlign: 'center' }}>
-                      <div style={{ fontSize: 13, color: '#8c8c8c', marginBottom: 4 }}>Điểm TB (trọng số)</div>
-                      <div style={{ 
-                        fontSize: 28, 
-                        fontWeight: 'bold',
-                        color: currentIdea.councilRecommendation === 'PROPOSE_ORDER' ? '#52c41a' : '#ff4d4f',
-                      }}>
-                        {currentIdea.councilAvgWeightedScore.toFixed(2)}
-                        <span style={{ fontSize: 14, color: '#8c8c8c' }}> / {MAX_WEIGHTED_SCORE}</span>
+            {currentIdea.councilAvgWeightedScore !== null &&
+              currentIdea.councilAvgWeightedScore !== undefined && (
+                <Card
+                  title={
+                    <Space>
+                      <TrophyOutlined />
+                      <span>Kết quả chấm điểm Hội đồng KH&ĐT</span>
+                    </Space>
+                  }
+                  size="small"
+                  style={{ marginBottom: 16 }}
+                >
+                  <Row gutter={16}>
+                    <Col span={8}>
+                      <div style={{ textAlign: 'center' }}>
+                        <div
+                          style={{
+                            fontSize: 13,
+                            color: '#8c8c8c',
+                            marginBottom: 4,
+                          }}
+                        >
+                          Điểm TB (trọng số)
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 28,
+                            fontWeight: 'bold',
+                            color:
+                              currentIdea.councilRecommendation ===
+                              'PROPOSE_ORDER'
+                                ? '#52c41a'
+                                : '#ff4d4f',
+                          }}
+                        >
+                          {currentIdea.councilAvgWeightedScore.toFixed(2)}
+                          <span style={{ fontSize: 14, color: '#8c8c8c' }}>
+                            {' '}
+                            / {MAX_WEIGHTED_SCORE}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  </Col>
-                  <Col span={8}>
-                    <div style={{ textAlign: 'center' }}>
-                      <div style={{ fontSize: 13, color: '#8c8c8c', marginBottom: 4 }}>Số phiếu</div>
-                      <div style={{ fontSize: 24, fontWeight: 500 }}>
-                        {currentIdea.councilSubmittedCount}/{currentIdea.councilMemberCount}
+                    </Col>
+                    <Col span={8}>
+                      <div style={{ textAlign: 'center' }}>
+                        <div
+                          style={{
+                            fontSize: 13,
+                            color: '#8c8c8c',
+                            marginBottom: 4,
+                          }}
+                        >
+                          Số phiếu
+                        </div>
+                        <div style={{ fontSize: 24, fontWeight: 500 }}>
+                          {currentIdea.councilSubmittedCount}/
+                          {currentIdea.councilMemberCount}
+                        </div>
                       </div>
-                    </div>
-                  </Col>
-                  <Col span={8}>
-                    <div style={{ textAlign: 'center', paddingTop: 8 }}>
-                      {currentIdea.councilRecommendation === 'PROPOSE_ORDER' ? (
-                        <Tag color="success" icon={<CheckCircleOutlined />} style={{ fontSize: 13, padding: '4px 12px' }}>
-                          ĐỀ XUẤT ĐẶT HÀNG
-                        </Tag>
-                      ) : (
-                        <Tag color="error" icon={<CloseCircleOutlined />} style={{ fontSize: 13, padding: '4px 12px' }}>
-                          KHÔNG ĐỀ XUẤT
-                        </Tag>
-                      )}
-                    </div>
-                  </Col>
-                </Row>
-                <div style={{ marginTop: 12 }}>
-                  <Row gutter={[8, 8]}>
-                    {SCORING_CRITERIA.map(criteria => {
-                      const avgKey = `councilAvg${criteria.key.charAt(0).toUpperCase() + criteria.key.slice(1)}Score` as keyof typeof currentIdea;
-                      const avgScore = (currentIdea[avgKey] as number) || 0;
-                      return (
-                        <Col span={12} key={criteria.key}>
-                          <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                            <Text type="secondary" style={{ fontSize: 13 }}>
-                              {criteria.name} ({(criteria.weight * 100).toFixed(0)}%)
-                            </Text>
-                            <Progress
-                              percent={avgScore * 10}
-                              size="small"
-                              style={{ width: 100 }}
-                              format={() => avgScore.toFixed(1)}
-                              strokeColor={avgScore >= 7 ? '#52c41a' : avgScore >= 5 ? '#faad14' : '#ff4d4f'}
-                            />
-                          </Space>
-                        </Col>
-                      );
-                    })}
+                    </Col>
+                    <Col span={8}>
+                      <div style={{ textAlign: 'center', paddingTop: 8 }}>
+                        {currentIdea.councilRecommendation ===
+                        'PROPOSE_ORDER' ? (
+                          <Tag
+                            color="success"
+                            icon={<CheckCircleOutlined />}
+                            style={{ fontSize: 13, padding: '4px 12px' }}
+                          >
+                            ĐỀ XUẤT ĐẶT HÀNG
+                          </Tag>
+                        ) : (
+                          <Tag
+                            color="error"
+                            icon={<CloseCircleOutlined />}
+                            style={{ fontSize: 13, padding: '4px 12px' }}
+                          >
+                            KHÔNG ĐỀ XUẤT
+                          </Tag>
+                        )}
+                      </div>
+                    </Col>
                   </Row>
-                </div>
-                {currentIdea.councilScoredAt && (
-                  <Text type="secondary" style={{ display: 'block', marginTop: 8, fontSize: 12 }}>
-                    Chấm điểm: {new Date(currentIdea.councilScoredAt).toLocaleString('vi-VN')}
-                  </Text>
-                )}
-              </Card>
-            )}
+                  <div style={{ marginTop: 12 }}>
+                    <Row gutter={[8, 8]}>
+                      {SCORING_CRITERIA.map((criteria) => {
+                        const avgKey = `councilAvg${
+                          criteria.key.charAt(0).toUpperCase() +
+                          criteria.key.slice(1)
+                        }Score` as keyof typeof currentIdea;
+                        const avgScore = (currentIdea[avgKey] as number) || 0;
+                        return (
+                          <Col span={12} key={criteria.key}>
+                            <Space
+                              style={{
+                                width: '100%',
+                                justifyContent: 'space-between',
+                              }}
+                            >
+                              <Text type="secondary" style={{ fontSize: 13 }}>
+                                {criteria.name} (
+                                {(criteria.weight * 100).toFixed(0)}%)
+                              </Text>
+                              <Progress
+                                percent={avgScore * 10}
+                                size="small"
+                                style={{ width: 100 }}
+                                format={() => avgScore.toFixed(1)}
+                                strokeColor={
+                                  avgScore >= 7
+                                    ? '#52c41a'
+                                    : avgScore >= 5
+                                    ? '#faad14'
+                                    : '#ff4d4f'
+                                }
+                              />
+                            </Space>
+                          </Col>
+                        );
+                      })}
+                    </Row>
+                  </div>
+                  {currentIdea.councilScoredAt && (
+                    <Text
+                      type="secondary"
+                      style={{ display: 'block', marginTop: 8, fontSize: 12 }}
+                    >
+                      Chấm điểm:{' '}
+                      {new Date(currentIdea.councilScoredAt).toLocaleString(
+                        'vi-VN',
+                      )}
+                    </Text>
+                  )}
+                </Card>
+              )}
 
             <Descriptions column={1} bordered size="small">
-              <Descriptions.Item label="Mã ý tưởng">{currentIdea.code}</Descriptions.Item>
-              <Descriptions.Item label="Tiêu đề">{currentIdea.title}</Descriptions.Item>
-              <Descriptions.Item label="Lĩnh vực">{currentIdea.field}</Descriptions.Item>
+              <Descriptions.Item label="Mã ý tưởng">
+                {currentIdea.code}
+              </Descriptions.Item>
+              <Descriptions.Item label="Tiêu đề">
+                {currentIdea.title}
+              </Descriptions.Item>
+              <Descriptions.Item label="Lĩnh vực">
+                {currentIdea.field}
+              </Descriptions.Item>
               <Descriptions.Item label="Cấp ý tưởng/đề tài">
                 <Space size={[0, 4]} wrap>
                   {currentIdea.suitableLevels.map((level) => {
@@ -600,9 +838,9 @@ const MyIdeasPage: React.FC = () => {
                 </Space>
               </Descriptions.Item>
               <Descriptions.Item label="Trạng thái">
-                <Badge 
-                  status={IDEA_STATUS_MAP[currentIdea.status].color as any} 
-                  text={IDEA_STATUS_MAP[currentIdea.status].text} 
+                <Badge
+                  status={IDEA_STATUS_MAP[currentIdea.status].color as any}
+                  text={IDEA_STATUS_MAP[currentIdea.status].text}
                 />
               </Descriptions.Item>
               <Descriptions.Item label="Mức ưu tiên">
@@ -610,9 +848,13 @@ const MyIdeasPage: React.FC = () => {
                   <Tag color={IDEA_PRIORITY_MAP[currentIdea.priority].color}>
                     {IDEA_PRIORITY_MAP[currentIdea.priority].text}
                   </Tag>
-                ) : '-'}
+                ) : (
+                  '-'
+                )}
               </Descriptions.Item>
-              <Descriptions.Item label="Tóm tắt">{currentIdea.summary}</Descriptions.Item>
+              <Descriptions.Item label="Tóm tắt">
+                {currentIdea.summary}
+              </Descriptions.Item>
               {currentIdea.noteForReview && (
                 <Descriptions.Item label="Ghi chú xét duyệt">
                   <Text type="secondary">{currentIdea.noteForReview}</Text>

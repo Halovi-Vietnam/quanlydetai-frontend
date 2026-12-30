@@ -1181,7 +1181,7 @@ const PublicationsTab: React.FC<PublicationsTabProps> = ({
 // ========== MAIN PAGE COMPONENT ==========
 
 const MyProfilePage: React.FC = () => {
-  const { initialState } = useModel('@@initialState');
+  const { initialState, setInitialState } = useModel('@@initialState');
   const [searchParams] = useSearchParams();
   const currentUser = initialState?.currentUser;
 
@@ -1384,16 +1384,19 @@ const MyProfilePage: React.FC = () => {
 
       if (result.success && result.data) {
         setProfile(chuanHoaProfileTuApi(result.data));
-        const sugResult = await getMySuggestions();
-        if (sugResult.success) {
+        const sugResult = await getMySuggestions().catch(() => null);
+        if (sugResult?.success) {
           setSuggestions(sugResult.data);
         }
-      } else {
+      } else if (result.success && result.data == null) {
         // Chưa có hồ sơ -> tạo mới (không show message, đây là luồng bình thường)
         const createResult = await createMyProfile({
           fullName: currentUser.name,
           workEmail: currentUser.email || `${currentUser.name.toLowerCase().replace(/\s+/g, '')}@university.edu.vn`,
-          organization: 'Trường Đại học Bách khoa - ĐHĐN',
+          organization: 'The University of Danang - University of Science and Education (Trường Đại học Sư phạm)',
+          organizationId: 'UDN_USE',
+          faculty: currentUser.unit || undefined,
+          departmentId: currentUser.departmentId ?? undefined,
         });
         if (createResult.success && createResult.data) {
           setProfile(chuanHoaProfileTuApi(createResult.data));
@@ -1528,12 +1531,20 @@ const MyProfilePage: React.FC = () => {
       }
       const result = await updateMyProfile({
         ...chuanHoaPayloadTruocKhiLuuProfile(phanConLai),
+        ...(Object.prototype.hasOwnProperty.call(phanConLai, 'faculty')
+          ? { faculty: phanConLai.faculty ?? null }
+          : {}),
         department: '',
         status: 'DRAFT',
       } as Parameters<typeof updateMyProfile>[0]);
 
       if (result.success && result.data) {
         setProfile(chuanHoaProfileTuApi(result.data));
+        // Làm mới danh tính từ server sau khi lưu theo BUG-01.
+        if (initialState?.fetchUserInfo) {
+          const refreshed = await initialState.fetchUserInfo().catch(() => undefined);
+          if (refreshed) setInitialState((prev) => ({ ...prev, currentUser: refreshed }));
+        }
         message.success('Đã lưu nháp');
       }
     } catch (error) {

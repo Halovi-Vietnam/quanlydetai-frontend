@@ -42,10 +42,7 @@ function coTheXemMenuKqnc(user?: { permissions?: string[] } | null): boolean {
   const perms = user?.permissions ?? [];
   if (perms.includes('*')) return true;
   if (isAdminKeKhaiUser(user as never)) return true;
-  return hasAnyPermission(perms, [
-    PERM.publication.view,
-    PERM.profile.view_all,
-  ]);
+  return hasAnyPermission(perms, [PERM.publication.view]);
 }
 
 /** BGH / PKH mới được xem hàng chờ phê duyệt TM — TC-HC (contract_publish) không có. */
@@ -220,6 +217,8 @@ export interface CurrentUser {
   id?: number;
   name: string;
   email?: string;
+  unit?: string;
+  departmentId?: number | null;
   role?: UserRole;
   roleLabel?: string;
   avatar?: string;
@@ -295,6 +294,8 @@ export async function getInitialState(): Promise<InitialState> {
           id: userData.id,
           name: userData.fullName ?? userData.full_name ?? userData.email ?? '',
           email: userData.email,
+          unit: userData.department?.name ?? userData.unit ?? undefined,
+          departmentId: userData.departmentId ?? userData.department_id ?? null,
           role: role,
           roleLabel: hienThi.label,
           avatar: userData.avatar,

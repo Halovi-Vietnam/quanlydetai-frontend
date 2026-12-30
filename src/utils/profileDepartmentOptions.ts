@@ -1,7 +1,6 @@
 import {
   getDepartmentCatalogOptions,
   queryDepartmentCatalog,
-  queryDepartments,
   type Department,
   type DepartmentType,
 } from '@/services/api/departments';
@@ -91,7 +90,7 @@ export type KetQuaTaiKhoaPhongBan = {
 
 /**
  * Tải Khoa/phòng ban — ưu tiên GET /api/departments/options?scope=khoa_phong_ban
- * (spec: specs/api-departments-catalog-public.md), fallback GET /api/admin/departments.
+ * (spec: specs/api-departments-catalog-public.md), fallback chỉ dùng catalog có quyền đọc khi đăng nhập.
  */
 export async function loadProfileKhoaPhongBanOptions(): Promise<KetQuaTaiKhoaPhongBan> {
   try {
@@ -127,54 +126,15 @@ export async function loadProfileKhoaPhongBanOptions(): Promise<KetQuaTaiKhoaPho
       };
     }
   } catch {
-    /* tiếp tục fallback admin */
+    /* Không gọi API admin trong workspace cá nhân. */
   }
 
-  try {
-    const admin = await queryDepartments({ status: 'ACTIVE', perPage: 1000 });
-    const opts = locKhoaPhongBanTuDepartment(layDanhSachTuResponse(admin));
-    if (opts.length > 0) {
-      return {
-        khoaPhongOptions: opts,
-        tuBangDepartments: true,
-        dungDanhSachTam: false,
-        ghiChu:
-          'Đang dùng GET /api/admin/departments (tạm). Nên chuyển sang GET /api/departments/options khi BE triển khai catalog public.',
-      };
-    }
-
-    const tatCa = layDanhSachTuResponse(admin);
-    if (tatCa.length > 0) {
-      const opts = tatCa
-        .filter((d) => chuanHoaLoaiDonVi(d.type) !== 'UNIVERSITY')
-        .sort(sapXepTheoTen)
-        .map((d) => mapOption(d.name));
-      if (opts.length > 0) {
-        return {
-          khoaPhongOptions: opts,
-          tuBangDepartments: true,
-          dungDanhSachTam: false,
-          ghiChu: `Đã tải ${tatCa.length} đơn vị (admin API), lọc bỏ Trường.`,
-        };
-      }
-    }
-
-    return {
-      khoaPhongOptions: [],
-      tuBangDepartments: false,
-      dungDanhSachTam: false,
-      ghiChu:
-        'Bảng departments có dữ liệu nhưng chưa có dòng phù hợp Khoa/phòng ban. Thêm đơn vị loại FACULTY/OFFICE/… trong Admin.',
-    };
-  } catch {
-    return {
-      khoaPhongOptions: [],
-      tuBangDepartments: false,
-      dungDanhSachTam: false,
-      ghiChu:
-        'Chưa gọi được danh mục đơn vị. BE cần triển khai GET /api/departments/options (xem specs/api-departments-catalog-public.md).',
-    };
-  }
+  return {
+    khoaPhongOptions: [],
+    tuBangDepartments: false,
+    dungDanhSachTam: false,
+    ghiChu: 'Danh mục đơn vị chưa có dữ liệu phù hợp hoặc chưa tải được. Vui lòng liên hệ quản trị viên.',
+  };
 }
 
 /** Thêm giá trị đang lưu trong hồ sơ nếu chưa có trong danh mục (dữ liệu cũ). */
