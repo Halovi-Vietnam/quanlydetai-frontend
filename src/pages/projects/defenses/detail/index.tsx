@@ -16,7 +16,11 @@ import {
   submitDefenseToBgh,
   type DefenseSession,
 } from '@/services/api/projectOutlineDefenses';
-import { getOutline } from '@/services/api/projectOutlines';
+import {
+  getOutline,
+  OUTLINE_STATUS_MAP,
+  type ProjectOutlineStatus,
+} from '@/services/api/projectOutlines';
 import { resolvePublicAssetUrl } from '@/utils/publicAssetUrl';
 import {
   ArrowLeftOutlined,
@@ -517,6 +521,12 @@ const DefenseDetailPage: React.FC = () => {
                               title: 'Trạng thái',
                               dataIndex: 'status',
                               width: 180,
+                              render: (v: ProjectOutlineStatus) => {
+                                const m = OUTLINE_STATUS_MAP[v];
+                                return (
+                                  <Tag color={m?.color}>{m?.label || v}</Tag>
+                                );
+                              },
                             },
                             {
                               title: 'Hồ sơ',
