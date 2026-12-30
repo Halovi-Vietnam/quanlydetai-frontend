@@ -1,13 +1,13 @@
 /**
  * BM.09 — Điều chỉnh nhiệm vụ: thời gian / CNNV / nội dung+tiến độ (editable).
  */
+import { HAN_FILE, NHAN_BCTD, NHAN_DC } from '@/constants/module56';
 import {
   ACADEMIC_TITLE_KEY_LABEL_MAP,
   DEGREE_KEY_LABEL_MAP,
   type AcademicTitleKey,
   type DegreeKey,
 } from '@/constants/scientificProfileCatalog';
-import { HAN_FILE, NHAN_BCTD, NHAN_DC } from '@/constants/module56';
 import {
   bghDieuChinh,
   dsDieuChinh,
@@ -97,9 +97,7 @@ function mauNgay(v?: string | null) {
 
 function nhanMaHocHam(v?: string | null) {
   if (!v || v === 'NONE') return '';
-  return (
-    ACADEMIC_TITLE_KEY_LABEL_MAP[v as AcademicTitleKey] || v
-  );
+  return ACADEMIC_TITLE_KEY_LABEL_MAP[v as AcademicTitleKey] || v;
 }
 
 function nhanMaHocVi(v?: string | null) {
@@ -162,7 +160,10 @@ function TheNguoi({
                 {p.unit || '—'}
               </Text>
               <Tag color="green" style={{ marginLeft: 8, marginInlineEnd: 0 }}>
-                NCKH: {p.nckhHours != null ? `${p.nckhHours} giờ` : '—'}
+                NCKH:{' '}
+                {p.nckhHours !== null && p.nckhHours !== undefined
+                  ? `${p.nckhHours} giờ`
+                  : '—'}
               </Tag>
             </div>
           </div>
@@ -460,7 +461,9 @@ export function TabDieuChinh({
         ),
         render: (_, r) =>
           r.thoiGianRange?.[0] && r.thoiGianRange?.[1]
-            ? `${r.thoiGianRange[0].format('DD/MM/YYYY')} → ${r.thoiGianRange[1].format('DD/MM/YYYY')}`
+            ? `${r.thoiGianRange[0].format(
+                'DD/MM/YYYY',
+              )} → ${r.thoiGianRange[1].format('DD/MM/YYYY')}`
             : '—',
       },
       {
@@ -468,7 +471,11 @@ export function TabDieuChinh({
         dataIndex: 'progress',
         width: 120,
         valueType: 'select',
-        fieldProps: { options: OPT_PHAN_TRAM, allowClear: true, placeholder: '%' },
+        fieldProps: {
+          options: OPT_PHAN_TRAM,
+          allowClear: true,
+          placeholder: '%',
+        },
         render: (_, r) => {
           const pct = Number(r.progress || 0);
           if (!pct) return <Text type="secondary">—</Text>;
@@ -599,10 +606,7 @@ export function TabDieuChinh({
         }}
         bodyStyle={{ padding: '12px 14px' }}
       >
-        <Space
-          style={{ width: '100%', justifyContent: 'space-between' }}
-          wrap
-        >
+        <Space style={{ width: '100%', justifyContent: 'space-between' }} wrap>
           <div>
             <Space>
               <FormOutlined style={{ color: '#1677ff' }} />
@@ -800,12 +804,17 @@ export function TabDieuChinh({
                 </Space>
               }
               styles={{
-                header: { background: '#f0f5ff', borderBottom: '1px solid #d6e4ff' },
+                header: {
+                  background: '#f0f5ff',
+                  borderBottom: '1px solid #d6e4ff',
+                },
               }}
             >
               <Row gutter={[16, 12]}>
                 <Col xs={24} md={12}>
-                  <div style={{ marginBottom: 6, color: '#8c8c8c', fontSize: 12 }}>
+                  <div
+                    style={{ marginBottom: 6, color: '#8c8c8c', fontSize: 12 }}
+                  >
                     Thời gian hiện tại
                   </div>
                   <Space size={8} wrap>
@@ -817,7 +826,9 @@ export function TabDieuChinh({
                   </Space>
                 </Col>
                 <Col xs={24} md={12}>
-                  <div style={{ marginBottom: 6, color: '#8c8c8c', fontSize: 12 }}>
+                  <div
+                    style={{ marginBottom: 6, color: '#8c8c8c', fontSize: 12 }}
+                  >
                     Thời gian mới (chỉ sửa ngày kết thúc)
                   </div>
                   <Space size={8} wrap style={{ width: '100%' }}>
@@ -849,7 +860,10 @@ export function TabDieuChinh({
                 </Space>
               }
               styles={{
-                header: { background: '#f6ffed', borderBottom: '1px solid #b7eb8f' },
+                header: {
+                  background: '#f6ffed',
+                  borderBottom: '1px solid #b7eb8f',
+                },
               }}
             >
               <Row gutter={[16, 12]}>
@@ -891,9 +905,7 @@ export function TabDieuChinh({
                         setCnnvMoi(hit);
                       }}
                       notFoundContent={
-                        <Text type="secondary">
-                          Gõ ít nhất 2 ký tự để tìm
-                        </Text>
+                        <Text type="secondary">Gõ ít nhất 2 ký tự để tìm</Text>
                       }
                     />
                     {cnnvMoi ? (
@@ -907,7 +919,10 @@ export function TabDieuChinh({
                               const hv = nhanHocHamVi(cnnvMoi);
                               return hv && hv !== 'Chưa cập nhật' ? (
                                 <>
-                                  <Text type="secondary" style={{ fontSize: 12 }}>
+                                  <Text
+                                    type="secondary"
+                                    style={{ fontSize: 12 }}
+                                  >
                                     {hv}
                                   </Text>
                                   <Text strong>{` ${cnnvMoi.fullName}`}</Text>
@@ -926,7 +941,8 @@ export function TabDieuChinh({
                               style={{ marginLeft: 8, marginInlineEnd: 0 }}
                             >
                               NCKH:{' '}
-                              {cnnvMoi.nckhHours != null
+                              {cnnvMoi.nckhHours !== null &&
+                              cnnvMoi.nckhHours !== undefined
                                 ? `${cnnvMoi.nckhHours} giờ`
                                 : '—'}
                             </Tag>
@@ -953,7 +969,10 @@ export function TabDieuChinh({
                 </Space>
               }
               styles={{
-                header: { background: '#fff7e6', borderBottom: '1px solid #ffd591' },
+                header: {
+                  background: '#fff7e6',
+                  borderBottom: '1px solid #ffd591',
+                },
               }}
             >
               <EditableProTable<DongNoiDung>
@@ -1016,15 +1035,16 @@ export function TabDieuChinh({
                 </Space>
               }
               styles={{
-                header: { background: '#f9f0ff', borderBottom: '1px solid #d3adf7' },
+                header: {
+                  background: '#f9f0ff',
+                  borderBottom: '1px solid #d3adf7',
+                },
               }}
             >
               <Form.Item
                 name="reason"
                 label="Lý do giải trình"
-                rules={[
-                  { required: true, message: 'Nhập lý do giải trình' },
-                ]}
+                rules={[{ required: true, message: 'Nhập lý do giải trình' }]}
                 style={{ marginBottom: 16 }}
               >
                 <TextArea

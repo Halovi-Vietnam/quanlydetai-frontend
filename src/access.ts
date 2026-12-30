@@ -311,8 +311,7 @@ export default function access(initialState: AccessInitialState | undefined) {
     canHandleProcurement: has(PERM.project.procurement_handle),
     /** Menu Danh sách yêu cầu mua sắm — PKH (MS_CHO_PKH) và CSVC (MS_CHO_CSVC) */
     canViewProcurementInbox:
-      has(PERM.project.contract_manage) ||
-      has(PERM.project.procurement_handle),
+      has(PERM.project.contract_manage) || has(PERM.project.procurement_handle),
     /** Xác nhận gia hạn lần 2 trở đi */
     canLeadConfirmContract: has(PERM.project.contract_lead_confirm),
     /** Màn triển khai ẩn menu: CNNV, hội đồng, PKH, TC, CSVC đều mở được từ link */
@@ -331,8 +330,7 @@ export default function access(initialState: AccessInitialState | undefined) {
     canViewProjectManage: has(PERM.project.view),
     canViewAcceptance: has(PERM.project.acceptance),
     /** TC/thanh lý — tổng quan kinh phí (IAM) */
-    canViewFinance:
-      has(PERM.finance.view) || has(PERM.project.budget_confirm),
+    canViewFinance: has(PERM.finance.view) || has(PERM.project.budget_confirm),
     /**
      * Tài chính nhiệm vụ (BM.07) — CNNV thấy theo workspace cá nhân,
      * không cần IAM: hệ thống biết chủ nhiệm qua owner nhiệm vụ.
@@ -379,8 +377,7 @@ export default function access(initialState: AccessInitialState | undefined) {
       canUsePersonalWorkspace,
 
     /** Menu Kết quả nghiên cứu khoa học — admin vận hành hoặc user có quyền publication.view */
-    canViewResearchOutputs:
-      isAdminSystemAccount || has(PERM.publication.view),
+    canViewResearchOutputs: isAdminSystemAccount || has(PERM.publication.view),
     canCreateResearchOutput:
       isAdminSystemAccount || has(PERM.publication.create),
     canUpdateResearchOutput:

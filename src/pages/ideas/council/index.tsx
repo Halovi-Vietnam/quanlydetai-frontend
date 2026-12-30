@@ -1,56 +1,105 @@
 /**
  * Hội đồng KH&ĐT - Chấm điểm ý tưởng
  * Theo specs/ideas-council-weighted.md (V2 - CÓ TRỌNG SỐ)
- * 
+ *
  * - Quản lý phiên hội đồng (DRAFT → OPEN → CLOSED → PUBLISHED)
  * - Chấm điểm 4 tiêu chí với trọng số: 30% + 30% + 20% + 20%
  * - Điểm có trọng số max = 10, ngưỡng 7.0/10
  */
-import { PageContainer, ProTable, ProForm, ProFormText, ProFormDigit, ProFormTextArea, ProFormDatePicker, ProFormSelect, ModalForm } from '@ant-design/pro-components';
-import type { ProColumns, ActionType } from '@ant-design/pro-components';
-import { 
-  Alert, 
-  AutoComplete,
-  Badge, 
-  Button, 
-  Card, 
-  Col, 
-  Drawer, 
-  Form,
-  message, 
-  Modal, 
-  Popconfirm,
-  Progress, 
-  Row, 
-  Select,
-  Space, 
-  Table, 
-  Tabs,
-  Tag, 
-  Typography,
-  Empty,
-} from 'antd';
-import { 
-  CheckCircleOutlined, 
-  CloseCircleOutlined, 
+import {
+  addSessionIdeas,
+  addSessionMember,
+  calculateWeightedScore,
+  closeSession,
+  createSession,
+  getAvailableIdeas,
+  getAvailableMembers,
+  getIdeaAllScores,
+  getScoreSheet,
+  getSession,
+  getSessionIdeas,
+  getSessionMembers,
+  getSessionResults,
+  getSessionStats,
+  MAX_WEIGHTED_SCORE,
+  MEMBER_ROLE_MAP,
+  openSession,
+  querySessions,
+  removeSessionIdea,
+  removeSessionMember,
+  saveScoreSheet,
+  SCORING_CRITERIA,
+  SESSION_STATUS_MAP,
+  submitScoreSheet,
+  THRESHOLD_SCORE,
+  type AvailableIdea,
+  type AvailableMember,
+  type CouncilSession,
+  type IdeaCouncilResult,
+  type IdeaCouncilScore,
+  type SessionIdea,
+  type SessionMember,
+  type SessionMemberRole,
+} from '@/services/api/ideaCouncil';
+import {
+  coHienThiHocHam,
+  nhanNhanHocHam,
+  nhanNhanHocVi,
+} from '@/utils/profileCatalogOptions';
+import {
+  CheckCircleOutlined,
+  CloseCircleOutlined,
   DeleteOutlined,
-  EditOutlined,
   ExclamationCircleOutlined,
-  EyeOutlined, 
+  EyeOutlined,
   FormOutlined,
   LockOutlined,
   PlusOutlined,
   SaveOutlined,
   SendOutlined,
-  TeamOutlined,
-  TrophyOutlined,
   UnlockOutlined,
   UserAddOutlined,
 } from '@ant-design/icons';
-import { useRef, useState, useEffect } from 'react';
-import { coHienThiHocHam, nhanNhanHocHam, nhanNhanHocVi } from '@/utils/profileCatalogOptions';
-import PhieuChamModal, { donViHienThi, TheKetQuaChung, tinhKetQuaChung } from './PhieuChamModal';
+import type { ActionType, ProColumns } from '@ant-design/pro-components';
+import {
+  ModalForm,
+  PageContainer,
+  ProForm,
+  ProFormDatePicker,
+  ProFormDigit,
+  ProFormText,
+  ProFormTextArea,
+  ProTable,
+} from '@ant-design/pro-components';
 import { history, useAccess, useLocation, useModel } from '@umijs/max';
+import {
+  Alert,
+  AutoComplete,
+  Badge,
+  Button,
+  Card,
+  Col,
+  Drawer,
+  Empty,
+  Form,
+  message,
+  Modal,
+  Popconfirm,
+  Progress,
+  Row,
+  Select,
+  Space,
+  Table,
+  Tabs,
+  Tag,
+  Typography,
+} from 'antd';
+import { useEffect, useRef, useState } from 'react';
+import PhieuChamModal, {
+  donViHienThi,
+  TheKetQuaChung,
+  tinhKetQuaChung,
+} from './PhieuChamModal';
 
 /** Học hàm NONE là "không có học hàm" — không gắn trước tên. */
 function nhanHocHamHienThi(code?: string | null): string {
@@ -89,46 +138,12 @@ function donViThanhVien(m: {
     return tuApi;
   }
   const donVi = m.faculty?.trim() || '';
-  return [donVi, truong && !donVi.includes(truong) ? truong : ''].filter(Boolean).join(', ');
+  return [donVi, truong && !donVi.includes(truong) ? truong : '']
+    .filter(Boolean)
+    .join(', ');
 }
-import {
-  querySessions,
-  getSession,
-  getSessionStats,
-  createSession,
-  openSession,
-  closeSession,
-  getSessionMembers,
-  getAvailableMembers,
-  addSessionMember,
-  removeSessionMember,
-  getSessionIdeas,
-  getAvailableIdeas,
-  addSessionIdeas,
-  removeSessionIdea,
-  getScoreSheet,
-  saveScoreSheet,
-  submitScoreSheet,
-  getIdeaAllScores,
-  getSessionResults,
-  calculateWeightedScore,
-  SESSION_STATUS_MAP,
-  MEMBER_ROLE_MAP,
-  SCORING_CRITERIA,
-  MAX_WEIGHTED_SCORE,
-  THRESHOLD_SCORE,
-  type CouncilSession,
-  type CouncilSessionStatus,
-  type SessionMember,
-  type SessionMemberRole,
-  type SessionIdea,
-  type IdeaCouncilScore,
-  type IdeaCouncilResult,
-  type AvailableIdea,
-  type AvailableMember,
-} from '@/services/api/ideaCouncil';
 
-const { Text, Title } = Typography;
+const { Text } = Typography;
 
 const CouncilPage: React.FC = () => {
   const access = useAccess();
@@ -136,19 +151,23 @@ const CouncilPage: React.FC = () => {
   const { initialState } = useModel('@@initialState');
   const maNguoiDung = Number(initialState?.currentUser?.id);
   const laNguoiTaoPhien = (session: CouncilSession) =>
-    Number.isFinite(maNguoiDung) && maNguoiDung > 0 && maNguoiDung === Number(session.createdById);
+    Number.isFinite(maNguoiDung) &&
+    maNguoiDung > 0 &&
+    maNguoiDung === Number(session.createdById);
   const actionRef = useRef<ActionType>();
-  
+
   // Session list state
   const [sessions, setSessions] = useState<CouncilSession[]>([]);
   const [loading, setLoading] = useState(false);
   const [createModalVisible, setCreateModalVisible] = useState(false);
-  
+
   // Session detail state
-  const [currentSession, setCurrentSession] = useState<CouncilSession | null>(null);
+  const [currentSession, setCurrentSession] = useState<CouncilSession | null>(
+    null,
+  );
   const [detailDrawerVisible, setDetailDrawerVisible] = useState(false);
   const [activeTab, setActiveTab] = useState('ideas');
-  
+
   // Members & Ideas
   const [members, setMembers] = useState<SessionMember[]>([]);
   const [sessionIdeas, setSessionIdeas] = useState<SessionIdea[]>([]);
@@ -157,12 +176,16 @@ const CouncilPage: React.FC = () => {
   const [availableIdeas, setAvailableIdeas] = useState<AvailableIdea[]>([]);
   const [selectedIdeaIds, setSelectedIdeaIds] = useState<number[]>([]);
   const [loadingAvailableIdeas, setLoadingAvailableIdeas] = useState(false);
-  const [availableMembers, setAvailableMembers] = useState<AvailableMember[]>([]);
-  const [selectedMember, setSelectedMember] = useState<AvailableMember | null>(null);
+  const [availableMembers, setAvailableMembers] = useState<AvailableMember[]>(
+    [],
+  );
+  const [selectedMember, setSelectedMember] = useState<AvailableMember | null>(
+    null,
+  );
   const [tuKhoaThanhVien, setTuKhoaThanhVien] = useState('');
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [memberRole, setMemberRole] = useState<SessionMemberRole>('UY_VIEN');
-  
+
   // Scoring
   const [scoreModalVisible, setScoreModalVisible] = useState(false);
   const [currentIdea, setCurrentIdea] = useState<SessionIdea | null>(null);
@@ -179,13 +202,15 @@ const CouncilPage: React.FC = () => {
     generalComment: '',
   });
   const [calculatedWeightedScore, setCalculatedWeightedScore] = useState(0);
-  
+
   // Results
   const [results, setResults] = useState<IdeaCouncilResult[]>([]);
   const [scoringStats, setScoringStats] = useState<any>(null);
   const [allScoresDrawerVisible, setAllScoresDrawerVisible] = useState(false);
   const [ideaScores, setIdeaScores] = useState<IdeaCouncilScore[]>([]);
-  const [phieuDangXem, setPhieuDangXem] = useState<IdeaCouncilScore | null>(null);
+  const [phieuDangXem, setPhieuDangXem] = useState<IdeaCouncilScore | null>(
+    null,
+  );
 
   // Load sessions
   const loadSessions = async () => {
@@ -210,28 +235,33 @@ const CouncilPage: React.FC = () => {
       authorCapacity: Number(formValues.authorCapacityScore) || 0,
     });
     setCalculatedWeightedScore(weighted);
-  }, [formValues.noveltyScore, formValues.feasibilityScore, formValues.alignmentScore, formValues.authorCapacityScore]);
+  }, [
+    formValues.noveltyScore,
+    formValues.feasibilityScore,
+    formValues.alignmentScore,
+    formValues.authorCapacityScore,
+  ]);
 
   // Load session detail data
   const loadSessionDetail = async (session: CouncilSession) => {
     setCurrentSession(session);
     setDetailDrawerVisible(true);
-    
+
     // Load members
     const membersRes = await getSessionMembers(session.id);
     if (membersRes.success) setMembers(membersRes.data);
-    
+
     // Load ideas
     const ideasRes = await getSessionIdeas(session.id);
     if (ideasRes.success) setSessionIdeas(ideasRes.data);
-    
+
     if (session.status !== 'DRAFT') {
       const resultsRes = await getSessionResults(session.id);
       if (resultsRes.success) setResults(resultsRes.data ?? []);
     } else {
       setResults([]);
     }
-    
+
     // Load stats từ API stats (tính theo số phiếu chấm đã submit)
     const statsRes = await getSessionStats(session.id);
     if (statsRes.success && statsRes.data) {
@@ -288,7 +318,7 @@ const CouncilPage: React.FC = () => {
       message.warning('Phải thêm ý tưởng trước khi mở phiên');
       return;
     }
-    
+
     const res = await openSession(session.id);
     if (res.success) {
       message.success('Đã mở phiên - Thành viên có thể bắt đầu chấm điểm');
@@ -313,12 +343,13 @@ const CouncilPage: React.FC = () => {
       const deXuat = res.data?.proposedCount ?? 0;
       const khongDat = res.data?.rejectedCount ?? 0;
       message.success(
-        `Đã khóa phiên và cập nhật trạng thái ý tưởng: ${deXuat} đề xuất đặt hàng, ${khongDat} không đạt ngưỡng`
+        `Đã khóa phiên và cập nhật trạng thái ý tưởng: ${deXuat} đề xuất đặt hàng, ${khongDat} không đạt ngưỡng`,
       );
       loadSessions();
       if (currentSession?.id === session.id) {
         const sessionRes = await getSession(session.id);
-        if (sessionRes.success && sessionRes.data) setCurrentSession(sessionRes.data);
+        if (sessionRes.success && sessionRes.data)
+          setCurrentSession(sessionRes.data);
         const resultsRes = await getSessionResults(session.id);
         if (resultsRes.success) setResults(resultsRes.data);
       }
@@ -378,7 +409,7 @@ const CouncilPage: React.FC = () => {
       message.success('Đã xóa thành viên');
       const membersRes = await getSessionMembers(currentSession.id);
       if (membersRes.success) setMembers(membersRes.data);
-      
+
       const sessionRes = await getSession(currentSession.id);
       if (sessionRes.data) setCurrentSession(sessionRes.data);
     }
@@ -406,10 +437,14 @@ const CouncilPage: React.FC = () => {
   const handleAddIdeas = async (selectedIds: (string | number)[]) => {
     if (!currentSession) return;
     const ids = availableIdeas
-      .filter(i => selectedIds.includes(i.id) && i.status === 'APPROVED_INTERNAL')
-      .map(i => i.id);
+      .filter(
+        (i) => selectedIds.includes(i.id) && i.status === 'APPROVED_INTERNAL',
+      )
+      .map((i) => i.id);
     if (ids.length === 0) {
-      message.warning('Vui lòng chọn ít nhất 1 ý tưởng đã sơ loại (APPROVED_INTERNAL)');
+      message.warning(
+        'Vui lòng chọn ít nhất 1 ý tưởng đã sơ loại (APPROVED_INTERNAL)',
+      );
       return;
     }
     const res = await addSessionIdeas(currentSession.id, ids);
@@ -417,10 +452,10 @@ const CouncilPage: React.FC = () => {
       message.success(`Đã thêm ${ids.length} ý tưởng`);
       const ideasRes = await getSessionIdeas(currentSession.id);
       if (ideasRes.success) setSessionIdeas(ideasRes.data);
-      
+
       const sessionRes = await getSession(currentSession.id);
       if (sessionRes.data) setCurrentSession(sessionRes.data);
-      
+
       setAddIdeaModalVisible(false);
     }
   };
@@ -433,7 +468,7 @@ const CouncilPage: React.FC = () => {
       message.success('Đã xóa ý tưởng');
       const ideasRes = await getSessionIdeas(currentSession.id);
       if (ideasRes.success) setSessionIdeas(ideasRes.data);
-      
+
       const sessionRes = await getSession(currentSession.id);
       if (sessionRes.data) setCurrentSession(sessionRes.data);
     }
@@ -442,9 +477,9 @@ const CouncilPage: React.FC = () => {
   // Open scoring modal
   const handleOpenScoreModal = async (idea: SessionIdea) => {
     if (!currentSession) return;
-    
+
     setCurrentIdea(idea);
-    
+
     // Load existing score
     const res = await getScoreSheet(currentSession.id, idea.ideaId);
     if (res.data) {
@@ -474,16 +509,20 @@ const CouncilPage: React.FC = () => {
         generalComment: '',
       });
     }
-    
+
     setScoreModalVisible(true);
   };
 
   // Save score draft
   const handleSaveScore = async () => {
     if (!currentSession || !currentIdea) return;
-    
-    const res = await saveScoreSheet(currentSession.id, currentIdea.ideaId, formValues);
-    
+
+    const res = await saveScoreSheet(
+      currentSession.id,
+      currentIdea.ideaId,
+      formValues,
+    );
+
     if (res.success) {
       message.success('Đã lưu nháp');
       setMyScore(res.data);
@@ -495,7 +534,7 @@ const CouncilPage: React.FC = () => {
   // Submit score
   const handleSubmitScore = async () => {
     if (!currentSession || !currentIdea) return;
-    
+
     // Validate
     if (
       formValues.noveltyScore === 0 ||
@@ -506,7 +545,7 @@ const CouncilPage: React.FC = () => {
       message.warning('Vui lòng chấm điểm đầy đủ 4 tiêu chí');
       return;
     }
-    
+
     if (
       !formValues.noveltyComment ||
       !formValues.feasibilityComment ||
@@ -516,17 +555,24 @@ const CouncilPage: React.FC = () => {
       message.warning('Vui lòng nhập nhận xét cho từng tiêu chí');
       return;
     }
-    
+
     // Save first
-    const saveRes = await saveScoreSheet(currentSession.id, currentIdea.ideaId, formValues);
-    
+    const saveRes = await saveScoreSheet(
+      currentSession.id,
+      currentIdea.ideaId,
+      formValues,
+    );
+
     if (!saveRes.success) {
       message.error('Không thể lưu phiếu');
       return;
     }
-    
+
     // Submit
-    const submitRes = await submitScoreSheet(currentSession.id, currentIdea.ideaId);
+    const submitRes = await submitScoreSheet(
+      currentSession.id,
+      currentIdea.ideaId,
+    );
     if (submitRes.success) {
       message.success('Đã gửi phiếu chấm điểm');
       setScoreModalVisible(false);
@@ -552,7 +598,7 @@ const CouncilPage: React.FC = () => {
   // View all scores for an idea
   const handleViewAllScores = async (idea: SessionIdea) => {
     if (!currentSession) return;
-    
+
     setCurrentIdea(idea);
     const res = await getIdeaAllScores(currentSession.id, idea.ideaId);
     if (!res.success) return;
@@ -632,7 +678,12 @@ const CouncilPage: React.FC = () => {
               description="Sau khi mở, thành viên có thể bắt đầu chấm điểm."
               onConfirm={() => handleOpenSession(record)}
             >
-              <Button type="link" size="small" icon={<UnlockOutlined />} style={{ color: '#52c41a' }}>
+              <Button
+                type="link"
+                size="small"
+                icon={<UnlockOutlined />}
+                style={{ color: '#52c41a' }}
+              >
                 Mở phiên
               </Button>
             </Popconfirm>
@@ -645,7 +696,12 @@ const CouncilPage: React.FC = () => {
               okText="Khóa"
               cancelText="Hủy"
             >
-              <Button type="link" size="small" icon={<LockOutlined />} style={{ color: '#faad14' }}>
+              <Button
+                type="link"
+                size="small"
+                icon={<LockOutlined />}
+                style={{ color: '#faad14' }}
+              >
                 Khóa
               </Button>
             </Popconfirm>
@@ -657,7 +713,12 @@ const CouncilPage: React.FC = () => {
 
   const xuongDong = {
     ellipsis: false as const,
-    onCell: () => ({ style: { whiteSpace: 'normal' as const, wordBreak: 'break-word' as const } }),
+    onCell: () => ({
+      style: {
+        whiteSpace: 'normal' as const,
+        wordBreak: 'break-word' as const,
+      },
+    }),
   };
 
   const memberColumns: ProColumns<SessionMember>[] = [
@@ -676,22 +737,34 @@ const CouncilPage: React.FC = () => {
       width: 120,
       render: (_, record) => {
         const role = MEMBER_ROLE_MAP[record.roleInCouncil];
-        return <Tag color={role?.color}>{role?.text || record.roleInCouncil}</Tag>;
+        return (
+          <Tag color={role?.color}>{role?.text || record.roleInCouncil}</Tag>
+        );
       },
     },
     ...(currentSession?.status === 'DRAFT'
-      ? [{
-          title: 'Hành động',
-          valueType: 'option' as const,
-          width: 90,
-          render: (_: unknown, record: SessionMember) => (
-            <Popconfirm title="Xóa thành viên này?" onConfirm={() => handleRemoveMember(record)}>
-              <Button type="link" size="small" danger icon={<DeleteOutlined />}>
-                Xóa
-              </Button>
-            </Popconfirm>
-          ),
-        }]
+      ? [
+          {
+            title: 'Hành động',
+            valueType: 'option' as const,
+            width: 90,
+            render: (_: unknown, record: SessionMember) => (
+              <Popconfirm
+                title="Xóa thành viên này?"
+                onConfirm={() => handleRemoveMember(record)}
+              >
+                <Button
+                  type="link"
+                  size="small"
+                  danger
+                  icon={<DeleteOutlined />}
+                >
+                  Xóa
+                </Button>
+              </Popconfirm>
+            ),
+          },
+        ]
       : []),
   ];
 
@@ -711,17 +784,20 @@ const CouncilPage: React.FC = () => {
           {currentSession?.status === 'OPEN' &&
             access.canScoreIdea &&
             members.some((m) => Number(m.memberId) === maNguoiDung) && (
-            <Button
-              type="primary"
-              size="small"
-              icon={<FormOutlined />}
-              onClick={() => handleOpenScoreModal(record)}
-            >
-              Chấm điểm
-            </Button>
-          )}
+              <Button
+                type="primary"
+                size="small"
+                icon={<FormOutlined />}
+                onClick={() => handleOpenScoreModal(record)}
+              >
+                Chấm điểm
+              </Button>
+            )}
           {currentSession?.status === 'DRAFT' && (
-            <Popconfirm title="Xóa ý tưởng này?" onConfirm={() => handleRemoveIdea(record)}>
+            <Popconfirm
+              title="Xóa ý tưởng này?"
+              onConfirm={() => handleRemoveIdea(record)}
+            >
               <Button type="link" size="small" danger icon={<DeleteOutlined />}>
                 Xóa
               </Button>
@@ -743,7 +819,11 @@ const CouncilPage: React.FC = () => {
       align: 'center',
       render: (_, record) => (
         <Tag
-          color={Number(record.avgWeightedScore) >= THRESHOLD_SCORE ? 'success' : 'warning'}
+          color={
+            Number(record.avgWeightedScore) >= THRESHOLD_SCORE
+              ? 'success'
+              : 'warning'
+          }
           style={{ margin: 0 }}
         >
           {Number(record.avgWeightedScore).toFixed(2)}/{MAX_WEIGHTED_SCORE}
@@ -755,32 +835,44 @@ const CouncilPage: React.FC = () => {
       dataIndex: 'avgNoveltyScore',
       width: 72,
       align: 'center',
-      onHeaderCell: () => ({ style: { whiteSpace: 'normal', wordBreak: 'break-word' } }),
-      render: (v) => (v == null ? '—' : Number(v).toFixed(1)),
+      onHeaderCell: () => ({
+        style: { whiteSpace: 'normal', wordBreak: 'break-word' },
+      }),
+      render: (v) =>
+        v === null || v === undefined ? '—' : Number(v).toFixed(1),
     },
     {
       title: 'Khả thi (30%)',
       dataIndex: 'avgFeasibilityScore',
       width: 72,
       align: 'center',
-      onHeaderCell: () => ({ style: { whiteSpace: 'normal', wordBreak: 'break-word' } }),
-      render: (v) => (v == null ? '—' : Number(v).toFixed(1)),
+      onHeaderCell: () => ({
+        style: { whiteSpace: 'normal', wordBreak: 'break-word' },
+      }),
+      render: (v) =>
+        v === null || v === undefined ? '—' : Number(v).toFixed(1),
     },
     {
       title: 'Phù hợp (20%)',
       dataIndex: 'avgAlignmentScore',
       width: 72,
       align: 'center',
-      onHeaderCell: () => ({ style: { whiteSpace: 'normal', wordBreak: 'break-word' } }),
-      render: (v) => (v == null ? '—' : Number(v).toFixed(1)),
+      onHeaderCell: () => ({
+        style: { whiteSpace: 'normal', wordBreak: 'break-word' },
+      }),
+      render: (v) =>
+        v === null || v === undefined ? '—' : Number(v).toFixed(1),
     },
     {
       title: 'Năng lực (20%)',
       dataIndex: 'avgAuthorCapacityScore',
       width: 72,
       align: 'center',
-      onHeaderCell: () => ({ style: { whiteSpace: 'normal', wordBreak: 'break-word' } }),
-      render: (v) => (v == null ? '—' : Number(v).toFixed(1)),
+      onHeaderCell: () => ({
+        style: { whiteSpace: 'normal', wordBreak: 'break-word' },
+      }),
+      render: (v) =>
+        v === null || v === undefined ? '—' : Number(v).toFixed(1),
     },
     {
       title: 'Số phiếu',
@@ -791,7 +883,9 @@ const CouncilPage: React.FC = () => {
           size="small"
           icon={<EyeOutlined />}
           onClick={() => {
-            const yTuong = sessionIdeas.find((muc) => Number(muc.ideaId) === Number(record.ideaId));
+            const yTuong = sessionIdeas.find(
+              (muc) => Number(muc.ideaId) === Number(record.ideaId),
+            );
             if (yTuong) handleViewAllScores(yTuong);
           }}
         >
@@ -809,15 +903,23 @@ const CouncilPage: React.FC = () => {
         return (
           <Space direction="vertical" size={6} align="start">
             {record.recommendation === 'PROPOSE_ORDER' ? (
-              <Tag color="success" icon={<CheckCircleOutlined />}>Đề xuất đặt hàng</Tag>
+              <Tag color="success" icon={<CheckCircleOutlined />}>
+                Đề xuất đặt hàng
+              </Tag>
             ) : (
-              <Tag color="error" icon={<CloseCircleOutlined />}>Không đề xuất</Tag>
+              <Tag color="error" icon={<CloseCircleOutlined />}>
+                Không đề xuất
+              </Tag>
             )}
             {record.linkedProposalId ? (
               <Button
                 size="small"
                 type="primary"
-                onClick={() => history.push(`/projects/register/form/${record.linkedProposalId}`)}
+                onClick={() =>
+                  history.push(
+                    `/projects/register/form/${record.linkedProposalId}`,
+                  )
+                }
               >
                 Xem đề xuất đề tài
               </Button>
@@ -831,7 +933,13 @@ const CouncilPage: React.FC = () => {
   const mauNenTieuChi = ['#e6f4ff', '#f6ffed', '#fff7e6', '#f9f0ff'];
 
   // Một nhãn: tên tiêu chí + mô tả và trọng số in nghiêng. Ô điểm và ô nhận xét cùng một hàng.
-  const renderCriteriaInputCompact = (key: string, name: string, description: string, weight: number, thuTu: number) => (
+  const renderCriteriaInputCompact = (
+    key: string,
+    name: string,
+    description: string,
+    weight: number,
+    thuTu: number,
+  ) => (
     <div
       style={{
         marginBottom: 12,
@@ -847,7 +955,9 @@ const CouncilPage: React.FC = () => {
           lineHeight: 1.45,
         }}
       >
-        <Text strong style={{ fontSize: 14 }}>{name}</Text>
+        <Text strong style={{ fontSize: 14 }}>
+          {name}
+        </Text>
         <Text style={{ fontSize: 13, color: '#595959', fontStyle: 'italic' }}>
           {` (${description}, trọng số ${(weight * 100).toFixed(0)}%)`}
         </Text>
@@ -861,7 +971,11 @@ const CouncilPage: React.FC = () => {
             fieldProps={{
               precision: 0,
               style: { width: '100%' },
-              onChange: (val) => setFormValues(prev => ({ ...prev, [`${key}Score`]: val || 0 })),
+              onChange: (val) =>
+                setFormValues((prev) => ({
+                  ...prev,
+                  [`${key}Score`]: val || 0,
+                })),
             }}
             rules={[{ required: true, message: 'Bắt buộc' }]}
             formItemProps={{ style: { marginBottom: 0 } }}
@@ -875,8 +989,18 @@ const CouncilPage: React.FC = () => {
             fieldProps={{
               rows: 1,
               maxLength: 500,
-              style: { height: 32, minHeight: 32, maxHeight: 32, resize: 'none', paddingTop: 4 },
-              onChange: (e) => setFormValues(prev => ({ ...prev, [`${key}Comment`]: e.target.value })),
+              style: {
+                height: 32,
+                minHeight: 32,
+                maxHeight: 32,
+                resize: 'none',
+                paddingTop: 4,
+              },
+              onChange: (e) =>
+                setFormValues((prev) => ({
+                  ...prev,
+                  [`${key}Comment`]: e.target.value,
+                })),
             }}
             formItemProps={{ style: { marginBottom: 0 } }}
           />
@@ -887,10 +1011,15 @@ const CouncilPage: React.FC = () => {
 
   // Check form validity for submit button
   const isFormValid = () => {
-    return SCORING_CRITERIA.every(c => {
+    return SCORING_CRITERIA.every((c) => {
       const score = formValues[`${c.key}Score` as keyof typeof formValues];
       const comment = formValues[`${c.key}Comment` as keyof typeof formValues];
-      return score !== undefined && score !== null && comment && String(comment).trim().length > 0;
+      return (
+        score !== undefined &&
+        score !== null &&
+        comment &&
+        String(comment).trim().length > 0
+      );
     });
   };
 
@@ -960,23 +1089,26 @@ const CouncilPage: React.FC = () => {
         extra={
           <Space>
             {currentSession?.status === 'DRAFT' && (
-              <Button type="primary" icon={<UnlockOutlined />} onClick={() => handleOpenSession(currentSession)}>
+              <Button
+                type="primary"
+                icon={<UnlockOutlined />}
+                onClick={() => handleOpenSession(currentSession)}
+              >
                 Mở phiên
               </Button>
             )}
-            {currentSession?.status === 'OPEN' && laNguoiTaoPhien(currentSession) && (
-              <Popconfirm
-                title="Khóa phiên chấm điểm?"
-                description="Khi khóa, ý tưởng đạt ngưỡng ≥7.0 sẽ tự động chuyển sang 'Đã đề xuất đặt hàng' để Lãnh đạo phê duyệt."
-                onConfirm={() => handleCloseSession(currentSession)}
-                okText="Khóa phiên"
-                cancelText="Hủy"
-              >
-                <Button icon={<LockOutlined />}>
-                  Khóa phiên
-                </Button>
-              </Popconfirm>
-            )}
+            {currentSession?.status === 'OPEN' &&
+              laNguoiTaoPhien(currentSession) && (
+                <Popconfirm
+                  title="Khóa phiên chấm điểm?"
+                  description="Khi khóa, ý tưởng đạt ngưỡng ≥7.0 sẽ tự động chuyển sang 'Đã đề xuất đặt hàng' để Lãnh đạo phê duyệt."
+                  onConfirm={() => handleCloseSession(currentSession)}
+                  okText="Khóa phiên"
+                  cancelText="Hủy"
+                >
+                  <Button icon={<LockOutlined />}>Khóa phiên</Button>
+                </Popconfirm>
+              )}
             {/* NOTE: Kết quả được tự động áp dụng khi khóa phiên */}
           </Space>
         }
@@ -984,13 +1116,17 @@ const CouncilPage: React.FC = () => {
         {currentSession && (
           <>
             {(() => {
-              const mauTrangThai: Record<string, { nen: string; chu: string; vien: string }> = {
+              const mauTrangThai: Record<
+                string,
+                { nen: string; chu: string; vien: string }
+              > = {
                 DRAFT: { nen: '#f5f5f5', chu: '#595959', vien: '#d9d9d9' },
                 OPEN: { nen: '#e6f4ff', chu: '#0958d9', vien: '#91caff' },
                 CLOSED: { nen: '#fff7e6', chu: '#d48806', vien: '#ffd591' },
                 PUBLISHED: { nen: '#f6ffed', chu: '#389e0d', vien: '#b7eb8f' },
               };
-              const mau = mauTrangThai[currentSession.status] || mauTrangThai.DRAFT;
+              const mau =
+                mauTrangThai[currentSession.status] || mauTrangThai.DRAFT;
               const tienDo = Number(scoringStats?.completionRate ?? 0);
               const xong = tienDo >= 100;
               const o = (noiDung: JSX.Element, laCuoi?: boolean) => (
@@ -1005,7 +1141,16 @@ const CouncilPage: React.FC = () => {
                 </div>
               );
               const nhan = (text: string) => (
-                <div style={{ fontSize: 12, color: '#8c8c8c', letterSpacing: 0.2, marginBottom: 6 }}>{text}</div>
+                <div
+                  style={{
+                    fontSize: 12,
+                    color: '#8c8c8c',
+                    letterSpacing: 0.2,
+                    marginBottom: 6,
+                  }}
+                >
+                  {text}
+                </div>
               );
               return (
                 <div
@@ -1036,7 +1181,14 @@ const CouncilPage: React.FC = () => {
                           lineHeight: 1.4,
                         }}
                       >
-                        <span style={{ width: 7, height: 7, borderRadius: '50%', background: mau.chu }} />
+                        <span
+                          style={{
+                            width: 7,
+                            height: 7,
+                            borderRadius: '50%',
+                            background: mau.chu,
+                          }}
+                        />
                         {SESSION_STATUS_MAP[currentSession.status]?.text || '—'}
                       </span>
                     </>,
@@ -1044,7 +1196,14 @@ const CouncilPage: React.FC = () => {
                   {o(
                     <>
                       {nhan('Ý tưởng')}
-                      <div style={{ fontSize: 22, fontWeight: 600, color: '#0c2340', lineHeight: 1.2 }}>
+                      <div
+                        style={{
+                          fontSize: 22,
+                          fontWeight: 600,
+                          color: '#0c2340',
+                          lineHeight: 1.2,
+                        }}
+                      >
                         {currentSession.ideaCount}
                       </div>
                     </>,
@@ -1052,7 +1211,14 @@ const CouncilPage: React.FC = () => {
                   {o(
                     <>
                       {nhan('Thành viên')}
-                      <div style={{ fontSize: 22, fontWeight: 600, color: '#0c2340', lineHeight: 1.2 }}>
+                      <div
+                        style={{
+                          fontSize: 22,
+                          fontWeight: 600,
+                          color: '#0c2340',
+                          lineHeight: 1.2,
+                        }}
+                      >
                         {currentSession.memberCount}
                       </div>
                     </>,
@@ -1060,8 +1226,22 @@ const CouncilPage: React.FC = () => {
                   {o(
                     <>
                       {nhan('Tiến độ chấm')}
-                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 8 }}>
-                        <span style={{ fontSize: 22, fontWeight: 600, color: xong ? '#389e0d' : '#d48806', lineHeight: 1.2 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'baseline',
+                          gap: 4,
+                          marginBottom: 8,
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: 22,
+                            fontWeight: 600,
+                            color: xong ? '#389e0d' : '#d48806',
+                            lineHeight: 1.2,
+                          }}
+                        >
                           {tienDo}
                         </span>
                         <span style={{ color: '#8c8c8c' }}>%</span>
@@ -1093,20 +1273,22 @@ const CouncilPage: React.FC = () => {
                   pagination={false}
                   tableLayout="fixed"
                   cardProps={{ bodyStyle: { padding: 0 } }}
-                  toolBarRender={currentSession.status === 'DRAFT' ? () => [
-                      <Button
-                        key="add"
-                        type="primary"
-                        icon={<PlusOutlined />}
-                        onClick={async () => {
-                          setAddIdeaModalVisible(true);
-                          await loadAvailableIdeas();
-                        }}
-                      >
-                        Thêm ý tưởng
-                      </Button>,
-                    ]
-                    : false
+                  toolBarRender={
+                    currentSession.status === 'DRAFT'
+                      ? () => [
+                          <Button
+                            key="add"
+                            type="primary"
+                            icon={<PlusOutlined />}
+                            onClick={async () => {
+                              setAddIdeaModalVisible(true);
+                              await loadAvailableIdeas();
+                            }}
+                          >
+                            Thêm ý tưởng
+                          </Button>,
+                        ]
+                      : false
                   }
                 />
               </Tabs.TabPane>
@@ -1144,7 +1326,11 @@ const CouncilPage: React.FC = () => {
                 />
               </Tabs.TabPane>
 
-              <Tabs.TabPane tab="Kết quả" key="results" disabled={currentSession.status === 'DRAFT'}>
+              <Tabs.TabPane
+                tab="Kết quả"
+                key="results"
+                disabled={currentSession.status === 'DRAFT'}
+              >
                 {results.some((muc) => muc.submittedCount > 0) ? (
                   <ProTable<IdeaCouncilResult>
                     headerTitle={false}
@@ -1198,30 +1384,49 @@ const CouncilPage: React.FC = () => {
             const hocHam = nhanHocHamHienThi(m.academicTitle);
             const hocVi = nhanHocViHienThi(m.degree);
             return {
-            value: String(m.userId),
-            label: (
-              <div style={{ padding: '4px 0' }}>
-                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}>
-                  {hocHam ? <Tag color="blue" style={{ margin: 0 }}>{hocHam}</Tag> : null}
-                  {hocVi ? <Tag color="cyan" style={{ margin: 0 }}>{hocVi}</Tag> : null}
-                  <span style={{ fontWeight: 500 }}>{m.fullName}</span>
+              value: String(m.userId),
+              label: (
+                <div style={{ padding: '4px 0' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 4,
+                    }}
+                  >
+                    {hocHam ? (
+                      <Tag color="blue" style={{ margin: 0 }}>
+                        {hocHam}
+                      </Tag>
+                    ) : null}
+                    {hocVi ? (
+                      <Tag color="cyan" style={{ margin: 0 }}>
+                        {hocVi}
+                      </Tag>
+                    ) : null}
+                    <span style={{ fontWeight: 500 }}>{m.fullName}</span>
+                  </div>
+                  <div style={{ fontSize: 12, color: '#8c8c8c' }}>
+                    {donViThanhVien(m) || m.workEmail}
+                  </div>
                 </div>
-                <div style={{ fontSize: 12, color: '#8c8c8c' }}>
-                  {donViThanhVien(m) || m.workEmail}
-                </div>
-              </div>
-            ),
+              ),
             };
           })}
           onChange={(text) => {
-            const vuaChon = availableMembers.find((m) => String(m.userId) === text);
+            const vuaChon = availableMembers.find(
+              (m) => String(m.userId) === text,
+            );
             if (vuaChon) {
               setSelectedMember(vuaChon);
               setTuKhoaThanhVien(tenOTimThanhVien(vuaChon));
               return;
             }
             setTuKhoaThanhVien(text);
-            setSelectedMember((cur) => (cur && tenOTimThanhVien(cur) === text ? cur : null));
+            setSelectedMember((cur) =>
+              cur && tenOTimThanhVien(cur) === text ? cur : null,
+            );
           }}
           onSelect={(val) => {
             const m = availableMembers.find((x) => String(x.userId) === val);
@@ -1236,7 +1441,9 @@ const CouncilPage: React.FC = () => {
           }}
           onFocus={() => !availableMembers.length && loadAvailableMembers()}
           loading={loadingMembers}
-          notFoundContent={loadingMembers ? 'Đang tải...' : 'Không tìm thấy. Thử từ khóa khác.'}
+          notFoundContent={
+            loadingMembers ? 'Đang tải...' : 'Không tìm thấy. Thử từ khóa khác.'
+          }
           filterOption={false}
         />
 
@@ -1257,7 +1464,8 @@ const CouncilPage: React.FC = () => {
                   width: 48,
                   height: 48,
                   borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #1890ff 0%, #096dd9 100%)',
+                  background:
+                    'linear-gradient(135deg, #1890ff 0%, #096dd9 100%)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -1270,7 +1478,14 @@ const CouncilPage: React.FC = () => {
                 {selectedMember.fullName?.charAt(0)?.toUpperCase() || '?'}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 4, color: '#1a1a1a' }}>
+                <div
+                  style={{
+                    fontSize: 16,
+                    fontWeight: 600,
+                    marginBottom: 4,
+                    color: '#1a1a1a',
+                  }}
+                >
                   {nhanHocHamHienThi(selectedMember.academicTitle) ? (
                     <Tag color="blue" style={{ marginRight: 6 }}>
                       {nhanHocHamHienThi(selectedMember.academicTitle)}
@@ -1284,16 +1499,29 @@ const CouncilPage: React.FC = () => {
                   {selectedMember.fullName}
                 </div>
                 {selectedMember.currentTitle && (
-                  <div style={{ fontSize: 13, color: '#595959', marginBottom: 2 }}>{selectedMember.currentTitle}</div>
+                  <div
+                    style={{ fontSize: 13, color: '#595959', marginBottom: 2 }}
+                  >
+                    {selectedMember.currentTitle}
+                  </div>
                 )}
                 <div style={{ fontSize: 12, color: '#8c8c8c' }}>
                   {donViThanhVien(selectedMember) || '—'}
                 </div>
                 {selectedMember.workEmail && (
-                  <div style={{ fontSize: 12, color: '#8c8c8c', marginTop: 2 }}>📧 {selectedMember.workEmail}</div>
+                  <div style={{ fontSize: 12, color: '#8c8c8c', marginTop: 2 }}>
+                    📧 {selectedMember.workEmail}
+                  </div>
                 )}
                 {selectedMember.mainResearchArea && (
-                  <div style={{ fontSize: 11, color: '#bfbfbf', marginTop: 4, fontStyle: 'italic' }}>
+                  <div
+                    style={{
+                      fontSize: 11,
+                      color: '#bfbfbf',
+                      marginTop: 4,
+                      fontStyle: 'italic',
+                    }}
+                  >
                     {selectedMember.mainResearchArea}
                   </div>
                 )}
@@ -1350,7 +1578,9 @@ const CouncilPage: React.FC = () => {
           message="Chỉ ý tưởng đã sơ loại (Đã sơ loại) mới thêm được. Ý tưởng đang sơ loại cần duyệt xong tại trang Sơ loại ý tưởng."
         />
         {loadingAvailableIdeas ? (
-          <div style={{ padding: 24, textAlign: 'center' }}>Đang tải danh sách ý tưởng...</div>
+          <div style={{ padding: 24, textAlign: 'center' }}>
+            Đang tải danh sách ý tưởng...
+          </div>
         ) : availableIdeas.length > 0 ? (
           <Table<AvailableIdea>
             rowKey="id"
@@ -1382,7 +1612,9 @@ const CouncilPage: React.FC = () => {
               },
             ]}
             footer={() => {
-              const addableCount = availableIdeas.filter(i => i.status === 'APPROVED_INTERNAL').length;
+              const addableCount = availableIdeas.filter(
+                (i) => i.status === 'APPROVED_INTERNAL',
+              ).length;
               return (
                 <Space>
                   <Button
@@ -1390,11 +1622,25 @@ const CouncilPage: React.FC = () => {
                     disabled={selectedIdeaIds.length === 0}
                     onClick={() => handleAddIdeas(selectedIdeaIds)}
                   >
-                    Thêm đã chọn ({selectedIdeaIds.filter(id => availableIdeas.find(i => i.id === id)?.status === 'APPROVED_INTERNAL').length})
+                    Thêm đã chọn (
+                    {
+                      selectedIdeaIds.filter(
+                        (id) =>
+                          availableIdeas.find((i) => i.id === id)?.status ===
+                          'APPROVED_INTERNAL',
+                      ).length
+                    }
+                    )
                   </Button>
                   <Button
                     disabled={addableCount === 0}
-                    onClick={() => handleAddIdeas(availableIdeas.filter(i => i.status === 'APPROVED_INTERNAL').map(i => i.id))}
+                    onClick={() =>
+                      handleAddIdeas(
+                        availableIdeas
+                          .filter((i) => i.status === 'APPROVED_INTERNAL')
+                          .map((i) => i.id),
+                      )
+                    }
                   >
                     Thêm tất cả đã sơ loại ({addableCount})
                   </Button>
@@ -1414,21 +1660,37 @@ const CouncilPage: React.FC = () => {
         onCancel={() => setScoreModalVisible(false)}
         width="min(1100px, calc(100vw - 32px))"
         style={{ top: 32 }}
-        bodyStyle={{ padding: 16, maxHeight: '80vh', overflowX: 'hidden', overflowY: 'auto' }}
+        bodyStyle={{
+          padding: 16,
+          maxHeight: '80vh',
+          overflowX: 'hidden',
+          overflowY: 'auto',
+        }}
         footer={null}
         destroyOnClose
       >
         {currentIdea && (
           <>
             {/* Header compact */}
-            <div style={{ marginBottom: 16, borderBottom: '1px solid #f0f0f0', paddingBottom: 12 }}>
+            <div
+              style={{
+                marginBottom: 16,
+                borderBottom: '1px solid #f0f0f0',
+                paddingBottom: 12,
+              }}
+            >
               <Space>
-                <Tag color="blue" style={{ fontSize: 13 }}>{currentIdea.ideaCode}</Tag>
-                <Text strong style={{ fontSize: 16 }}>{currentIdea.ideaTitle}</Text>
+                <Tag color="blue" style={{ fontSize: 13 }}>
+                  {currentIdea.ideaCode}
+                </Tag>
+                <Text strong style={{ fontSize: 16 }}>
+                  {currentIdea.ideaTitle}
+                </Text>
               </Space>
               <div style={{ marginTop: 6 }}>
                 <Text type="secondary" style={{ fontSize: 14 }}>
-                  {currentIdea.ownerName} · {currentIdea.ownerUnit} · {currentIdea.field}
+                  {currentIdea.ownerName} · {currentIdea.ownerUnit} ·{' '}
+                  {currentIdea.field}
                 </Text>
               </div>
             </div>
@@ -1439,7 +1701,9 @@ const CouncilPage: React.FC = () => {
                 showIcon
                 icon={<CheckCircleOutlined />}
                 style={{ marginBottom: 12 }}
-                message={`Phiếu đã gửi lúc ${new Date(myScore.submittedAt!).toLocaleString('vi-VN')}`}
+                message={`Phiếu đã gửi lúc ${new Date(
+                  myScore.submittedAt!,
+                ).toLocaleString('vi-VN')}`}
               />
             )}
 
@@ -1447,19 +1711,39 @@ const CouncilPage: React.FC = () => {
             <Row gutter={16}>
               {/* Cột trái: 4 tiêu chí */}
               <Col span={16}>
-                <ProForm submitter={false} initialValues={formValues} disabled={myScore?.submitted}>
-                  {SCORING_CRITERIA.map((c, i) => renderCriteriaInputCompact(c.key, c.name, c.description, c.weight, i))}
-                  
+                <ProForm
+                  submitter={false}
+                  initialValues={formValues}
+                  disabled={myScore?.submitted}
+                >
+                  {SCORING_CRITERIA.map((c, i) =>
+                    renderCriteriaInputCompact(
+                      c.key,
+                      c.name,
+                      c.description,
+                      c.weight,
+                      i,
+                    ),
+                  )}
+
                   {/* Nhận xét chung - compact */}
                   <Card size="small" bodyStyle={{ padding: '10px 12px' }}>
                     <ProFormTextArea
                       name="generalComment"
-                      label={<Text type="secondary" style={{ fontSize: 13 }}>Nhận xét chung (không bắt buộc)</Text>}
+                      label={
+                        <Text type="secondary" style={{ fontSize: 13 }}>
+                          Nhận xét chung (không bắt buộc)
+                        </Text>
+                      }
                       placeholder="Nhận xét tổng quan..."
                       fieldProps={{
                         rows: 2,
                         maxLength: 500,
-                        onChange: (e) => setFormValues(prev => ({ ...prev, generalComment: e.target.value })),
+                        onChange: (e) =>
+                          setFormValues((prev) => ({
+                            ...prev,
+                            generalComment: e.target.value,
+                          })),
                       }}
                       formItemProps={{ style: { marginBottom: 0 } }}
                     />
@@ -1470,57 +1754,129 @@ const CouncilPage: React.FC = () => {
               {/* Cột phải: Summary sticky */}
               <Col span={8}>
                 <div style={{ position: 'sticky', top: 0 }}>
-                  <Card 
-                    size="small" 
-                    style={{ background: calculatedWeightedScore >= THRESHOLD_SCORE ? '#f6ffed' : '#fffbe6' }}
+                  <Card
+                    size="small"
+                    style={{
+                      background:
+                        calculatedWeightedScore >= THRESHOLD_SCORE
+                          ? '#f6ffed'
+                          : '#fffbe6',
+                    }}
                   >
                     {/* Điểm tổng */}
                     <div style={{ textAlign: 'center', marginBottom: 16 }}>
-                      <div style={{ fontSize: 13, color: '#595959', marginBottom: 6, fontWeight: 500 }}>ĐIỂM CÓ TRỌNG SỐ</div>
-                      <div style={{ 
-                        fontSize: 40, 
-                        fontWeight: 'bold',
-                        color: calculatedWeightedScore >= THRESHOLD_SCORE ? '#52c41a' : '#faad14',
-                      }}>
+                      <div
+                        style={{
+                          fontSize: 13,
+                          color: '#595959',
+                          marginBottom: 6,
+                          fontWeight: 500,
+                        }}
+                      >
+                        ĐIỂM CÓ TRỌNG SỐ
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 40,
+                          fontWeight: 'bold',
+                          color:
+                            calculatedWeightedScore >= THRESHOLD_SCORE
+                              ? '#52c41a'
+                              : '#faad14',
+                        }}
+                      >
                         {calculatedWeightedScore.toFixed(2)}
-                        <span style={{ fontSize: 18, color: '#8c8c8c' }}> / {MAX_WEIGHTED_SCORE}</span>
+                        <span style={{ fontSize: 18, color: '#8c8c8c' }}>
+                          {' '}
+                          / {MAX_WEIGHTED_SCORE}
+                        </span>
                       </div>
                     </div>
 
                     {/* Progress */}
                     <Progress
-                      percent={(calculatedWeightedScore / MAX_WEIGHTED_SCORE) * 100}
-                      strokeColor={calculatedWeightedScore >= THRESHOLD_SCORE ? '#52c41a' : '#faad14'}
+                      percent={
+                        (calculatedWeightedScore / MAX_WEIGHTED_SCORE) * 100
+                      }
+                      strokeColor={
+                        calculatedWeightedScore >= THRESHOLD_SCORE
+                          ? '#52c41a'
+                          : '#faad14'
+                      }
                       showInfo={false}
                       style={{ marginBottom: 12 }}
                     />
 
                     {/* Ngưỡng & Kết luận */}
                     <div style={{ textAlign: 'center', marginBottom: 16 }}>
-                      <Text type="secondary" style={{ fontSize: 13 }}>Ngưỡng: ≥ {THRESHOLD_SCORE}</Text>
+                      <Text type="secondary" style={{ fontSize: 13 }}>
+                        Ngưỡng: ≥ {THRESHOLD_SCORE}
+                      </Text>
                       <div style={{ marginTop: 6 }}>
                         {calculatedWeightedScore >= THRESHOLD_SCORE ? (
-                          <Tag color="success" icon={<CheckCircleOutlined />} style={{ fontSize: 13, padding: '4px 12px' }}>ĐỀ XUẤT ĐẶT HÀNG</Tag>
+                          <Tag
+                            color="success"
+                            icon={<CheckCircleOutlined />}
+                            style={{ fontSize: 13, padding: '4px 12px' }}
+                          >
+                            ĐỀ XUẤT ĐẶT HÀNG
+                          </Tag>
                         ) : (
-                          <Tag color="warning" icon={<ExclamationCircleOutlined />} style={{ fontSize: 13, padding: '4px 12px' }}>CHƯA ĐẠT NGƯỠNG</Tag>
+                          <Tag
+                            color="warning"
+                            icon={<ExclamationCircleOutlined />}
+                            style={{ fontSize: 13, padding: '4px 12px' }}
+                          >
+                            CHƯA ĐẠT NGƯỠNG
+                          </Tag>
                         )}
                       </div>
                     </div>
 
                     {/* Checklist valid */}
-                    <div style={{ background: '#fff', borderRadius: 6, padding: 12, marginBottom: 16 }}>
-                      <div style={{ fontSize: 13, color: '#595959', marginBottom: 8, fontWeight: 500 }}>Kiểm tra</div>
-                      {SCORING_CRITERIA.map(c => {
-                        const score = formValues[`${c.key}Score` as keyof typeof formValues];
-                        const comment = formValues[`${c.key}Comment` as keyof typeof formValues];
+                    <div
+                      style={{
+                        background: '#fff',
+                        borderRadius: 6,
+                        padding: 12,
+                        marginBottom: 16,
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: 13,
+                          color: '#595959',
+                          marginBottom: 8,
+                          fontWeight: 500,
+                        }}
+                      >
+                        Kiểm tra
+                      </div>
+                      {SCORING_CRITERIA.map((c) => {
+                        const score =
+                          formValues[
+                            `${c.key}Score` as keyof typeof formValues
+                          ];
+                        const comment =
+                          formValues[
+                            `${c.key}Comment` as keyof typeof formValues
+                          ];
                         const hasScore = score !== undefined && score !== null;
-                        const hasComment = comment && String(comment).trim().length > 0;
+                        const hasComment =
+                          comment && String(comment).trim().length > 0;
                         return (
-                          <div key={c.key} style={{ fontSize: 13, marginBottom: 4 }}>
+                          <div
+                            key={c.key}
+                            style={{ fontSize: 13, marginBottom: 4 }}
+                          >
                             {hasScore && hasComment ? (
-                              <Text type="success"><CheckCircleOutlined /> {c.name}</Text>
+                              <Text type="success">
+                                <CheckCircleOutlined /> {c.name}
+                              </Text>
                             ) : (
-                              <Text type="secondary"><CloseCircleOutlined /> {c.name}</Text>
+                              <Text type="secondary">
+                                <CloseCircleOutlined /> {c.name}
+                              </Text>
                             )}
                           </div>
                         );
@@ -1541,9 +1897,9 @@ const CouncilPage: React.FC = () => {
                           cancelText="Hủy"
                           disabled={!isFormValid()}
                         >
-                          <Button 
-                            type="primary" 
-                            block 
+                          <Button
+                            type="primary"
+                            block
                             icon={<SendOutlined />}
                             disabled={!isFormValid()}
                           >
@@ -1574,27 +1930,47 @@ const CouncilPage: React.FC = () => {
       >
         <Space direction="vertical" size={12} style={{ width: '100%' }}>
           {(() => {
-            const ketQua = tinhKetQuaChung(ideaScores, currentSession?.memberCount || ideaScores.length);
+            const ketQua = tinhKetQuaChung(
+              ideaScores,
+              currentSession?.memberCount || ideaScores.length,
+            );
             return ketQua ? <TheKetQuaChung ketQua={ketQua} /> : null;
           })()}
           <Text strong>Từng phiếu</Text>
           {ideaScores.map((phieu) => {
             const vaiTro = MEMBER_ROLE_MAP[phieu.councilRole];
-            const donVi = members.find((m) => Number(m.memberId) === Number(phieu.councilMemberId))?.unit;
+            const donVi = members.find(
+              (m) => Number(m.memberId) === Number(phieu.councilMemberId),
+            )?.unit;
             return (
               <Card key={phieu.id} size="small" bodyStyle={{ padding: 14 }}>
                 <Space direction="vertical" size={4} style={{ width: '100%' }}>
-                  <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                  <Space
+                    style={{ width: '100%', justifyContent: 'space-between' }}
+                  >
                     <Text strong>{phieu.councilMemberName}</Text>
-                    <Tag color={Number(phieu.weightedScore) >= THRESHOLD_SCORE ? 'success' : 'warning'}>
+                    <Tag
+                      color={
+                        Number(phieu.weightedScore) >= THRESHOLD_SCORE
+                          ? 'success'
+                          : 'warning'
+                      }
+                    >
                       {Number(phieu.weightedScore).toFixed(2)}/10
                     </Tag>
                   </Space>
                   <Space size={6}>
                     <Tag color={vaiTro?.color}>{vaiTro?.text}</Tag>
-                    {donVi ? <Text type="secondary">{donViHienThi(donVi)}</Text> : null}
+                    {donVi ? (
+                      <Text type="secondary">{donViHienThi(donVi)}</Text>
+                    ) : null}
                   </Space>
-                  <Button type="primary" block icon={<EyeOutlined />} onClick={() => setPhieuDangXem(phieu)}>
+                  <Button
+                    type="primary"
+                    block
+                    icon={<EyeOutlined />}
+                    onClick={() => setPhieuDangXem(phieu)}
+                  >
                     Mở phiếu
                   </Button>
                 </Space>
@@ -1611,15 +1987,21 @@ const CouncilPage: React.FC = () => {
         yTuong={currentIdea}
         phien={currentSession}
         thanhVien={
-          members.find((m) => Number(m.memberId) === Number(phieuDangXem?.councilMemberId)) ?? null
+          members.find(
+            (m) => Number(m.memberId) === Number(phieuDangXem?.councilMemberId),
+          ) ?? null
         }
-        tenChuTich={members.find((m) => m.roleInCouncil === 'CHU_TICH')?.memberName}
+        tenChuTich={
+          members.find((m) => m.roleInCouncil === 'CHU_TICH')?.memberName
+        }
         tenThuKy={members.find((m) => m.roleInCouncil === 'THU_KY')?.memberName}
-        ketQuaChung={tinhKetQuaChung(ideaScores, currentSession?.memberCount || ideaScores.length)}
+        ketQuaChung={tinhKetQuaChung(
+          ideaScores,
+          currentSession?.memberCount || ideaScores.length,
+        )}
       />
     </PageContainer>
   );
 };
 
 export default CouncilPage;
-

@@ -1,8 +1,26 @@
 /**
  * Tổ chức thẩm định — nhóm TM → lập HĐ → trình QĐ
  */
+import {
+  DEFENSE_ROLE_OPTIONS,
+  DEFENSE_STATUS_MAP,
+  createDefenseSession,
+  listDefenseSessions,
+  listEligibleForDefense,
+  searchDefenseCouncilCandidates,
+  type DefenseCouncilRole,
+  type DefenseMeetingMode,
+  type DefenseMember,
+  type DefenseSession,
+} from '@/services/api/projectOutlineDefenses';
+import {
+  OUTLINE_STATUS_MAP,
+  type ProjectOutline,
+} from '@/services/api/projectOutlines';
+import { DATETIME_PICKER_FORMAT } from '@/utils/datetime';
+import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import type { ProColumns, ActionType } from '@ant-design/pro-components';
+import { history, useAccess } from '@umijs/max';
 import {
   Alert,
   AutoComplete,
@@ -19,23 +37,8 @@ import {
   Tag,
   message,
 } from 'antd';
-import { history, useAccess } from '@umijs/max';
-import { useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { OUTLINE_STATUS_MAP, type ProjectOutline } from '@/services/api/projectOutlines';
-import { DATETIME_PICKER_FORMAT } from '@/utils/datetime';
-import {
-  listEligibleForDefense,
-  listDefenseSessions,
-  createDefenseSession,
-  searchDefenseCouncilCandidates,
-  DEFENSE_STATUS_MAP,
-  DEFENSE_ROLE_OPTIONS,
-  type DefenseSession,
-  type DefenseMember,
-  type DefenseMeetingMode,
-  type DefenseCouncilRole,
-} from '@/services/api/projectOutlineDefenses';
+import { useRef, useState } from 'react';
 
 type TabKey = 'eligible' | 'sessions';
 
@@ -48,7 +51,9 @@ const DefensesPage: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [eligibleRows, setEligibleRows] = useState<ProjectOutline[]>([]);
   const [members, setMembers] = useState<DefenseMember[]>([]);
-  const [searchOpts, setSearchOpts] = useState<{ value: string; label: string; raw: any }[]>([]);
+  const [searchOpts, setSearchOpts] = useState<
+    { value: string; label: string; raw: any }[]
+  >([]);
   const [form] = Form.useForm();
 
   if (!access.canManageOutlineDefense) {
@@ -106,7 +111,9 @@ const DefensesPage: React.FC = () => {
       );
       return;
     }
-    if (members.some((m) => m.scientificProfileId === raw.scientificProfileId)) {
+    if (
+      members.some((m) => m.scientificProfileId === raw.scientificProfileId)
+    ) {
       message.warning('Đã thêm người này');
       return;
     }
@@ -127,10 +134,19 @@ const DefensesPage: React.FC = () => {
   const submitCreate = async () => {
     try {
       const v = await form.validateFields();
-      const need = ['CHU_TICH', 'THU_KY', 'PHAN_BIEN_1', 'PHAN_BIEN_2'] as DefenseCouncilRole[];
+      const need = [
+        'CHU_TICH',
+        'THU_KY',
+        'PHAN_BIEN_1',
+        'PHAN_BIEN_2',
+      ] as DefenseCouncilRole[];
       for (const role of need) {
         if (members.filter((m) => m.roleInCouncil === role).length !== 1) {
-          message.warning(`Cần đúng 1 ${DEFENSE_ROLE_OPTIONS.find((o) => o.value === role)?.label}`);
+          message.warning(
+            `Cần đúng 1 ${
+              DEFENSE_ROLE_OPTIONS.find((o) => o.value === role)?.label
+            }`,
+          );
           return;
         }
       }
@@ -191,7 +207,10 @@ const DefensesPage: React.FC = () => {
         message="Flow: nhóm TM → lập HĐ → dự thảo QĐ → BGH ký → TC-HC phát hành → thành viên nhập BM.05a"
       />
       <Space style={{ marginBottom: 16 }}>
-        <Button type={tab === 'eligible' ? 'primary' : 'default'} onClick={() => setTab('eligible')}>
+        <Button
+          type={tab === 'eligible' ? 'primary' : 'default'}
+          onClick={() => setTab('eligible')}
+        >
           TM chờ thẩm định
         </Button>
         <Button
@@ -209,7 +228,11 @@ const DefensesPage: React.FC = () => {
           Phiên thẩm định
         </Button>
         {tab === 'eligible' ? (
-          <Button type="primary" onClick={openCreate} disabled={!selectedIds.length}>
+          <Button
+            type="primary"
+            onClick={openCreate}
+            disabled={!selectedIds.length}
+          >
             Tạo phiên ({selectedIds.length} TM)
           </Button>
         ) : null}
@@ -256,7 +279,9 @@ const DefensesPage: React.FC = () => {
               title: 'Thời gian',
               width: 150,
               render: (_, r) =>
-                r.meetingAt ? dayjs(r.meetingAt).format('HH:mm DD/MM/YYYY') : '—',
+                r.meetingAt
+                  ? dayjs(r.meetingAt).format('HH:mm DD/MM/YYYY')
+                  : '—',
             },
             {
               title: 'Trạng thái',
@@ -278,7 +303,9 @@ const DefensesPage: React.FC = () => {
               title: 'Thao tác',
               width: 100,
               render: (_, r) => (
-                <a onClick={() => history.push(`/projects/defenses/${r.id}`)}>Chi tiết</a>
+                <a onClick={() => history.push(`/projects/defenses/${r.id}`)}>
+                  Chi tiết
+                </a>
               ),
             },
           ]}
@@ -309,7 +336,11 @@ const DefensesPage: React.FC = () => {
           <Form.Item name="title" label="Tên phiên">
             <Input />
           </Form.Item>
-          <Form.Item name="meetingMode" label="Hình thức" rules={[{ required: true }]}>
+          <Form.Item
+            name="meetingMode"
+            label="Hình thức"
+            rules={[{ required: true }]}
+          >
             <Select
               options={[
                 { value: 'IN_PERSON', label: 'Trực tiếp' },
@@ -318,8 +349,16 @@ const DefensesPage: React.FC = () => {
               ]}
             />
           </Form.Item>
-          <Form.Item name="meetingAt" label="Ngày họp" rules={[{ required: true }]}>
-            <DatePicker showTime style={{ width: '100%' }} format={DATETIME_PICKER_FORMAT} />
+          <Form.Item
+            name="meetingAt"
+            label="Ngày họp"
+            rules={[{ required: true }]}
+          >
+            <DatePicker
+              showTime
+              style={{ width: '100%' }}
+              format={DATETIME_PICKER_FORMAT}
+            />
           </Form.Item>
           <Form.Item name="location" label="Địa điểm">
             <Input />
@@ -335,7 +374,9 @@ const DefensesPage: React.FC = () => {
           </Form.Item>
         </Form>
 
-        <div style={{ marginBottom: 8, fontWeight: 600 }}>Thành phần hội đồng</div>
+        <div style={{ marginBottom: 8, fontWeight: 600 }}>
+          Thành phần hội đồng
+        </div>
         <Space style={{ marginBottom: 8 }} wrap>
           <AutoComplete
             style={{ width: 320 }}
@@ -363,7 +404,9 @@ const DefensesPage: React.FC = () => {
                   onChange={(role) => {
                     setMembers((prev) =>
                       prev.map((m, i) =>
-                        i === idx ? { ...m, roleInCouncil: role as DefenseCouncilRole } : m,
+                        i === idx
+                          ? { ...m, roleInCouncil: role as DefenseCouncilRole }
+                          : m,
                       ),
                     );
                   }}
@@ -375,7 +418,9 @@ const DefensesPage: React.FC = () => {
               width: 70,
               render: (_, __, idx) => (
                 <a
-                  onClick={() => setMembers((prev) => prev.filter((_, i) => i !== idx))}
+                  onClick={() =>
+                    setMembers((prev) => prev.filter((_, i) => i !== idx))
+                  }
                 >
                   Xóa
                 </a>
