@@ -277,6 +277,9 @@ export default function access(initialState: AccessInitialState | undefined) {
     canApproveOutlineBudget: false,
     canViewOutlineBudgetFlow: false,
     canBudgetConfirm: has(PERM.project.budget_confirm),
+    /** Đồng ý / từ chối thanh toán tạm ứng — khớp API; finance.view chỉ để xem */
+    canApprovePayment:
+      has(PERM.project.budget_confirm) || has(PERM.finance.approve),
     /**
      * Menu Hợp đồng / Nghiệm thu.
      * - PKH/BGH/KH-TC: xem toàn trường
@@ -328,7 +331,8 @@ export default function access(initialState: AccessInitialState | undefined) {
     canViewProjectManage: has(PERM.project.view),
     canViewAcceptance: has(PERM.project.acceptance),
     /** TC/thanh lý — tổng quan kinh phí (IAM) */
-    canViewFinance: has(PERM.finance.view),
+    canViewFinance:
+      has(PERM.finance.view) || has(PERM.project.budget_confirm),
     /**
      * Tài chính nhiệm vụ (BM.07) — CNNV thấy theo workspace cá nhân,
      * không cần IAM: hệ thống biết chủ nhiệm qua owner nhiệm vụ.
