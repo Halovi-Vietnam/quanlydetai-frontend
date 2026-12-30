@@ -1,8 +1,7 @@
 /**
  * Home/Dashboard API Service
  */
-import { get, ApiResponse } from '../request';
-import type { UserRole } from '../mock/homeMockService';
+import { API_BASE_URL, get, getToken, put, type ApiResponse } from '../request';
 
 // Types
 export interface HomeSummaryCard {
@@ -31,7 +30,13 @@ export interface HomeTaskItem {
   link?: string;
 }
 
-export type HomeNotificationType = 'INFO' | 'WARNING' | 'DEADLINE' | 'SYSTEM' | 'SUCCESS' | 'ERROR';
+export type HomeNotificationType =
+  | 'INFO'
+  | 'WARNING'
+  | 'DEADLINE'
+  | 'SYSTEM'
+  | 'SUCCESS'
+  | 'ERROR';
 export type HomeNotificationPriority = 'URGENT' | 'NORMAL';
 
 export interface HomeNotification {
@@ -74,44 +79,93 @@ export interface WorkflowStep {
   link?: string;
 }
 
-export interface ChartDataItem {
-  year?: string;
-  month?: string;
-  name?: string;
-  value: number;
-  type?: string;
+export type ExecutiveRankBy = 'isiScopus' | 'publications' | 'projects';
+
+export interface ExecutiveUnitRow {
+  departmentId: number | null;
+  unit: string;
+  isi: number;
+  scopus: number;
+  isiScopus: number;
+  isiScopusPrev: number;
+  publications: number;
+  publicationsPrev: number;
+  projects: number;
+  planned: number;
+  disbursementRate: number | null;
 }
 
-export interface HomeCharts {
-  projectsByYear: ChartDataItem[];
-  projectsByLevel: ChartDataItem[];
-  growthTrend: ChartDataItem[];
+export interface ExecutiveTrendPoint {
+  period: string;
+  isi: number;
+  scopus: number;
+  previous: number | null;
 }
 
-export interface TopProjectItem {
-  id: string;
-  code: string;
-  title: string;
-  level: string;
-  budget: number;
-  progress: number;
+export interface ExecutiveDashboardData {
+  generatedAt: string;
+  year: number | null;
+  departmentId: number | null;
+  departmentName: string | null;
+  rankBy: ExecutiveRankBy;
+  yearOptions: number[];
+  departments: Array<{ id: number; name: string }>;
+  isiScopus: number;
+  isiScopusPrev: number | null;
+  trend: ExecutiveTrendPoint[];
+  /** Tháng cả trường chưa nhập kết quả nào */
+  emptyMonths: number[];
+  lastEntryAt: string | null;
+  planned: number;
+  disbursed: number;
+  disbursementRate: number | null;
+  budgetLines: Array<{
+    code: string;
+    label: string;
+    planned: number;
+    disbursed: number;
+    rate: number | null;
+  }>;
+  ranking: Array<ExecutiveUnitRow & { rank: number }>;
+  unassigned: ExecutiveUnitRow;
+  total: ExecutiveUnitRow;
+  summary: {
+    publications: number;
+    publicationsPrev: number | null;
+    q1: number;
+    topQuartile: number;
+    projects: number;
+    projectsPrev: number | null;
+  };
+  /** Hồ sơ khoa học có kết quả NCKH trên tổng số hồ sơ, theo bộ lọc */
+  people: { authors: number; profiles: number };
+  /** Số nhiệm vụ đã mở kinh phí, theo bộ lọc */
+  fundedProjects: number;
+  /** Việc đang chờ xử lý của toàn trường, không theo bộ lọc */
+  pending: {
+    proposals: number;
+    ideas: number;
+    profiles: number;
+    publications: number;
+  };
 }
 
-export interface TopResearcherItem {
-  id: string;
-  name: string;
-  department: string;
-  projectCount: number;
-  ideaCount: number;
+export interface ExecutiveDashboardParams {
+  year?: number;
+  departmentId?: number;
+  rankBy?: ExecutiveRankBy;
 }
 
-export interface WarningItem {
-  id: string;
-  title: string;
-  type: 'DELAY' | 'BUDGET' | 'DEADLINE';
-  severity: 'HIGH' | 'MEDIUM' | 'LOW';
-  description: string;
-  link?: string;
+export interface ReportScheduleInput {
+  enabled: boolean;
+  frequency: 'WEEKLY' | 'MONTHLY' | 'QUARTERLY';
+  formats: Array<'EXCEL' | 'PDF'>;
+  recipients: string[];
+}
+
+export interface ReportSchedule extends ReportScheduleInput {
+  nextRunAt: string | null;
+  lastResult: { at: string; sent: number; notSent: number } | null;
 }
 
 export interface OverviewKpis {
@@ -208,14 +262,20 @@ export async function fetchHomeTasks(): Promise<ApiResponse<HomeTaskItem[]>> {
 /**
  * Lấy thông báo gần nhất (5 items)
  */
-export async function fetchHomeNotifications(): Promise<ApiResponse<HomeNotification[]> & { unreadCount: number }> {
-  return get<ApiResponse<HomeNotification[]> & { unreadCount: number }>('/api/home/notifications');
+export async function fetchHomeNotifications(): Promise<
+  ApiResponse<HomeNotification[]> & { unreadCount: number }
+> {
+  return get<ApiResponse<HomeNotification[]> & { unreadCount: number }>(
+    '/api/home/notifications',
+  );
 }
 
 /**
  * Lấy danh sách đề tài của user (NCV/CNDT)
  */
-export async function fetchHomeProjects(): Promise<ApiResponse<HomeProjectShort[]>> {
+export async function fetchHomeProjects(): Promise<
+  ApiResponse<HomeProjectShort[]>
+> {
   return get<ApiResponse<HomeProjectShort[]>>('/api/home/my-projects');
 }
 
@@ -229,58 +289,78 @@ export async function fetchHomeIdeas(): Promise<ApiResponse<HomeIdeaShort[]>> {
 /**
  * Lấy workflow steps (PHONG_KH)
  */
-export async function fetchWorkflowSteps(): Promise<ApiResponse<WorkflowStep[]>> {
+export async function fetchWorkflowSteps(): Promise<
+  ApiResponse<WorkflowStep[]>
+> {
   return get<ApiResponse<WorkflowStep[]>>('/api/home/workflow-steps');
 }
 
 /**
  * Lấy đề xuất chờ duyệt (PHONG_KH)
  */
-export async function fetchPendingProposals(): Promise<ApiResponse<HomeProjectShort[]>> {
+export async function fetchPendingProposals(): Promise<
+  ApiResponse<HomeProjectShort[]>
+> {
   return get<ApiResponse<HomeProjectShort[]>>('/api/home/pending-proposals');
 }
 
 /**
  * Lấy đề tài chậm tiến độ (PHONG_KH)
  */
-export async function fetchDelayedProjects(): Promise<ApiResponse<HomeProjectShort[]>> {
+export async function fetchDelayedProjects(): Promise<
+  ApiResponse<HomeProjectShort[]>
+> {
   return get<ApiResponse<HomeProjectShort[]>>('/api/home/delayed-projects');
 }
 
 /**
- * Lấy dữ liệu biểu đồ (LANH_DAO)
+ * Dashboard điều hành: bài ISI/Scopus, giải ngân, xếp hạng đơn vị
  */
-export async function fetchHomeCharts(
-  params?: HomeFilterParams,
-): Promise<ApiResponse<HomeCharts>> {
-  return get<ApiResponse<HomeCharts>>('/api/home/charts', params);
+export async function fetchExecutiveDashboard(
+  params?: ExecutiveDashboardParams,
+): Promise<ApiResponse<ExecutiveDashboardData>> {
+  return get<ApiResponse<ExecutiveDashboardData>>(
+    '/api/home/executive',
+    params,
+  );
 }
 
-/**
- * Lấy top đề tài (LANH_DAO)
- */
-export async function fetchTopProjects(
-  params?: HomeFilterParams,
-): Promise<ApiResponse<TopProjectItem[]>> {
-  return get<ApiResponse<TopProjectItem[]>>('/api/home/top-projects', params);
+/** Tải báo cáo dashboard theo bộ lọc đang chọn */
+export async function exportExecutiveDashboard(
+  format: 'excel' | 'pdf',
+  params: ExecutiveDashboardParams,
+): Promise<Blob> {
+  const q = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v) q.set(k, String(v));
+  });
+  const token = getToken();
+  const res = await fetch(
+    `${API_BASE_URL}/api/home/executive/export-${format}?${q.toString()}`,
+    {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    },
+  );
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.message || 'Xuất báo cáo thất bại');
+  }
+  return res.blob();
 }
 
-/**
- * Lấy top nhà nghiên cứu (LANH_DAO)
- */
-export async function fetchTopResearchers(
-  params?: HomeFilterParams,
-): Promise<ApiResponse<TopResearcherItem[]>> {
-  return get<ApiResponse<TopResearcherItem[]>>('/api/home/top-researchers', params);
+/** Lịch tự gửi báo cáo dashboard qua email */
+export async function fetchReportSchedule(): Promise<
+  ApiResponse<ReportSchedule | null>
+> {
+  return get<ApiResponse<ReportSchedule | null>>(
+    '/api/home/executive/schedule',
+  );
 }
 
-/**
- * Lấy cảnh báo (LANH_DAO)
- */
-export async function fetchWarnings(
-  params?: HomeFilterParams,
-): Promise<ApiResponse<WarningItem[]>> {
-  return get<ApiResponse<WarningItem[]>>('/api/home/warnings', params);
+export async function saveReportSchedule(
+  data: ReportScheduleInput,
+): Promise<ApiResponse<ReportSchedule>> {
+  return put<ApiResponse<ReportSchedule>>('/api/home/executive/schedule', data);
 }
 
 /**
