@@ -223,6 +223,15 @@ export default function access(initialState: AccessInitialState | undefined) {
       has(PERM.project.defense_manage) ||
       has(PERM.project.review) ||
       has(PERM.project.selection_manage),
+    /** Danh sách phiên thẩm định: thêm BGH (duyệt QĐ) và TC-HC (phát hành QĐ), chỉ xem */
+    canViewOutlineDefenses: hasAny([
+      PERM.project.defense_manage,
+      PERM.project.review,
+      PERM.project.selection_manage,
+      PERM.project.outline_approve,
+      PERM.project.approve,
+      PERM.project.contract_publish,
+    ]),
     /** PKH gia hạn chỉnh sửa TM sau thẩm định */
     canExtendOutlineRevision:
       has(PERM.project.outline_revision_extend) ||

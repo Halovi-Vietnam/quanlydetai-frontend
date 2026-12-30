@@ -38,14 +38,16 @@ import {
   message,
 } from 'antd';
 import dayjs from 'dayjs';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type TabKey = 'eligible' | 'sessions';
 
 const DefensesPage: React.FC = () => {
   const access = useAccess();
   const actionRef = useRef<ActionType>();
-  const [tab, setTab] = useState<TabKey>('eligible');
+  const [tab, setTab] = useState<TabKey>(
+    access.canManageOutlineDefense ? 'eligible' : 'sessions',
+  );
   const [sessions, setSessions] = useState<DefenseSession[]>([]);
   const [open, setOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -56,10 +58,25 @@ const DefensesPage: React.FC = () => {
   >([]);
   const [form] = Form.useForm();
 
-  if (!access.canManageOutlineDefense) {
+  const taiPhien = async () => {
+    try {
+      const res = await listDefenseSessions();
+      setSessions(res.data || []);
+    } catch (e: any) {
+      message.error(e?.message || 'Không tải được danh sách');
+    }
+  };
+
+  // BGH, TC-HC mở thẳng danh sách phiên, không có tab lập phiên
+  useEffect(() => {
+    if (access.canViewOutlineDefenses && !access.canManageOutlineDefense)
+      void taiPhien();
+  }, [access.canViewOutlineDefenses, access.canManageOutlineDefense]);
+
+  if (!access.canViewOutlineDefenses) {
     return (
       <PageContainer>
-        <Alert type="error" message="Chỉ PKH tổ chức thẩm định thuyết minh." />
+        <Alert type="error" message="Bạn không có quyền xem phiên thẩm định." />
       </PageContainer>
     );
   }
@@ -207,22 +224,19 @@ const DefensesPage: React.FC = () => {
         message="Flow: nhóm TM → lập HĐ → dự thảo QĐ → BGH ký → TC-HC phát hành → thành viên nhập BM.05a"
       />
       <Space style={{ marginBottom: 16 }}>
-        <Button
-          type={tab === 'eligible' ? 'primary' : 'default'}
-          onClick={() => setTab('eligible')}
-        >
-          TM chờ thẩm định
-        </Button>
+        {access.canManageOutlineDefense ? (
+          <Button
+            type={tab === 'eligible' ? 'primary' : 'default'}
+            onClick={() => setTab('eligible')}
+          >
+            TM chờ thẩm định
+          </Button>
+        ) : null}
         <Button
           type={tab === 'sessions' ? 'primary' : 'default'}
-          onClick={async () => {
+          onClick={() => {
             setTab('sessions');
-            try {
-              const res = await listDefenseSessions();
-              setSessions(res.data || []);
-            } catch (e: any) {
-              message.error(e?.message || 'Không tải được danh sách');
-            }
+            void taiPhien();
           }}
         >
           Phiên thẩm định

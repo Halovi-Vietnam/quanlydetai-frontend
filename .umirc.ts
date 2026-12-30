@@ -268,7 +268,7 @@ export default defineConfig({
           name: 'Tổ chức thẩm định',
           icon: 'TeamOutlined',
           component: '@/pages/projects/defenses',
-          access: 'canManageOutlineDefense',
+          access: 'canViewOutlineDefenses',
         },
         {
           path: '/projects/defenses/my-tasks',
