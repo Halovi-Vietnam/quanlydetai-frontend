@@ -240,9 +240,7 @@ export default function access(initialState: AccessInitialState | undefined) {
       has(PERM.project.selection_manage),
     /** BGH phê duyệt thuyết minh cuối */
     canApproveOutlineRevisionBgh:
-      has(PERM.project.outline_approve) ||
-      has(PERM.project.approve) ||
-      has(PERM.project.selection_approve),
+      has(PERM.project.outline_approve) || has(PERM.project.approve),
     /**
      * Menu / trang «TM nhiệm vụ chờ phê duyệt».
      * Chỉ BGH + Phòng Khoa học. Không cấp cho TC-HC (project.contract_publish).
