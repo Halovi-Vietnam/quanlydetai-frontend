@@ -5,13 +5,17 @@
  * - Chỉ khi set UMI_APP_API_URL (hoặc API_URL) có giá trị thật mới gọi thẳng URL đó (vd backend khác domain).
  * Lý do: .env với UMI_APP_API_URL rỗng Umi thường không inject → trước đây prod rơi vào localhost:3333.
  */
-import { request as umiRequest, history } from '@umijs/max';
-import { message } from 'antd';
-import { chuanHoaLoiTacGia, laLoiThieuNhomChinh } from '@/utils/authorValidationMessages';
 import { layThongBaoLoi } from '@/utils/apiErrorMessage';
+import {
+  chuanHoaLoiTacGia,
+  laLoiThieuNhomChinh,
+} from '@/utils/authorValidationMessages';
+import { history, request as umiRequest } from '@umijs/max';
+import { message } from 'antd';
 
 const fromEnv = process.env.UMI_APP_API_URL || process.env.API_URL;
-export const API_BASE_URL = fromEnv && String(fromEnv).trim() !== '' ? String(fromEnv).trim() : '';
+export const API_BASE_URL =
+  fromEnv && String(fromEnv).trim() !== '' ? String(fromEnv).trim() : '';
 
 // Token storage key
 const TOKEN_KEY = 'khcn-access-token';
@@ -31,6 +35,19 @@ export const removeToken = (): void => {
   localStorage.removeItem(USER_KEY);
 };
 
+// request() đã hiện lỗi thì message.error/warning gọi trong catch của trang (cùng lượt chạy)
+// dùng lại đúng thông báo đó; key theo nội dung để cùng một câu không xếp chồng.
+let loiVuaHien = '';
+(['error', 'warning'] as const).forEach((loai) => {
+  const goc = message[loai];
+  message[loai] = (noiDung, ...rest) => {
+    const cau = loiVuaHien || noiDung;
+    return typeof cau === 'string'
+      ? goc({ content: cau, key: cau }, ...rest)
+      : goc(cau, ...rest);
+  };
+});
+
 // Request wrapper với auth header và error handling
 export async function request<T = any>(
   url: string,
@@ -43,7 +60,7 @@ export async function request<T = any>(
   },
 ): Promise<T> {
   const token = getToken();
-  
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...options?.headers,
@@ -71,7 +88,6 @@ export async function request<T = any>(
 
     if (error.response) {
       const status = error.response.status;
-      const data = error.response.data ?? error.data ?? {};
 
       switch (status) {
         case 401:
@@ -85,7 +101,10 @@ export async function request<T = any>(
           }
           break;
         case 403:
-          toastMsg = 'Bạn không có quyền thực hiện thao tác này.';
+          toastMsg = layThongBaoLoi(
+            error,
+            'Bạn không có quyền thực hiện thao tác này.',
+          );
           break;
         case 400: {
           const raw400 = layThongBaoLoi(error, 'Yêu cầu không hợp lệ.');
@@ -108,7 +127,10 @@ export async function request<T = any>(
           toastMsg = 'Lỗi máy chủ. Vui lòng thử lại sau.';
           break;
         case 503:
-          toastMsg = layThongBaoLoi(error, 'Hệ thống đang bận. Vui lòng thử lại sau.');
+          toastMsg = layThongBaoLoi(
+            error,
+            'Hệ thống đang bận. Vui lòng thử lại sau.',
+          );
           break;
         default:
           toastMsg = layThongBaoLoi(error, 'Đã có lỗi xảy ra.');
@@ -117,13 +139,18 @@ export async function request<T = any>(
       error.message === 'Failed to fetch' ||
       error.message === 'Network Error'
     ) {
-      toastMsg = 'Không thể kết nối đến server. Vui lòng kiểm tra kết nối mạng.';
+      toastMsg =
+        'Không thể kết nối đến server. Vui lòng kiểm tra kết nối mạng.';
     } else {
       toastMsg = layThongBaoLoi(error, '');
     }
 
     if (toastMsg) {
       message.error(toastMsg);
+      loiVuaHien = toastMsg;
+      setTimeout(() => {
+        loiVuaHien = '';
+      });
       error.displayMessage = toastMsg;
       error.message = toastMsg;
       error.__toastShown = true;
