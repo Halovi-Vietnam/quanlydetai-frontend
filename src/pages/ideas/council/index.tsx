@@ -154,6 +154,8 @@ const CouncilPage: React.FC = () => {
     Number.isFinite(maNguoiDung) &&
     maNguoiDung > 0 &&
     maNguoiDung === Number(session.createdById);
+  /** Khớp CouncilPermissionService.canManageCouncil ở API */
+  const coQuyenQuanLyPhien = access.canCreateCouncil || access.canUpdateCouncil;
   const actionRef = useRef<ActionType>();
 
   // Session list state
@@ -672,7 +674,7 @@ const CouncilPage: React.FC = () => {
           >
             Chi tiết
           </Button>
-          {record.status === 'DRAFT' && (
+          {coQuyenQuanLyPhien && record.status === 'DRAFT' && (
             <Popconfirm
               title="Mở phiên chấm điểm?"
               description="Sau khi mở, thành viên có thể bắt đầu chấm điểm."
@@ -742,7 +744,7 @@ const CouncilPage: React.FC = () => {
         );
       },
     },
-    ...(currentSession?.status === 'DRAFT'
+    ...(coQuyenQuanLyPhien && currentSession?.status === 'DRAFT'
       ? [
           {
             title: 'Hành động',
@@ -793,7 +795,7 @@ const CouncilPage: React.FC = () => {
                 Chấm điểm
               </Button>
             )}
-          {currentSession?.status === 'DRAFT' && (
+          {coQuyenQuanLyPhien && currentSession?.status === 'DRAFT' && (
             <Popconfirm
               title="Xóa ý tưởng này?"
               onConfirm={() => handleRemoveIdea(record)}
@@ -1088,7 +1090,7 @@ const CouncilPage: React.FC = () => {
         onClose={() => setDetailDrawerVisible(false)}
         extra={
           <Space>
-            {currentSession?.status === 'DRAFT' && (
+            {coQuyenQuanLyPhien && currentSession?.status === 'DRAFT' && (
               <Button
                 type="primary"
                 icon={<UnlockOutlined />}
@@ -1274,7 +1276,7 @@ const CouncilPage: React.FC = () => {
                   tableLayout="fixed"
                   cardProps={{ bodyStyle: { padding: 0 } }}
                   toolBarRender={
-                    currentSession.status === 'DRAFT'
+                    coQuyenQuanLyPhien && currentSession.status === 'DRAFT'
                       ? () => [
                           <Button
                             key="add"
@@ -1305,7 +1307,7 @@ const CouncilPage: React.FC = () => {
                   tableLayout="fixed"
                   cardProps={{ bodyStyle: { padding: 0 } }}
                   toolBarRender={
-                    currentSession.status === 'DRAFT'
+                    coQuyenQuanLyPhien && currentSession.status === 'DRAFT'
                       ? () => [
                           <Button
                             key="add"
