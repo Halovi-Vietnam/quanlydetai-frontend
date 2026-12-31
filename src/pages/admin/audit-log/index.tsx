@@ -135,6 +135,7 @@ const AdminAuditLogPage: React.FC = () => {
       title: 'Khoảng thời gian',
       dataIndex: 'dateRange',
       valueType: 'dateRange',
+      proFieldProps: { format: 'DD/MM/YYYY' },
       hideInTable: true,
     },
     {

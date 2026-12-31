@@ -1962,6 +1962,22 @@ const MyProfilePage: React.FC = () => {
         exportLoading={exporting}
       />
 
+      {(profile.status === 'NEED_MORE_INFO' ||
+        (profile.status === 'DRAFT' && (profile.id ?? null) !== null)) && (
+        <Alert
+          message="Hồ sơ chưa gửi xác thực"
+          description="Lưu các thay đổi trước, rồi gửi để Phòng Khoa học xác thực."
+          type="info"
+          showIcon
+          className="profile-alert"
+          action={
+            <Button size="small" type="primary" loading={submitting} onClick={handleSubmitUpdate}>
+              Gửi xác thực
+            </Button>
+          }
+        />
+      )}
+
       {/* Need more info alert */}
       {profile.status === 'NEED_MORE_INFO' && profile.needMoreInfoReason && (
         <Alert
@@ -2135,6 +2151,8 @@ const MyProfilePage: React.FC = () => {
                               name="dateOfBirth"
                               label="Ngày sinh"
                               width="100%"
+                              // Không dùng fieldProps.format: ProForm sẽ gửi luôn DD/MM/YYYY lên API
+                              proFieldProps={{ format: 'DD/MM/YYYY' }}
                             />
                           </Col>
                           <Col xs={24} md={8}>

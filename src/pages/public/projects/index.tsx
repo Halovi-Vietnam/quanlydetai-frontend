@@ -32,6 +32,8 @@ import {
   type PublicProjectDetail,
   type PublicProjectItem,
 } from '@/services/api/publicProjects';
+import { PROPOSAL_MEMBER_ROLE_LABEL } from '@/constants/proposalMemberRole';
+import { formatDate } from '@/utils/datetime';
 
 const { Header, Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
@@ -74,7 +76,16 @@ const NHAN_VAI_TRO_TV: Record<string, string> = {
   THANH_VIEN_CHINH: 'Thành viên chính',
   THANH_VIEN: 'Thành viên tham gia',
   KY_THUAT_VIEN: 'Kỹ thuật viên',
+  ...PROPOSAL_MEMBER_ROLE_LABEL,
 };
+
+/** Nội dung soạn bằng trình soạn thảo là HTML; trang công khai chỉ hiện chữ để không chạy mã lạ. */
+function htmlSangChu(html: string) {
+  const xuongDong = html.replace(/<br\s*\/?>|<\/(p|li|div|h[1-6]|tr)>/gi, '$&\n');
+  return (
+    new DOMParser().parseFromString(xuongDong, 'text/html').body.textContent ?? ''
+  ).trim();
+}
 
 function hienThiTrangThai(item: PublicProjectItem) {
   const info = NHAN_TRANG_THAI_THUC_HIEN.find((n) =>
@@ -417,7 +428,7 @@ const PublicProjectsPage: React.FC = () => {
               </Descriptions.Item>
               <Descriptions.Item label="Thời gian thực hiện">
                 {detail.startDate || detail.endDate
-                  ? `${detail.startDate || '?'} → ${detail.endDate || '?'}`
+                  ? `${formatDate(detail.startDate, '?')} → ${formatDate(detail.endDate, '?')}`
                   : detail.durationMonths
                     ? `${detail.durationMonths} tháng`
                     : '—'}
@@ -432,7 +443,7 @@ const PublicProjectsPage: React.FC = () => {
                 <Divider orientation="left" plain>
                   Tóm tắt đề tài
                 </Divider>
-                <Paragraph style={{ whiteSpace: 'pre-wrap' }}>{detail.summary}</Paragraph>
+                <Paragraph style={{ whiteSpace: 'pre-wrap' }}>{htmlSangChu(detail.summary)}</Paragraph>
               </>
             )}
 
@@ -442,7 +453,7 @@ const PublicProjectsPage: React.FC = () => {
                   Mục tiêu nghiên cứu
                 </Divider>
                 <Paragraph style={{ whiteSpace: 'pre-wrap' }}>
-                  {detail.detailedObjectives}
+                  {htmlSangChu(detail.detailedObjectives)}
                 </Paragraph>
               </>
             )}
@@ -453,7 +464,7 @@ const PublicProjectsPage: React.FC = () => {
                   Nội dung nghiên cứu
                 </Divider>
                 <Paragraph style={{ whiteSpace: 'pre-wrap' }}>
-                  {detail.researchContent}
+                  {htmlSangChu(detail.researchContent)}
                 </Paragraph>
               </>
             )}

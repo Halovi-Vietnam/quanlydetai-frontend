@@ -12,7 +12,6 @@ import {
 } from '@ant-design/pro-components';
 import { Button, Popconfirm, Space, Tag, Typography, message, Row, Col } from 'antd';
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
-import { useAccess } from '@umijs/max';
 import dayjs from 'dayjs';
 import {
   createStudent,
@@ -22,7 +21,7 @@ import {
   type StudentFormPayload,
   type StudentItem,
 } from '@/services/api/students';
-import { get } from '@/services/request';
+import { get, type ApiResponse } from '@/services/request';
 
 const { Text } = Typography;
 
@@ -32,7 +31,6 @@ interface DepartmentOption {
 }
 
 const AdminStudentsPage: React.FC = () => {
-  const access = useAccess();
   const actionRef = useRef<ActionType>();
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
@@ -41,7 +39,7 @@ const AdminStudentsPage: React.FC = () => {
   useEffect(() => {
     void (async () => {
       try {
-        const res = await get<Array<{ id: number; name: string }>>('/api/admin/departments', {
+        const res = await get<ApiResponse<Array<{ id: number; name: string }>>>('/api/admin/departments', {
           page: 1,
           perPage: 200,
         });
@@ -166,32 +164,28 @@ const AdminStudentsPage: React.FC = () => {
       fixed: 'right',
       render: (_, record) => (
         <Space size={4}>
-          {access.canUpdatePersonalProfile !== false && (
-            <Button
-              type="link"
-              size="small"
-              icon={<EditOutlined />}
-              onClick={() => {
-                setEditing(record);
-                setModalOpen(true);
-              }}
-            >
-              Sửa
+          <Button
+            type="link"
+            size="small"
+            icon={<EditOutlined />}
+            onClick={() => {
+              setEditing(record);
+              setModalOpen(true);
+            }}
+          >
+            Sửa
+          </Button>
+          <Popconfirm
+            title={`Xóa hồ sơ sinh viên ${record.fullName}?`}
+            okText="Xóa"
+            cancelText="Hủy"
+            okButtonProps={{ danger: true }}
+            onConfirm={() => void handleDelete(record)}
+          >
+            <Button type="link" size="small" danger icon={<DeleteOutlined />}>
+              Xóa
             </Button>
-          )}
-          {access.canUpdatePersonalProfile !== false && (
-            <Popconfirm
-              title={`Xóa hồ sơ sinh viên ${record.fullName}?`}
-              okText="Xóa"
-              cancelText="Hủy"
-              okButtonProps={{ danger: true }}
-              onConfirm={() => void handleDelete(record)}
-            >
-              <Button type="link" size="small" danger icon={<DeleteOutlined />}>
-                Xóa
-              </Button>
-            </Popconfirm>
-          )}
+          </Popconfirm>
         </Space>
       ),
     },
@@ -316,7 +310,9 @@ const AdminStudentsPage: React.FC = () => {
             <ProFormDatePicker
               name="dateOfBirth"
               label="Ngày sinh"
-              fieldProps={{ format: 'DD/MM/YYYY', style: { width: '100%' } }}
+              // Không dùng fieldProps.format: ProForm sẽ gửi luôn DD/MM/YYYY, dayjs đọc đảo ngày với tháng
+              proFieldProps={{ format: 'DD/MM/YYYY' }}
+              fieldProps={{ style: { width: '100%' } }}
             />
           </Col>
           <Col span={8}>

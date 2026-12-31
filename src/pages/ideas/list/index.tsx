@@ -65,7 +65,7 @@ const IdeaListPage: React.FC = () => {
   const access = useAccess();
   const actionRef = useRef<ActionType>();
   const [invitingId, setInvitingId] = useState<number | null>(null);
-  const duocMoiThuyetMinh = !!(access.canReviewIdea || access.canApproveIdea);
+  const duocMoiThuyetMinh = !!access.canReviewIdea;
 
   const moiThuyetMinh = async (idea: Idea) => {
     setInvitingId(idea.id);
@@ -261,6 +261,7 @@ const IdeaListPage: React.FC = () => {
       title: 'Thời gian',
       dataIndex: 'dateRange',
       valueType: 'dateRange',
+      proFieldProps: { format: 'DD/MM/YYYY' },
       hideInTable: true,
       search: {
         transform: (value) => ({

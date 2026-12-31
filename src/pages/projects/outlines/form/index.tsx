@@ -351,7 +351,7 @@ const OutlineFormPage: React.FC = () => {
           isTopAuthor: true,
           isCorresponding: false,
           affiliationUnits: info.organization ? [info.organization] : [],
-          affiliationType: 'UDN',
+          affiliationType: 'OUTSIDE',
           isMultiAffiliationOutsideUdn: false,
         } as PublicationAuthor);
         if (idx >= 0) next[idx] = row;
@@ -760,6 +760,7 @@ const OutlineFormPage: React.FC = () => {
         <Space direction="vertical" style={{ width: '100%' }}>
           <DatePicker
             style={{ width: '100%' }}
+            format="DD/MM/YYYY"
             onChange={(d) => {
               deadlineAt = d ? d.endOf('day').toISOString() : '';
             }}
@@ -1075,6 +1076,7 @@ const OutlineFormPage: React.FC = () => {
                   <ProFormDatePicker
                     name="startDate"
                     label="Ngày bắt đầu"
+                    proFieldProps={{ format: 'DD/MM/YYYY' }}
                     rules={[{ required: true }]}
                   />
                 </Col>
@@ -1082,6 +1084,7 @@ const OutlineFormPage: React.FC = () => {
                   <ProFormDatePicker
                     name="endDate"
                     label="Ngày kết thúc"
+                    proFieldProps={{ format: 'DD/MM/YYYY' }}
                     rules={[{ required: true }]}
                   />
                 </Col>
@@ -1481,7 +1484,7 @@ const OutlineFormPage: React.FC = () => {
                                 label="Kinh phí từ Trường"
                                 style={{ marginBottom: 8 }}
                               >
-                                <InputNumber
+                                <InputNumber<number>
                                   disabled={!editable}
                                   min={0}
                                   precision={0}
@@ -1498,7 +1501,7 @@ const OutlineFormPage: React.FC = () => {
                                 label="Kinh phí ngoài Trường"
                                 style={{ marginBottom: 8 }}
                               >
-                                <InputNumber
+                                <InputNumber<number>
                                   disabled={!editable}
                                   min={0}
                                   precision={0}
@@ -1534,7 +1537,7 @@ const OutlineFormPage: React.FC = () => {
                                 label="Ngân sách nhà nước"
                                 style={{ marginBottom: 8 }}
                               >
-                                <InputNumber
+                                <InputNumber<number>
                                   disabled={!editable}
                                   min={0}
                                   precision={0}
@@ -1553,7 +1556,7 @@ const OutlineFormPage: React.FC = () => {
                                 label="Ngoài ngân sách nhà nước (từ nguồn Quỹ KHCN của Trường Đại học Sư phạm - ĐHĐN)"
                                 style={{ marginBottom: 8 }}
                               >
-                                <InputNumber
+                                <InputNumber<number>
                                   disabled={!editable}
                                   min={0}
                                   precision={0}
@@ -1644,7 +1647,7 @@ const OutlineFormPage: React.FC = () => {
                                 label="Kinh phí khoán"
                                 style={{ marginBottom: 8 }}
                               >
-                                <InputNumber
+                                <InputNumber<number>
                                   disabled={!editable}
                                   min={0}
                                   precision={0}
@@ -1663,7 +1666,7 @@ const OutlineFormPage: React.FC = () => {
                                 label="Kinh phí không khoán"
                                 style={{ marginBottom: 8 }}
                               >
-                                <InputNumber
+                                <InputNumber<number>
                                   disabled={!editable}
                                   min={0}
                                   precision={0}

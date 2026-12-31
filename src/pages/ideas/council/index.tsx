@@ -638,6 +638,7 @@ const CouncilPage: React.FC = () => {
       dataIndex: 'meetingDate',
       width: 120,
       valueType: 'date',
+      fieldProps: { format: 'DD/MM/YYYY' },
     },
     {
       title: 'Trạng thái',
@@ -1077,7 +1078,12 @@ const CouncilPage: React.FC = () => {
           initialValue={new Date().getFullYear()}
           rules={[{ required: true }]}
         />
-        <ProFormDatePicker name="meetingDate" label="Ngày họp dự kiến" />
+        <ProFormDatePicker
+          name="meetingDate"
+          label="Ngày họp dự kiến"
+          // Không dùng fieldProps.format: ProForm sẽ gửi luôn DD/MM/YYYY lên API
+          proFieldProps={{ format: 'DD/MM/YYYY' }}
+        />
         <ProFormText name="location" label="Địa điểm" />
         <ProFormTextArea name="note" label="Ghi chú" />
       </ModalForm>
@@ -1442,7 +1448,6 @@ const CouncilPage: React.FC = () => {
             else loadAvailableMembers(v);
           }}
           onFocus={() => !availableMembers.length && loadAvailableMembers()}
-          loading={loadingMembers}
           notFoundContent={
             loadingMembers ? 'Đang tải...' : 'Không tìm thấy. Thử từ khóa khác.'
           }
