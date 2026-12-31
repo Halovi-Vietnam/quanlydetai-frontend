@@ -9,9 +9,6 @@ export interface HomeSummaryCard {
   title: string;
   value: number;
   unit?: string;
-  trend?: 'up' | 'down' | 'flat';
-  trendPercent?: number;
-  diffText?: string;
   icon?: string;
   color?: string;
 }
@@ -59,7 +56,9 @@ export interface HomeProjectShort {
   role: 'CHU_NHIEM' | 'THANH_VIEN';
   startDate?: string;
   endDate?: string;
-  progress?: number;
+  /** Kỳ báo cáo tiến độ đang trễ và trang xử lý — chỉ có ở danh sách đề tài chậm */
+  periodTitle?: string;
+  link?: string;
 }
 
 export interface HomeIdeaShort {

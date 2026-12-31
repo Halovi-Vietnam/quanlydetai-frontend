@@ -210,7 +210,7 @@ const HomeForLanhDao: React.FC = () => {
       {
         label: 'đề xuất chờ duyệt',
         value: p.proposals,
-        to: '/projects/xet-duyet-dang-ky',
+        to: '/projects/register',
         duocXem: access.canReviewRegistration,
       },
       {

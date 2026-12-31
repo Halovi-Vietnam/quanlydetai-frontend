@@ -14,8 +14,6 @@ import {
   type HomeTaskItem,
 } from '@/services/api/home';
 import {
-  ArrowDownOutlined,
-  ArrowUpOutlined,
   AuditOutlined,
   BulbOutlined,
   CalendarOutlined,
@@ -37,7 +35,6 @@ import {
   Button,
   Col,
   List,
-  Progress,
   Row,
   Skeleton,
   Space,
@@ -191,30 +188,6 @@ const KPICard: React.FC<KPICardProps> = ({ card, loading, delay = 0 }) => {
             {animatedValue}
             {card.unit && <span className={styles.kpiUnit}>{card.unit}</span>}
           </div>
-          {card.trendPercent !== undefined && (
-            <div className={styles.kpiTrend}>
-              {card.trend === 'up' ? (
-                <ArrowUpOutlined className={styles.trendUp} />
-              ) : card.trend === 'down' ? (
-                <ArrowDownOutlined className={styles.trendDown} />
-              ) : null}
-              <Text
-                className={
-                  card.trend === 'up'
-                    ? styles.trendUp
-                    : card.trend === 'down'
-                    ? styles.trendDown
-                    : ''
-                }
-              >
-                {card.trend === 'up' ? '+' : ''}
-                {card.trendPercent}%
-              </Text>
-              <Text type="secondary" className={styles.trendText}>
-                so với kỳ trước
-              </Text>
-            </div>
-          )}
         </div>
       </div>
     </ProCard>
@@ -386,11 +359,14 @@ const HomeForPhongKH: React.FC = () => {
       title: 'Mã',
       dataIndex: 'code',
       width: 110,
-      render: (_, record) => (
-        <a onClick={() => history.push(`/projects/register?id=${record.id}`)}>
-          {record.code}
-        </a>
-      ),
+      render: (_, record) =>
+        access.canViewProjectRegister ? (
+          <a onClick={() => history.push(`/projects/register?id=${record.id}`)}>
+            {record.code}
+          </a>
+        ) : (
+          record.code
+        ),
     },
     {
       title: 'Tên đề xuất',
@@ -407,6 +383,7 @@ const HomeForPhongKH: React.FC = () => {
     {
       title: 'Thao tác',
       width: 110,
+      hideInTable: !access.canViewProjectRegister,
       render: (_, record) => (
         <Button
           type="link"
@@ -425,7 +402,6 @@ const HomeForPhongKH: React.FC = () => {
       title: 'Tên ý tưởng',
       dataIndex: 'title',
       ellipsis: true,
-      render: (_, record) => <a href={`/ideas/${record.id}`}>{record.title}</a>,
     },
     {
       title: 'Trạng thái',
@@ -471,9 +447,7 @@ const HomeForPhongKH: React.FC = () => {
       title: 'Mã',
       dataIndex: 'code',
       width: 110,
-      render: (_, record) => (
-        <a href={`/projects/${record.id}`}>{record.code}</a>
-      ),
+      render: (_, record) => <a href={record.link}>{record.code}</a>,
     },
     {
       title: 'Tên đề tài',
@@ -488,17 +462,9 @@ const HomeForPhongKH: React.FC = () => {
       render: (_, record) => record.level || '—',
     },
     {
-      title: 'Tiến độ',
-      dataIndex: 'progress',
-      width: 100,
-      render: (progress) => (
-        <Progress
-          percent={progress as number}
-          size="small"
-          status="exception"
-          strokeColor="#ff4d4f"
-        />
-      ),
+      title: 'Kỳ báo cáo trễ',
+      dataIndex: 'periodTitle',
+      ellipsis: true,
     },
     {
       title: 'Hạn',
@@ -575,12 +541,14 @@ const HomeForPhongKH: React.FC = () => {
               bordered
               className={styles.tableCard}
               extra={
-                <Button
-                  type="link"
-                  onClick={() => history.push('/projects/register')}
-                >
-                  Xem tất cả
-                </Button>
+                access.canViewProjectRegister && (
+                  <Button
+                    type="link"
+                    onClick={() => history.push('/projects/register')}
+                  >
+                    Xem tất cả
+                  </Button>
+                )
               }
             >
               {loading ? (
@@ -613,9 +581,11 @@ const HomeForPhongKH: React.FC = () => {
               bordered
               className={styles.tableCard}
               extra={
-                <Button type="link" href="/ideas">
-                  Xem tất cả
-                </Button>
+                access.canViewIdeaBank && (
+                  <Button type="link" href="/ideas/list">
+                    Xem tất cả
+                  </Button>
+                )
               }
             >
               {loading ? (
@@ -651,11 +621,6 @@ const HomeForPhongKH: React.FC = () => {
               }
               bordered
               className={styles.tableCard}
-              extra={
-                <Button type="link" href="/projects/delayed">
-                  Xem tất cả
-                </Button>
-              }
             >
               {loading ? (
                 <Skeleton active paragraph={{ rows: 3 }} />
@@ -666,7 +631,7 @@ const HomeForPhongKH: React.FC = () => {
                   rowKey="id"
                   search={false}
                   options={false}
-                  pagination={false}
+                  pagination={{ pageSize: 5, hideOnSinglePage: true }}
                   size="small"
                 />
               )}
@@ -677,7 +642,7 @@ const HomeForPhongKH: React.FC = () => {
               title={
                 <Space>
                   <ClockCircleOutlined />
-                  <span>Công việc chờ duyệt trong tuần</span>
+                  <span>Công việc chờ duyệt</span>
                   <Badge
                     count={tasks.filter((t) => t.status === 'PENDING').length}
                     style={{ backgroundColor: '#722ed1' }}
@@ -686,11 +651,6 @@ const HomeForPhongKH: React.FC = () => {
               }
               bordered
               className={styles.tableCard}
-              extra={
-                <Button type="link" href="/tasks">
-                  Xem tất cả
-                </Button>
-              }
             >
               <ApprovalTaskList tasks={tasks} loading={loading} />
             </ProCard>
