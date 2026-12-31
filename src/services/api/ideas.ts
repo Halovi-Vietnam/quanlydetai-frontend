@@ -222,7 +222,7 @@ export async function createProjectFromIdea(id: number): Promise<
   return post(`/api/ideas/${id}/create-project`);
 }
 
-/** Mời thuyết minh thẳng Module 4 (Phương án A: tự tạo/duyệt Đề xuất + bản nháp Thuyết minh) */
+/** Mời chủ nhiệm điền thuyết minh; đề xuất phải đã duyệt và đã phân công */
 export async function inviteIdeaToOutline(id: number): Promise<
   ApiResponse<{
     ideaId: number;

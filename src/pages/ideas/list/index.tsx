@@ -79,7 +79,7 @@ const IdeaListPage: React.FC = () => {
         message.error(res.message || 'Không thể mời thực hiện thuyết minh');
       }
     } catch {
-      message.error('Lỗi khi mời thực hiện thuyết minh');
+      // request.ts đã hiện lý do
     } finally {
       setInvitingId(null);
     }

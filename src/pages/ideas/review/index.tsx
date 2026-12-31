@@ -201,7 +201,7 @@ const IdeaReviewPage: React.FC = () => {
         message.error(res.message || 'Không thể mời thuyết minh');
       }
     } catch {
-      message.error('Lỗi khi mời thuyết minh');
+      // request.ts đã hiện lý do
     } finally {
       setInvitingId(null);
     }
