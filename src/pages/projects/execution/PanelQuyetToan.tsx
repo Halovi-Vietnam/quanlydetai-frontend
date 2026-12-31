@@ -91,14 +91,19 @@ export function PanelQuyetToan({ outlineId, hs, vaiTro, onTai }: Props) {
   const tongHop = useMemo(() => {
     const lines = hs.finance.lines || [];
     const theoHd = lines.reduce((s, l) => s + Number(l.planned || 0), 0);
-    const daGiaiNgan = lines.reduce((s, l) => s + Number(l.advanced || 0), 0);
+    // Đã cấp lũy kế = tạm ứng + đã chi, như trang thanh lý (QD-14)
+    const daCap = lines.reduce(
+      (s, l) => s + Number(l.advanced || 0) + Number(l.spent || 0),
+      0,
+    );
     const daChi = lines.reduce((s, l) => s + Number(l.spent || 0), 0);
     const tongKhai = MUC_CHI.reduce((s, m) => s + Number(khai[m.code] || 0), 0);
     return {
       theoHd,
-      daGiaiNgan,
+      daCap,
       daChi,
-      tonDu: theoHd - daGiaiNgan,
+      // Số khai là số KH-TC ghi sổ khi chốt quyết toán
+      tonDu: daCap - tongKhai,
       tongKhai,
     };
   }, [hs.finance.lines, khai]);
@@ -296,8 +301,8 @@ export function PanelQuyetToan({ outlineId, hs, vaiTro, onTai }: Props) {
       bg: '#e6f4ff',
     },
     {
-      label: 'Đã giải ngân',
-      value: tongHop.daGiaiNgan,
+      label: 'KP đã cấp',
+      value: tongHop.daCap,
       color: '#d46b08',
       bg: '#fff7e6',
     },
