@@ -28,10 +28,6 @@ const PROJECT_LEVEL_LABEL: Record<string, string> = {
   TRUONG: 'Trường',
   CO_SO: 'Cơ sở',
 };
-const PROJECT_ROLE_LABEL: Record<string, string> = {
-  CHU_NHIEM: 'Chủ nhiệm',
-  THAM_GIA: 'Tham gia',
-};
 const GENDER_LABEL: Record<string, string> = {
   MALE: 'Nam',
   FEMALE: 'Nữ',
@@ -92,7 +88,7 @@ const CvPage: React.FC = () => {
     })();
   }, []);
 
-  const projects = useMemo(() => profile?.linkedProjects ?? [], [profile]);
+  const projects = useMemo(() => profile?.completedResearchTasks ?? [], [profile]);
   const publications = useMemo(() => profile?.publications ?? [], [profile]);
   const languages = useMemo(() => profile?.languages ?? [], [profile]);
 
@@ -272,14 +268,12 @@ const CvPage: React.FC = () => {
                 <tbody>
                   {projects.length > 0 ? (
                     projects.map((p, i) => (
-                      <tr key={p.id}>
+                      <tr key={p.outlineId}>
                         <td className="cv-center">{i + 1}</td>
                         <td>{p.title}</td>
-                        <td className="cv-center">
-                          {[dinhDangNgay(p.startDate), dinhDangNgay(p.endDate)].filter(Boolean).join(' / ')}
-                        </td>
-                        <td>{PROJECT_LEVEL_LABEL[p.level] ?? p.level}</td>
-                        <td>{PROJECT_ROLE_LABEL[p.role] ?? p.role}</td>
+                        <td className="cv-center">{p.year}</td>
+                        <td>{PROJECT_LEVEL_LABEL[p.level || ''] ?? p.level}</td>
+                        <td>{p.role}</td>
                       </tr>
                     ))
                   ) : (

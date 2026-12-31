@@ -49,6 +49,7 @@ import {
   EyeOutlined,
 } from '@ant-design/icons';
 import { PageContainer, ProList } from '@ant-design/pro-components';
+import CompletedResearchTasks from '@/components/CompletedResearchTasks';
 import ProfileHeader from '@/components/ProfileHeader';
 import {
   chuanHoaProfileTuApi,
@@ -70,7 +71,6 @@ import {
   type ScientificProfile,
   type ProfileVerifyLog,
   type PublicationItem,
-  type LinkedProject,
   type ProfileLanguage,
   type PublicationType,
   type PublicationRank,
@@ -722,53 +722,12 @@ const ProfileDetailPage: React.FC = () => {
                   label: (
                     <span>
                       <ProjectOutlined />
-                      Đề tài ({profile.linkedProjects?.length || 0})
+                      Đề tài ({profile.completedResearchTasks?.length || 0})
                     </span>
                   ),
                   children: (
                     <div className="tab-content">
-                      {profile.linkedProjects && profile.linkedProjects.length > 0 ? (
-                        <ProList<LinkedProject>
-                          dataSource={profile.linkedProjects}
-                          rowKey="id"
-                          metas={{
-                            title: {
-                              render: (_, record) => (
-                                <Space>
-                                  <Tag color="blue">{record.code}</Tag>
-                                  <span>{record.title}</span>
-                                </Space>
-                              ),
-                            },
-                            description: {
-                              render: (_, record) => (
-                                <Space split="·" wrap>
-                                  <span>{record.level}</span>
-                                  <Tag color={record.role === 'CHU_NHIEM' ? 'gold' : 'default'}>
-                                    {record.role === 'CHU_NHIEM' ? 'Chủ nhiệm' : 'Tham gia'}
-                                  </Tag>
-                                  <span>
-                                    {record.startDate?.substring(0, 7)} → {record.endDate?.substring(0, 7) || 'Nay'}
-                                  </span>
-                                </Space>
-                              ),
-                            },
-                            subTitle: {
-                              render: (_, record) => {
-                                const statusMap: Record<string, { text: string; color: string }> = {
-                                  DANG_THUC_HIEN: { text: 'Đang thực hiện', color: 'processing' },
-                                  DA_NGHIEM_THU: { text: 'Đã nghiệm thu', color: 'success' },
-                                  TAM_DUNG: { text: 'Tạm dừng', color: 'warning' },
-                                };
-                                const config = statusMap[record.status];
-                                return <Tag color={config.color}>{config.text}</Tag>;
-                              },
-                            },
-                          }}
-                        />
-                      ) : (
-                        <Empty description="Chưa tham gia đề tài nào" image={Empty.PRESENTED_IMAGE_SIMPLE} />
-                      )}
+                      <CompletedResearchTasks tasks={profile.completedResearchTasks} />
                     </div>
                   ),
                 },
@@ -895,7 +854,7 @@ const ProfileDetailPage: React.FC = () => {
                 <div className="stat-label">Kết quả NCKH</div>
               </div>
               <div className="stat-item">
-                <div className="stat-value">{profile.linkedProjects?.length || 0}</div>
+                <div className="stat-value">{profile.completedResearchTasks?.length || 0}</div>
                 <div className="stat-label">Đề tài</div>
               </div>
               <div className="stat-item">

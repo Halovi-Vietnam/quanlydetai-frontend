@@ -8,6 +8,7 @@ import {
   hcPublishOutlineDecision,
   type OutlineApprovalDossier,
 } from '@/services/api/projectOutlineApprovals';
+import { COUNCIL_CONCLUSION_OPTIONS } from '@/services/api/projectOutlineDefenses';
 import {
   OUTLINE_STATUS_MAP,
   type ProjectOutlineStatus,
@@ -197,7 +198,11 @@ const OutlineApprovalDetailPage: React.FC = () => {
               <Tag color="gold">US-04 · Phê duyệt cuối</Tag>
               {stMeta && <Tag color={stMeta.color}>{stMeta.label}</Tag>}
               {data.appraisal.councilConclusion && (
-                <Tag color="cyan">{data.appraisal.councilConclusion}</Tag>
+                <Tag color="cyan">
+                  {COUNCIL_CONCLUSION_OPTIONS.find(
+                    (x) => x.value === data.appraisal.councilConclusion,
+                  )?.label || data.appraisal.councilConclusion}
+                </Tag>
               )}
             </Space>
             <Title level={3} className="oa-hero__title">
@@ -243,7 +248,7 @@ const OutlineApprovalDetailPage: React.FC = () => {
               type="error"
               showIcon
               style={{ marginBottom: 16 }}
-              message="Đã từ chối phê duyệt (TM_TU_CHOI)"
+              message="Đã từ chối phê duyệt"
               description={o.bghRejectReason}
             />
           )}
@@ -263,7 +268,7 @@ const OutlineApprovalDetailPage: React.FC = () => {
               type="success"
               showIcon
               style={{ marginBottom: 16 }}
-              message="Đã phê duyệt — Module 5 đã mở (TM_DUOC_DUYET)"
+              message="Đã phê duyệt — Module 5 đã mở"
               description={
                 <Space>
                   <span>

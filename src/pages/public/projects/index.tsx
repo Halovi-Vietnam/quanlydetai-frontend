@@ -43,15 +43,30 @@ const NHAN_CAP_DE_TAI: Record<string, string> = {
   NHA_NUOC: 'Cấp Nhà nước',
 };
 
-const NHAN_TRANG_THAI_THUC_HIEN: Record<string, { label: string; color: string }> = {
-  CHUA_TRIEN_KHAI: { label: 'Chưa triển khai', color: 'default' },
-  DANG_THUC_HIEN: { label: 'Đang thực hiện', color: 'processing' },
-  CHO_NGHIEM_THU: { label: 'Chờ nghiệm thu', color: 'warning' },
-  DA_NGHIEM_THU: { label: 'Đã nghiệm thu', color: 'success' },
-  DA_THANH_LY: { label: 'Đã thanh lý', color: 'green' },
-  TAM_DUNG: { label: 'Tạm dừng', color: 'orange' },
-  HUY: { label: 'Hủy', color: 'error' },
-};
+const NHAN_TRANG_THAI_THUC_HIEN = [
+  { ma: ['DANG_THUC_HIEN'], label: 'Đang thực hiện', color: 'processing' },
+  {
+    ma: [
+      'DGCK_DRAFT',
+      'DGCK_CHO_PKH',
+      'DGCK_BS',
+      'DGCK_HOP_HD',
+      'DGCK_CHINH_SUA',
+      'NT_CHINH_SUA',
+      'DGCK_KHONG_DAT',
+      'NT_KHONG_DAT',
+    ],
+    label: 'Chờ nghiệm thu',
+    color: 'warning',
+  },
+  {
+    ma: ['NT_CHO_QUYETTOAN', 'DGCK_CHO_QUYET_TOAN', 'DGCK_CHO_THANH_LY'],
+    label: 'Chờ quyết toán, thanh lý',
+    color: 'cyan',
+  },
+  { ma: ['HOAN_THANH'], label: 'Đã nghiệm thu', color: 'success' },
+  { ma: ['DGCK_DINH_CHI'], label: 'Đình chỉ', color: 'error' },
+];
 
 const NHAN_VAI_TRO_TV: Record<string, string> = {
   CHU_NHIEM: 'Chủ nhiệm đề tài',
@@ -62,8 +77,10 @@ const NHAN_VAI_TRO_TV: Record<string, string> = {
 };
 
 function hienThiTrangThai(item: PublicProjectItem) {
-  if (item.executionStatus && NHAN_TRANG_THAI_THUC_HIEN[item.executionStatus]) {
-    const info = NHAN_TRANG_THAI_THUC_HIEN[item.executionStatus];
+  const info = NHAN_TRANG_THAI_THUC_HIEN.find((n) =>
+    n.ma.includes(item.executionStatus || ''),
+  );
+  if (info) {
     return <Tag color={info.color}>{info.label}</Tag>;
   }
   if (item.status === 'SAN_SANG_THUC_HIEN') {
@@ -314,12 +331,10 @@ const PublicProjectsPage: React.FC = () => {
                   setPage(1);
                   setExecutionStatus(v);
                 }}
-                options={Object.entries(NHAN_TRANG_THAI_THUC_HIEN).map(
-                  ([value, info]) => ({
-                    value,
-                    label: info.label,
-                  }),
-                )}
+                options={NHAN_TRANG_THAI_THUC_HIEN.map((n) => ({
+                  value: n.ma.join(','),
+                  label: n.label,
+                }))}
               />
             </Col>
             <Col xs={24} md={4}>

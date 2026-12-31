@@ -190,6 +190,7 @@ import {
 import { isAdminKeKhaiUser } from '@/utils/adminKeKhai';
 import ConvertedHoursPreviewModal from '@/components/ConvertedHoursPreviewModal';
 import ProfileCompletionBar, { type ChecklistItem } from '@/components/ProfileCompletionBar';
+import CompletedResearchTasks from '@/components/CompletedResearchTasks';
 import ProfileHeader from '@/components/ProfileHeader';
 import OpenAlexImportModal from '@/components/OpenAlexImportModal';
 
@@ -1909,7 +1910,7 @@ const MyProfilePage: React.FC = () => {
     { key: 'degree', label: 'Thông tin đào tạo', done: !!(profile.undergraduateInstitution || profile.degree), tabKey: 'education' },
     { key: 'research', label: 'Hướng nghiên cứu', done: !!profile.mainResearchArea, tabKey: 'research' },
     { key: 'language', label: 'Ngoại ngữ', done: (profile.languages?.length || 0) > 0, tabKey: 'languages' },
-    { key: 'publications', label: 'Kết quả NCKH / Đề tài', done: (profile.publications?.length || 0) > 0 || (profile.linkedProjects?.length || 0) > 0, tabKey: 'publications' },
+    { key: 'publications', label: 'Kết quả NCKH / Đề tài', done: (profile.publications?.length || 0) > 0 || (profile.completedResearchTasks?.length || 0) > 0, tabKey: 'publications' },
   ];
 
   // Handle checklist item click - navigate to tab
@@ -2648,7 +2649,7 @@ const MyProfilePage: React.FC = () => {
                   label: (
                     <span>
                       <ProjectOutlined />
-                      Đề tài ({profile.linkedProjects?.length || 0})
+                      Đề tài ({profile.completedResearchTasks?.length || 0})
                     </span>
                   ),
                   children: (
@@ -2661,48 +2662,7 @@ const MyProfilePage: React.FC = () => {
                           Dữ liệu được cập nhật tự động từ module Đề tài
                         </Text>
                       </div>
-                      {profile.linkedProjects && profile.linkedProjects.length > 0 ? (
-                        <ProList<LinkedProject>
-                          dataSource={profile.linkedProjects}
-                          rowKey="id"
-                          metas={{
-                            title: {
-                              render: (_, record) => (
-                                <Space>
-                                  <Tag color="blue">{record.code}</Tag>
-                                  <span>{record.title}</span>
-                                </Space>
-                              ),
-                            },
-                            description: {
-                              render: (_, record) => (
-                                <Space split="·" wrap>
-                                  <span>{record.level}</span>
-                                  <Tag color={record.role === 'CHU_NHIEM' ? 'gold' : 'default'}>
-                                    {record.role === 'CHU_NHIEM' ? 'Chủ nhiệm' : 'Tham gia'}
-                                  </Tag>
-                                  <span>
-                                    {record.startDate?.substring(0, 7)} → {record.endDate?.substring(0, 7) || 'Nay'}
-                                  </span>
-                                </Space>
-                              ),
-                            },
-                            subTitle: {
-                              render: (_, record) => {
-                                const statusMap: Record<string, { text: string; color: string }> = {
-                                  DANG_THUC_HIEN: { text: 'Đang thực hiện', color: 'processing' },
-                                  DA_NGHIEM_THU: { text: 'Đã nghiệm thu', color: 'success' },
-                                  TAM_DUNG: { text: 'Tạm dừng', color: 'warning' },
-                                };
-                                const config = statusMap[record.status];
-                                return <Tag color={config.color}>{config.text}</Tag>;
-                              },
-                            },
-                          }}
-                        />
-                      ) : (
-                        <Empty description="Chưa tham gia đề tài nào" image={Empty.PRESENTED_IMAGE_SIMPLE} />
-                      )}
+                      <CompletedResearchTasks tasks={profile.completedResearchTasks} />
                     </div>
                   ),
                 },

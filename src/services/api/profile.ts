@@ -112,6 +112,18 @@ export interface LinkedProject {
   decisionNo?: string;
 }
 
+/** Nhiệm vụ đã thanh lý, API tự ghi vào hồ sơ chủ nhiệm và thành viên */
+export interface CompletedResearchTask {
+  outlineId: number;
+  code: string;
+  title: string;
+  role: string;
+  level?: string | null;
+  year: number;
+  classification?: string | null;
+  budget?: number;
+}
+
 export interface PublicationItem {
   id: number;
   researchOutputTypeId?: number;
@@ -234,6 +246,7 @@ export interface ScientificProfile {
   languages?: ProfileLanguage[];
   attachments?: ProfileAttachment[];
   linkedProjects?: LinkedProject[];
+  completedResearchTasks?: CompletedResearchTask[];
   publications?: PublicationItem[];
   status: ProfileStatus;
   completeness: number;
