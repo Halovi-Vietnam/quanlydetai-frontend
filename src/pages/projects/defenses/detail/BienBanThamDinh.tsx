@@ -273,6 +273,13 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
           }
         />
       ) : null}
+      {ctx?.scoresHidden ? (
+        <Alert
+          type="info"
+          showIcon
+          message="Điểm của thành viên khác và điểm trung bình chỉ hiện sau khi Thư ký chốt biên bản."
+        />
+      ) : null}
       {!ctx?.isThuKy && !canPkh ? (
         <Alert
           type="info"
