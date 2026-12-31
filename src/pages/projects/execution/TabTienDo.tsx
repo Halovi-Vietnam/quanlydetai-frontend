@@ -154,7 +154,9 @@ export function TabTienDo({
         sanPham: r.sanPham,
       }));
 
-  const coQuyenLap = vaiTro.canCnnv || vaiTro.canManage;
+  // API chỉ nhận báo cáo của chủ nhiệm khi nhiệm vụ đang thực hiện
+  const coQuyenLap =
+    vaiTro.canCnnv && data?.outline?.executionStatus === 'DANG_THUC_HIEN';
 
   function suaDuoc(row: KyTienDo) {
     return (
@@ -464,33 +466,30 @@ export function TabTienDo({
             width: 160,
             render: (_, r) => (
               <Space direction="vertical" size={0}>
-                {suaDuoc(r) && (
-                  <>
-                    {r.report ? (
-                      <a onClick={() => napForm(r)}>Sửa</a>
-                    ) : (
-                      <Button
-                        type="link"
-                        size="small"
-                        style={{ padding: 0 }}
-                        onClick={() => napForm(r)}
-                      >
-                        Tạo báo cáo mới
-                      </Button>
-                    )}
-                    {r.report &&
-                      (r.report.status === 'BCTD_DRAFT' ||
-                        r.report.status === 'BCTD_BS') && (
-                        <a
-                          style={{ color: '#ff4d4f' }}
-                          onClick={() => xoaBaoCao(r)}
-                        >
-                          Xóa
-                        </a>
-                      )}
-                  </>
-                )}
+                {suaDuoc(r) &&
+                  (r.report ? (
+                    <a onClick={() => napForm(r)}>Sửa</a>
+                  ) : (
+                    <Button
+                      type="link"
+                      size="small"
+                      style={{ padding: 0 }}
+                      onClick={() => napForm(r)}
+                    >
+                      Tạo báo cáo mới
+                    </Button>
+                  ))}
                 {chiXem(r) && <a onClick={() => napForm(r)}>Xem</a>}
+                {(vaiTro.canCnnv || vaiTro.canManage) &&
+                  (r.report?.status === 'BCTD_DRAFT' ||
+                    r.report?.status === 'BCTD_BS') && (
+                    <a
+                      style={{ color: '#ff4d4f' }}
+                      onClick={() => xoaBaoCao(r)}
+                    >
+                      Xóa
+                    </a>
+                  )}
                 {vaiTro.canManage && r.report?.status === 'BCTD_CHO_PKH' && (
                   <>
                     <a
