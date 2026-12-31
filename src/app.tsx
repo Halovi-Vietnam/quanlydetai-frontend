@@ -599,11 +599,8 @@ export const layout: RunTimeLayoutConfig = ({ initialState }) => {
       }
       return <Link to={item.path || '/'}>{dom}</Link>;
     },
-    // Submenu item render — mục lá trong dropdown cần Link
-    subMenuItemRender: (item: any, dom: React.ReactNode) => {
-      if (!item.path || item.isUrl) return dom;
-      return <Link to={item.path}>{dom}</Link>;
-    },
+    // Mục cha chỉ mở danh sách con: /ideas, /finance không có trang riêng, bấm vào sẽ ra trang trắng
+    subMenuItemRender: (_item: any, dom: React.ReactNode) => dom,
     // Header bên phải: Chuông + bánh răng Hệ thống + Họ tên
     actionsRender: () => {
       if (!currentUser) return [];
