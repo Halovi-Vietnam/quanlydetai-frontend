@@ -1,55 +1,34 @@
 /**
  * Xét duyệt ý tưởng - Workflow 3 bước
  * Theo specs/ideas-v3-final.md & specs/ideas-council-weighted.md
- * 
+ *
  * 1. Phòng KH: Sơ loại (SUBMITTED → REVIEWING → APPROVED_INTERNAL)
  * 2. Hội đồng KH&ĐT: Chấm điểm + Đề xuất đặt hàng (APPROVED_INTERNAL → PROPOSED_FOR_ORDER)
  * 3. Lãnh đạo: Phê duyệt đặt hàng (PROPOSED_FOR_ORDER → APPROVED_FOR_ORDER)
- * 
+ *
  * ❌ Bị từ chối tại bất kỳ bước nào → REJECTED (kết thúc, không cho nộp lại)
  */
-import { PageContainer, ProTable, ModalForm, ProFormSelect, ProFormTextArea } from '@ant-design/pro-components';
-import type { ProColumns, ActionType } from '@ant-design/pro-components';
-import { Badge, Button, Card, Drawer, Descriptions, Space, Tag, Typography, message, Popconfirm, Alert, Tabs, Steps, Row, Col, Statistic, Progress, Divider, Segmented, Spin } from 'antd';
-import { 
-  AuditOutlined, 
-  CheckCircleOutlined, 
-  CloseCircleOutlined, 
-  EyeOutlined, 
-  PlayCircleOutlined,
-  LinkOutlined,
-  TrophyOutlined,
-  DownloadOutlined,
-  AppstoreOutlined,
-  TableOutlined,
-  FileAddOutlined,
-} from '@ant-design/icons';
-import { useRef, useState, useEffect, useCallback } from 'react';
-import dayjs from 'dayjs';
-import { useAccess, history, useLocation } from '@umijs/max';
-import {
-  queryIdeas,
-  receiveIdea,
-  approveInternalIdea,
-  approveOrderIdea,
-  rejectIdea,
-  exportOrderIdeasExcel,
-  inviteIdeaToOutline,
-  IDEA_STATUS_MAP,
-  IDEA_PRIORITY_MAP,
-  type Idea,
-  type IdeaStatus,
-  type IdeaPriority,
-} from '@/services/api/ideas';
-import IdeaCommentsPanel from '../components/IdeaCommentsPanel';
-import IdeaKanbanBoard from '../components/IdeaKanbanBoard';
 import {
   getSessionResults,
+  MAX_WEIGHTED_SCORE,
   SCORING_CRITERIA,
   THRESHOLD_SCORE,
-  MAX_WEIGHTED_SCORE,
   type IdeaCouncilResult,
 } from '@/services/api/ideaCouncil';
+import {
+  approveInternalIdea,
+  approveOrderIdea,
+  exportOrderIdeasExcel,
+  IDEA_PRIORITY_MAP,
+  IDEA_STATUS_MAP,
+  inviteIdeaToOutline,
+  queryIdeas,
+  receiveIdea,
+  rejectIdea,
+  type Idea,
+  type IdeaPriority,
+  type IdeaStatus,
+} from '@/services/api/ideas';
 import {
   labelLevel,
   loadDepartmentSelectOptions,
@@ -58,6 +37,52 @@ import {
   type LevelMeta,
   type SelectOption,
 } from '@/utils/researchCatalogOptions';
+import {
+  AppstoreOutlined,
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  DownloadOutlined,
+  EyeOutlined,
+  FileAddOutlined,
+  LinkOutlined,
+  PlayCircleOutlined,
+  TableOutlined,
+  TrophyOutlined,
+} from '@ant-design/icons';
+import type { ActionType, ProColumns } from '@ant-design/pro-components';
+import {
+  ModalForm,
+  PageContainer,
+  ProFormTextArea,
+  ProTable,
+} from '@ant-design/pro-components';
+import { history, useAccess, useLocation } from '@umijs/max';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Col,
+  Descriptions,
+  Divider,
+  Drawer,
+  message,
+  Popconfirm,
+  Progress,
+  Row,
+  Segmented,
+  Space,
+  Spin,
+  Statistic,
+  Steps,
+  Tabs,
+  Tag,
+  Typography,
+} from 'antd';
+import dayjs from 'dayjs';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import IdeaCommentsPanel from '../components/IdeaCommentsPanel';
+import IdeaKanbanBoard from '../components/IdeaKanbanBoard';
 
 const REJECT_STAGE_MAP: Record<string, string> = {
   PHONG_KH_SO_LOAI: 'Bị từ chối ở giai đoạn sơ loại (Phòng KH)',
@@ -72,13 +97,20 @@ const { Text } = Typography;
  */
 const getWorkflowStep = (status: IdeaStatus): number => {
   switch (status) {
-    case 'SUBMITTED': return 0;
-    case 'REVIEWING': return 1;
-    case 'APPROVED_INTERNAL': return 2;
-    case 'PROPOSED_FOR_ORDER': return 3;
-    case 'APPROVED_FOR_ORDER': return 4;
-    case 'REJECTED': return -1;
-    default: return -1;
+    case 'SUBMITTED':
+      return 0;
+    case 'REVIEWING':
+      return 1;
+    case 'APPROVED_INTERNAL':
+      return 2;
+    case 'PROPOSED_FOR_ORDER':
+      return 3;
+    case 'APPROVED_FOR_ORDER':
+      return 4;
+    case 'REJECTED':
+      return -1;
+    default:
+      return -1;
   }
 };
 
@@ -93,7 +125,7 @@ const TAB_HOP_LE = new Set([
 const IdeaReviewPage: React.FC = () => {
   const access = useAccess();
   const location = useLocation();
-  
+
   const actionRef = useRef<ActionType>();
   const formRef = useRef<any>();
   const [drawerVisible, setDrawerVisible] = useState(false);
@@ -103,7 +135,9 @@ const IdeaReviewPage: React.FC = () => {
     const tab = new URLSearchParams(location.search).get('tab') || '';
     return TAB_HOP_LE.has(tab) ? tab : 'pending';
   });
-  const [councilResult, setCouncilResult] = useState<IdeaCouncilResult | null>(null);
+  const [councilResult, setCouncilResult] = useState<IdeaCouncilResult | null>(
+    null,
+  );
   const [unitOptions, setUnitOptions] = useState<SelectOption[]>([]);
   const [fieldOptions, setFieldOptions] = useState<SelectOption[]>([]);
   const [levelMeta, setLevelMeta] = useState<Record<string, LevelMeta>>({});
@@ -141,8 +175,8 @@ const IdeaReviewPage: React.FC = () => {
           activeTab === 'approved'
             ? 'APPROVED_FOR_ORDER'
             : activeTab === 'proposed'
-              ? 'PROPOSED_FOR_ORDER'
-              : 'PROPOSED_FOR_ORDER,APPROVED_FOR_ORDER',
+            ? 'PROPOSED_FOR_ORDER'
+            : 'PROPOSED_FOR_ORDER,APPROVED_FOR_ORDER',
       });
       message.success('Đã xuất file Excel danh mục đặt hàng');
     } catch {
@@ -157,7 +191,9 @@ const IdeaReviewPage: React.FC = () => {
     try {
       const res = await inviteIdeaToOutline(record.id);
       if (res.success && res.data) {
-        message.success(res.message || `Đã mời thuyết minh ${res.data.outlineCode}`);
+        message.success(
+          res.message || `Đã mời thuyết minh ${res.data.outlineCode}`,
+        );
         setDrawerVisible(false);
         actionRef.current?.reload();
         if (viewMode === 'kanban') void taiKanban();
@@ -203,7 +239,11 @@ const IdeaReviewPage: React.FC = () => {
       return 'PROPOSED_FOR_ORDER';
     }
     // Hội đồng: Đã sơ duyệt (chờ chấm điểm)
-    if (access.canScoreIdea && !access.canReviewIdea && !access.canApproveOrder) {
+    if (
+      access.canScoreIdea &&
+      !access.canReviewIdea &&
+      !access.canApproveOrder
+    ) {
       return 'APPROVED_INTERNAL';
     }
     // Phòng KH/CNTT/HTQT: Đã gửi (chờ sơ loại)
@@ -220,19 +260,21 @@ const IdeaReviewPage: React.FC = () => {
     setCurrentIdea(record);
     setCouncilResult(null);
     setDrawerVisible(true);
-    
+
     // Load council result if idea has been scored by council
     if (record.councilSessionId) {
       const res = await getSessionResults(record.councilSessionId);
       if (res.success && res.data) {
-        const result = res.data.find((r: IdeaCouncilResult) => r.ideaId === record.id);
+        const result = res.data.find(
+          (r: IdeaCouncilResult) => r.ideaId === record.id,
+        );
         if (result) setCouncilResult(result);
       }
     }
   };
 
   // ========== PHÒNG KH ACTIONS ==========
-  
+
   // Tiếp nhận (SUBMITTED → REVIEWING)
   const handleReceive = async (record: Idea) => {
     const result = await receiveIdea(record.id);
@@ -245,8 +287,15 @@ const IdeaReviewPage: React.FC = () => {
   };
 
   // Sơ loại xong (REVIEWING → APPROVED_INTERNAL)
-  const handleApproveInternal = async (record: Idea, priority?: IdeaPriority, note?: string) => {
-    const result = await approveInternalIdea(record.id, { priority, noteForReview: note });
+  const handleApproveInternal = async (
+    record: Idea,
+    priority?: IdeaPriority,
+    note?: string,
+  ) => {
+    const result = await approveInternalIdea(record.id, {
+      priority,
+      noteForReview: note,
+    });
     if (result.success) {
       message.success('Đã sơ loại xong - Chuyển Hội đồng KH&ĐT');
       actionRef.current?.reload();
@@ -260,12 +309,14 @@ const IdeaReviewPage: React.FC = () => {
   // Khi khóa phiên, ý tưởng đạt ngưỡng sẽ TỰ ĐỘNG chuyển sang PROPOSED_FOR_ORDER
 
   // ========== LÃNH ĐẠO ACTIONS ==========
-  
+
   // Phê duyệt đặt hàng: BE tạo luôn đề xuất nháp và báo cho tác giả.
   const handleApproveOrder = async (record: Idea, note?: string) => {
     const result = await approveOrderIdea(record.id, { noteForReview: note });
     if (result.success) {
-      message.success(result.message || 'Đã phê duyệt. Đề xuất nháp đã lưu cho tác giả.');
+      message.success(
+        result.message || 'Đã phê duyệt. Đề xuất nháp đã lưu cho tác giả.',
+      );
       actionRef.current?.reload();
     } else {
       message.error(result.message || 'Không thể phê duyệt ý tưởng này');
@@ -273,11 +324,11 @@ const IdeaReviewPage: React.FC = () => {
   };
 
   // ========== COMMON ACTIONS ==========
-  
+
   // Từ chối (Any → REJECTED)
   const handleReject = async (values: { rejectedReason: string }) => {
     if (!currentIdea) return false;
-    
+
     // Determine role based on current status
     let rejectedByRole: 'PHONG_KH' | 'HOI_DONG' | 'LANH_DAO';
     if (['SUBMITTED', 'REVIEWING'].includes(currentIdea.status)) {
@@ -287,12 +338,12 @@ const IdeaReviewPage: React.FC = () => {
     } else {
       rejectedByRole = 'LANH_DAO';
     }
-    
+
     const result = await rejectIdea(currentIdea.id, {
       rejectedByRole,
       rejectedReason: values.rejectedReason,
     });
-    
+
     if (result.success) {
       message.success('Đã từ chối ý tưởng');
       setRejectModalVisible(false);
@@ -312,7 +363,7 @@ const IdeaReviewPage: React.FC = () => {
   };
 
   // ========== FILTER BY TAB ==========
-  
+
   const getStatusFilterByTab = (tab: string): IdeaStatus[] => {
     switch (tab) {
       case 'pending':
@@ -333,7 +384,12 @@ const IdeaReviewPage: React.FC = () => {
 
   const xuongDong = {
     ellipsis: false as const,
-    onCell: () => ({ style: { whiteSpace: 'normal' as const, wordBreak: 'break-word' as const } }),
+    onCell: () => ({
+      style: {
+        whiteSpace: 'normal' as const,
+        wordBreak: 'break-word' as const,
+      },
+    }),
   };
 
   // Columns
@@ -397,7 +453,14 @@ const IdeaReviewPage: React.FC = () => {
               <Tag
                 key={level}
                 color={meta.color}
-                style={{ whiteSpace: 'normal', height: 'auto', maxWidth: '100%', display: 'inline-block', wordBreak: 'break-word', marginInlineEnd: 0 }}
+                style={{
+                  whiteSpace: 'normal',
+                  height: 'auto',
+                  maxWidth: '100%',
+                  display: 'inline-block',
+                  wordBreak: 'break-word',
+                  marginInlineEnd: 0,
+                }}
               >
                 {meta.text}
               </Tag>
@@ -425,18 +488,19 @@ const IdeaReviewPage: React.FC = () => {
             <Badge status={status.color as any} text={status.text} />
             {record.status === 'APPROVED_FOR_ORDER' &&
               (access.canReviewIdea || access.canApproveIdea) && (
-              <Button
-                type="link"
-                size="small"
-                icon={<FileAddOutlined />}
-                loading={invitingId === record.id}
-                style={{ paddingInline: 0, height: 'auto' }}
-                onClick={() => void handleInviteOutline(record)}
-              >
-                Mời thực hiện thuyết minh
-              </Button>
-            )}
-            {record.status === 'APPROVED_FOR_ORDER' && record.linkedProposalId ? (
+                <Button
+                  type="link"
+                  size="small"
+                  icon={<FileAddOutlined />}
+                  loading={invitingId === record.id}
+                  style={{ paddingInline: 0, height: 'auto' }}
+                  onClick={() => void handleInviteOutline(record)}
+                >
+                  Mời thực hiện thuyết minh
+                </Button>
+              )}
+            {record.status === 'APPROVED_FOR_ORDER' &&
+            record.linkedProposalId ? (
               <Button
                 type="link"
                 size="small"
@@ -456,7 +520,8 @@ const IdeaReviewPage: React.FC = () => {
       dataIndex: 'createdAt',
       width: 108,
       hideInSearch: true,
-      render: (_, record) => (record.createdAt ? dayjs(record.createdAt).format('DD-MM-YYYY') : '—'),
+      render: (_, record) =>
+        record.createdAt ? dayjs(record.createdAt).format('DD-MM-YYYY') : '—',
     },
     {
       title: 'Hành động',
@@ -491,10 +556,10 @@ const IdeaReviewPage: React.FC = () => {
                 <Button type="link" size="small" icon={<PlayCircleOutlined />}>
                   Tiếp nhận
                 </Button>
-              </Popconfirm>
+              </Popconfirm>,
             );
           }
-          
+
           // Sơ loại xong
           if (record.status === 'REVIEWING') {
             actions.push(
@@ -505,10 +570,15 @@ const IdeaReviewPage: React.FC = () => {
                 okText="Xác nhận"
                 cancelText="Hủy"
               >
-                <Button type="link" size="small" icon={<CheckCircleOutlined />} style={{ color: '#13c2c2' }}>
+                <Button
+                  type="link"
+                  size="small"
+                  icon={<CheckCircleOutlined />}
+                  style={{ color: '#13c2c2' }}
+                >
                   Sơ loại xong
                 </Button>
-              </Popconfirm>
+              </Popconfirm>,
             );
           }
         }
@@ -519,7 +589,10 @@ const IdeaReviewPage: React.FC = () => {
         // Không có hành động riêng lẻ trên từng ý tưởng
 
         // ========== LÃNH ĐẠO ==========
-        if ((access.canApproveIdea || access.canApproveOrder) && record.status === 'PROPOSED_FOR_ORDER') {
+        if (
+          (access.canApproveIdea || access.canApproveOrder) &&
+          record.status === 'PROPOSED_FOR_ORDER'
+        ) {
           actions.push(
             <Popconfirm
               key="approve-order"
@@ -529,10 +602,15 @@ const IdeaReviewPage: React.FC = () => {
               okText="Xác nhận"
               cancelText="Hủy"
             >
-              <Button type="link" size="small" icon={<CheckCircleOutlined />} style={{ color: '#52c41a' }}>
+              <Button
+                type="link"
+                size="small"
+                icon={<CheckCircleOutlined />}
+                style={{ color: '#52c41a' }}
+              >
                 Phê duyệt
               </Button>
-            </Popconfirm>
+            </Popconfirm>,
           );
         }
 
@@ -540,8 +618,10 @@ const IdeaReviewPage: React.FC = () => {
         // NOTE: Hội đồng không từ chối trực tiếp - chỉ chấm điểm qua phiên
         // Chỉ Phòng KH (sơ loại) và Lãnh đạo (phê duyệt) có quyền từ chối
         if (
-          (access.canReviewIdea && ['SUBMITTED', 'REVIEWING'].includes(record.status)) ||
-          ((access.canApproveIdea || access.canApproveOrder) && record.status === 'PROPOSED_FOR_ORDER')
+          (access.canReviewIdea &&
+            ['SUBMITTED', 'REVIEWING'].includes(record.status)) ||
+          ((access.canApproveIdea || access.canApproveOrder) &&
+            record.status === 'PROPOSED_FOR_ORDER')
         ) {
           actions.push(
             <Button
@@ -556,11 +636,15 @@ const IdeaReviewPage: React.FC = () => {
               }}
             >
               Từ chối
-            </Button>
+            </Button>,
           );
         }
 
-        return <Space direction="vertical" size={0}>{actions}</Space>;
+        return (
+          <Space direction="vertical" size={0}>
+            {actions}
+          </Space>
+        );
       },
     },
   ];
@@ -591,7 +675,11 @@ const IdeaReviewPage: React.FC = () => {
               onChange={(v) => setViewMode(v as 'table' | 'kanban')}
               options={[
                 { label: 'Bảng', value: 'table', icon: <TableOutlined /> },
-                { label: 'Kanban', value: 'kanban', icon: <AppstoreOutlined /> },
+                {
+                  label: 'Kanban',
+                  value: 'kanban',
+                  icon: <AppstoreOutlined />,
+                },
               ]}
             />
           </Space>
@@ -617,97 +705,108 @@ const IdeaReviewPage: React.FC = () => {
           />
         </Spin>
       ) : (
-      <ProTable<Idea>
-        headerTitle={
-          activeTab === 'pending' ? (
-            defaultStatus ? 
-              `Ý tưởng chờ xử lý (mặc định: ${IDEA_STATUS_MAP[defaultStatus].text})` : 
-              'Ý tưởng chờ xử lý'
-          ) :
-          activeTab === 'approved_internal' ? 'Ý tưởng đã sơ loại' :
-          activeTab === 'proposed' ? 'Ý tưởng đề xuất đặt hàng' :
-          activeTab === 'approved' ? 'Ý tưởng đã phê duyệt đặt hàng' :
-          'Ý tưởng đã từ chối'
-        }
-        actionRef={actionRef}
-        rowKey="id"
-        columns={columns}
-        params={{ activeTab }}
-        request={async (params) => {
-          const { current, pageSize, code, title, status, activeTab: tab, ...rest } = params;
-          
-          // Lấy danh sách status cho phép theo tab
-          const allowedStatuses = getStatusFilterByTab(tab || 'pending');
-          
-          // Xác định status để query API
-          let apiStatus: IdeaStatus | undefined;
-          
-          if (status) {
-            // User đã chọn status cụ thể trong form filter
-            apiStatus = status;
-          } else if (tab === 'pending' && defaultStatus) {
-            apiStatus = defaultStatus;
-          } else if (tab === 'proposed') {
-            apiStatus = 'PROPOSED_FOR_ORDER';
-          } else if (tab === 'approved_internal') {
-            // Tab Đã sơ loại -> query với APPROVED_INTERNAL
-            apiStatus = 'APPROVED_INTERNAL';
-          } else if (tab === 'approved') {
-            // Tab approved -> query với APPROVED_FOR_ORDER
-            apiStatus = 'APPROVED_FOR_ORDER';
-          } else if (tab === 'rejected') {
-            // Tab rejected -> query với REJECTED
-            apiStatus = 'REJECTED';
+        <ProTable<Idea>
+          headerTitle={
+            activeTab === 'pending'
+              ? defaultStatus
+                ? `Ý tưởng chờ xử lý (mặc định: ${IDEA_STATUS_MAP[defaultStatus].text})`
+                : 'Ý tưởng chờ xử lý'
+              : activeTab === 'approved_internal'
+              ? 'Ý tưởng đã sơ loại'
+              : activeTab === 'proposed'
+              ? 'Ý tưởng đề xuất đặt hàng'
+              : activeTab === 'approved'
+              ? 'Ý tưởng đã phê duyệt đặt hàng'
+              : 'Ý tưởng đã từ chối'
           }
-          // Nếu không có gì, sẽ query tất cả và filter client-side
-          
-          // Query API - ProTable dùng current/pageSize, API dùng page/perPage
-          const result = await queryIdeas({
-            page: current,
-            perPage: pageSize,
-            keyword: code || title,
-            status: apiStatus,
-            field: rest.field as string | undefined,
-            unit: (rest.ownerUnit || rest.unit) as string | undefined,
-          });
-          
-          // Filter dữ liệu theo tab (để đảm bảo chỉ hiển thị đúng tab)
-          let data = result.data.filter(i => {
-            // Exclude DRAFT
-            if (i.status === 'DRAFT') return false;
-            
-            // Nếu có status filter từ form, filter theo nó
-            if (status) return i.status === status;
-            
-            // Nếu không có filter, filter theo các status được phép của tab
-            return allowedStatuses.includes(i.status);
-          });
-          
-          return {
-            data,
-            total: data.length,
-            success: result.success,
-          };
-        }}
-        formRef={formRef}
-        search={{
-          labelWidth: 'auto',
-          defaultCollapsed: false,
-        }}
-        pagination={{
-          defaultPageSize: 10,
-          showSizeChanger: true,
-          showQuickJumper: true,
-          showTotal: (total, range) => `Đang xem ${range[0]}-${range[1]} trên tổng ${total} mục`,
-        }}
-        tableLayout="fixed"
-        options={{
-          density: true,
-          fullScreen: true,
-          reload: true,
-          setting: true,
-        }}
-      />
+          actionRef={actionRef}
+          rowKey="id"
+          columns={columns}
+          params={{ activeTab }}
+          request={async (params) => {
+            const {
+              current,
+              pageSize,
+              code,
+              title,
+              status,
+              activeTab: tab,
+              ...rest
+            } = params;
+
+            // Lấy danh sách status cho phép theo tab
+            const allowedStatuses = getStatusFilterByTab(tab || 'pending');
+
+            // Xác định status để query API
+            let apiStatus: IdeaStatus | undefined;
+
+            if (status) {
+              // User đã chọn status cụ thể trong form filter
+              apiStatus = status;
+            } else if (tab === 'pending' && defaultStatus) {
+              apiStatus = defaultStatus;
+            } else if (tab === 'proposed') {
+              apiStatus = 'PROPOSED_FOR_ORDER';
+            } else if (tab === 'approved_internal') {
+              // Tab Đã sơ loại -> query với APPROVED_INTERNAL
+              apiStatus = 'APPROVED_INTERNAL';
+            } else if (tab === 'approved') {
+              // Tab approved -> query với APPROVED_FOR_ORDER
+              apiStatus = 'APPROVED_FOR_ORDER';
+            } else if (tab === 'rejected') {
+              // Tab rejected -> query với REJECTED
+              apiStatus = 'REJECTED';
+            }
+            // Nếu không có gì, sẽ query tất cả và filter client-side
+
+            // Query API - ProTable dùng current/pageSize, API dùng page/perPage
+            const result = await queryIdeas({
+              page: current,
+              perPage: pageSize,
+              keyword: code || title,
+              status: apiStatus,
+              field: rest.field as string | undefined,
+              unit: (rest.ownerUnit || rest.unit) as string | undefined,
+            });
+
+            // Filter dữ liệu theo tab (để đảm bảo chỉ hiển thị đúng tab)
+            let data = result.data.filter((i) => {
+              // Exclude DRAFT
+              if (i.status === 'DRAFT') return false;
+
+              // Nếu có status filter từ form, filter theo nó
+              if (status) return i.status === status;
+
+              // Nếu không có filter, filter theo các status được phép của tab
+              return allowedStatuses.includes(i.status);
+            });
+
+            return {
+              data,
+              total: data.length,
+              success: result.success,
+            };
+          }}
+          formRef={formRef}
+          search={{
+            labelWidth: 'auto',
+            defaultCollapsed: false,
+          }}
+          pagination={{
+            defaultPageSize: 10,
+            showSizeChanger: true,
+            showQuickJumper: true,
+            showTotal: (total, range) =>
+              `Đang xem ${range[0]}-${range[1]} trên tổng ${total} mục`,
+          }}
+          tableLayout="fixed"
+          options={{
+            density: true,
+            fullScreen: true,
+            reload: true,
+            setting: true,
+          }}
+        />
       )}
 
       {/* Modal từ chối */}
@@ -732,7 +831,9 @@ const IdeaReviewPage: React.FC = () => {
         <Card size="small" style={{ marginBottom: 16, background: '#fafafa' }}>
           <Text strong>{currentIdea?.title}</Text>
           <br />
-          <Text type="secondary">{currentIdea?.ownerName} - {currentIdea?.ownerUnit}</Text>
+          <Text type="secondary">
+            {currentIdea?.ownerName} - {currentIdea?.ownerUnit}
+          </Text>
         </Card>
         <ProFormTextArea
           name="rejectedReason"
@@ -753,7 +854,7 @@ const IdeaReviewPage: React.FC = () => {
           <Space>
             {/* Buttons based on status and access */}
             {access.canReviewIdea && currentIdea?.status === 'SUBMITTED' && (
-              <Button 
+              <Button
                 type="primary"
                 icon={<PlayCircleOutlined />}
                 onClick={() => {
@@ -765,7 +866,7 @@ const IdeaReviewPage: React.FC = () => {
               </Button>
             )}
             {access.canReviewIdea && currentIdea?.status === 'REVIEWING' && (
-              <Button 
+              <Button
                 type="primary"
                 style={{ background: '#13c2c2' }}
                 icon={<CheckCircleOutlined />}
@@ -778,41 +879,44 @@ const IdeaReviewPage: React.FC = () => {
               </Button>
             )}
             {/* NOTE: Hội đồng chấm điểm qua phiên, không có nút đề xuất riêng */}
-            {(access.canApproveIdea || access.canApproveOrder) && currentIdea?.status === 'PROPOSED_FOR_ORDER' && (
-              <Button 
-                type="primary"
-                icon={<CheckCircleOutlined />}
-                onClick={() => {
-                  handleApproveOrder(currentIdea);
-                  setDrawerVisible(false);
-                }}
-              >
-                Phê duyệt đặt hàng
-              </Button>
-            )}
+            {(access.canApproveIdea || access.canApproveOrder) &&
+              currentIdea?.status === 'PROPOSED_FOR_ORDER' && (
+                <Button
+                  type="primary"
+                  icon={<CheckCircleOutlined />}
+                  onClick={() => {
+                    handleApproveOrder(currentIdea);
+                    setDrawerVisible(false);
+                  }}
+                >
+                  Phê duyệt đặt hàng
+                </Button>
+              )}
             {currentIdea?.status === 'APPROVED_FOR_ORDER' &&
               (access.canReviewIdea || access.canApproveIdea) && (
-              <Button
-                type="primary"
-                icon={<FileAddOutlined />}
-                loading={invitingId === currentIdea.id}
-                onClick={() => void handleInviteOutline(currentIdea)}
-              >
-                Mời thực hiện thuyết minh
-              </Button>
-            )}
+                <Button
+                  type="primary"
+                  icon={<FileAddOutlined />}
+                  loading={invitingId === currentIdea.id}
+                  onClick={() => void handleInviteOutline(currentIdea)}
+                >
+                  Mời thực hiện thuyết minh
+                </Button>
+              )}
             {currentIdea?.status === 'APPROVED_FOR_ORDER' &&
-              !!(currentIdea?.linkedProjectId || currentIdea?.linkedProposalId) && (
-              <Button
-                icon={<LinkOutlined />}
-                onClick={() => {
-                  moDeXuat(currentIdea);
-                  setDrawerVisible(false);
-                }}
-              >
-                Xem đề xuất đề tài
-              </Button>
-            )}
+              !!(
+                currentIdea?.linkedProjectId || currentIdea?.linkedProposalId
+              ) && (
+                <Button
+                  icon={<LinkOutlined />}
+                  onClick={() => {
+                    moDeXuat(currentIdea);
+                    setDrawerVisible(false);
+                  }}
+                >
+                  Xem đề xuất đề tài
+                </Button>
+              )}
             <Button onClick={() => setDrawerVisible(false)}>Đóng</Button>
           </Space>
         }
@@ -844,9 +948,17 @@ const IdeaReviewPage: React.FC = () => {
                 message={REJECT_STAGE_MAP[currentIdea.rejectedStage]}
                 description={
                   <>
-                    <div><strong>Lý do:</strong> {currentIdea.rejectedReason || 'Không có lý do'}</div>
+                    <div>
+                      <strong>Lý do:</strong>{' '}
+                      {currentIdea.rejectedReason || 'Không có lý do'}
+                    </div>
                     {currentIdea.rejectedAt && (
-                      <div><strong>Thời gian:</strong> {new Date(currentIdea.rejectedAt).toLocaleString('vi-VN')}</div>
+                      <div>
+                        <strong>Thời gian:</strong>{' '}
+                        {new Date(currentIdea.rejectedAt).toLocaleString(
+                          'vi-VN',
+                        )}
+                      </div>
                     )}
                   </>
                 }
@@ -875,7 +987,11 @@ const IdeaReviewPage: React.FC = () => {
                       </Button>
                     )}
                     {currentIdea.linkedProposalId ? (
-                      <Button size="small" icon={<LinkOutlined />} onClick={() => moDeXuat(currentIdea)}>
+                      <Button
+                        size="small"
+                        icon={<LinkOutlined />}
+                        onClick={() => moDeXuat(currentIdea)}
+                      >
                         Xem đề xuất đề tài
                       </Button>
                     ) : null}
@@ -886,18 +1002,18 @@ const IdeaReviewPage: React.FC = () => {
 
             {/* Kết quả chấm điểm Hội đồng (V2 - CÓ TRỌNG SỐ) */}
             {councilResult && (
-              <Card 
+              <Card
                 title={
                   <Space>
                     <TrophyOutlined />
                     <span>Kết quả chấm điểm Hội đồng KH&ĐT</span>
                   </Space>
                 }
-                size="small" 
+                size="small"
                 style={{ marginBottom: 16 }}
                 extra={
-                  <Button 
-                    size="small" 
+                  <Button
+                    size="small"
                     onClick={() => history.push('/ideas/council')}
                   >
                     Xem chi tiết
@@ -910,8 +1026,11 @@ const IdeaReviewPage: React.FC = () => {
                       title="Điểm TB có trọng số"
                       value={councilResult.avgWeightedScore}
                       precision={2}
-                      valueStyle={{ 
-                        color: councilResult.recommendation === 'PROPOSE_ORDER' ? '#52c41a' : '#ff4d4f',
+                      valueStyle={{
+                        color:
+                          councilResult.recommendation === 'PROPOSE_ORDER'
+                            ? '#52c41a'
+                            : '#ff4d4f',
                         fontSize: 28,
                       }}
                       suffix={`/ ${MAX_WEIGHTED_SCORE}`}
@@ -927,11 +1046,19 @@ const IdeaReviewPage: React.FC = () => {
                   <Col span={8}>
                     <div style={{ textAlign: 'center', paddingTop: 8 }}>
                       {councilResult.recommendation === 'PROPOSE_ORDER' ? (
-                        <Tag color="success" icon={<CheckCircleOutlined />} style={{ fontSize: 14, padding: '4px 12px' }}>
+                        <Tag
+                          color="success"
+                          icon={<CheckCircleOutlined />}
+                          style={{ fontSize: 14, padding: '4px 12px' }}
+                        >
                           ĐẠT NGƯỠNG ĐỀ XUẤT
                         </Tag>
                       ) : (
-                        <Tag color="error" icon={<CloseCircleOutlined />} style={{ fontSize: 14, padding: '4px 12px' }}>
+                        <Tag
+                          color="error"
+                          icon={<CloseCircleOutlined />}
+                          style={{ fontSize: 14, padding: '4px 12px' }}
+                        >
                           KHÔNG ĐẠT NGƯỠNG
                         </Tag>
                       )}
@@ -940,37 +1067,62 @@ const IdeaReviewPage: React.FC = () => {
                 </Row>
                 <Divider style={{ margin: '12px 0' }} />
                 <Row gutter={[8, 8]}>
-                  {SCORING_CRITERIA.map(criteria => {
-                    const avgKey = `avg${criteria.key.charAt(0).toUpperCase() + criteria.key.slice(1)}Score` as keyof IdeaCouncilResult;
+                  {SCORING_CRITERIA.map((criteria) => {
+                    const avgKey = `avg${
+                      criteria.key.charAt(0).toUpperCase() +
+                      criteria.key.slice(1)
+                    }Score` as keyof IdeaCouncilResult;
                     const avgScore = councilResult[avgKey] as number;
                     return (
                       <Col span={12} key={criteria.key}>
-                        <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                        <Space
+                          style={{
+                            width: '100%',
+                            justifyContent: 'space-between',
+                          }}
+                        >
                           <Text type="secondary">
-                            {criteria.name} ({(criteria.weight * 100).toFixed(0)}%)
+                            {criteria.name} (
+                            {(criteria.weight * 100).toFixed(0)}%)
                           </Text>
                           <Progress
                             percent={avgScore * 10}
                             size="small"
                             style={{ width: 100 }}
                             format={() => avgScore.toFixed(1)}
-                            strokeColor={avgScore >= 7 ? '#52c41a' : avgScore >= 5 ? '#faad14' : '#ff4d4f'}
+                            strokeColor={
+                              avgScore >= 7
+                                ? '#52c41a'
+                                : avgScore >= 5
+                                ? '#faad14'
+                                : '#ff4d4f'
+                            }
                           />
                         </Space>
                       </Col>
                     );
                   })}
                 </Row>
-                <Text type="secondary" style={{ display: 'block', marginTop: 8, fontSize: 12 }}>
-                  Ngưỡng đề xuất: {THRESHOLD_SCORE}/{MAX_WEIGHTED_SCORE} điểm (có trọng số)
+                <Text
+                  type="secondary"
+                  style={{ display: 'block', marginTop: 8, fontSize: 12 }}
+                >
+                  Ngưỡng đề xuất: {THRESHOLD_SCORE}/{MAX_WEIGHTED_SCORE} điểm
+                  (có trọng số)
                 </Text>
               </Card>
             )}
 
             <Descriptions column={1} bordered size="small">
-              <Descriptions.Item label="Mã ý tưởng">{currentIdea.code}</Descriptions.Item>
-              <Descriptions.Item label="Tiêu đề">{currentIdea.title}</Descriptions.Item>
-              <Descriptions.Item label="Lĩnh vực">{currentIdea.field}</Descriptions.Item>
+              <Descriptions.Item label="Mã ý tưởng">
+                {currentIdea.code}
+              </Descriptions.Item>
+              <Descriptions.Item label="Tiêu đề">
+                {currentIdea.title}
+              </Descriptions.Item>
+              <Descriptions.Item label="Lĩnh vực">
+                {currentIdea.field}
+              </Descriptions.Item>
               <Descriptions.Item label="Cấp ý tưởng/đề tài">
                 <Space size={[0, 4]} wrap>
                   {currentIdea.suitableLevels.map((level) => {
@@ -983,12 +1135,16 @@ const IdeaReviewPage: React.FC = () => {
                   })}
                 </Space>
               </Descriptions.Item>
-              <Descriptions.Item label="Người đề xuất">{currentIdea.ownerName}</Descriptions.Item>
-              <Descriptions.Item label="Đơn vị">{currentIdea.ownerUnit}</Descriptions.Item>
+              <Descriptions.Item label="Người đề xuất">
+                {currentIdea.ownerName}
+              </Descriptions.Item>
+              <Descriptions.Item label="Đơn vị">
+                {currentIdea.ownerUnit}
+              </Descriptions.Item>
               <Descriptions.Item label="Trạng thái">
-                <Badge 
-                  status={IDEA_STATUS_MAP[currentIdea.status].color as any} 
-                  text={IDEA_STATUS_MAP[currentIdea.status].text} 
+                <Badge
+                  status={IDEA_STATUS_MAP[currentIdea.status].color as any}
+                  text={IDEA_STATUS_MAP[currentIdea.status].text}
                 />
               </Descriptions.Item>
               <Descriptions.Item label="Mức ưu tiên">
@@ -996,9 +1152,13 @@ const IdeaReviewPage: React.FC = () => {
                   <Tag color={IDEA_PRIORITY_MAP[currentIdea.priority].color}>
                     {IDEA_PRIORITY_MAP[currentIdea.priority].text}
                   </Tag>
-                ) : <Text type="secondary">Chưa đánh giá</Text>}
+                ) : (
+                  <Text type="secondary">Chưa đánh giá</Text>
+                )}
               </Descriptions.Item>
-              <Descriptions.Item label="Tóm tắt">{currentIdea.summary}</Descriptions.Item>
+              <Descriptions.Item label="Tóm tắt">
+                {currentIdea.summary}
+              </Descriptions.Item>
               {currentIdea.noteForReview && (
                 <Descriptions.Item label="Ghi chú xét duyệt">
                   <Text type="secondary">{currentIdea.noteForReview}</Text>

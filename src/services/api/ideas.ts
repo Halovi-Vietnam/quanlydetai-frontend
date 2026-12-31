@@ -1,7 +1,17 @@
 /**
  * Ideas API Service (Ngân hàng ý tưởng)
  */
-import { get, post, put, patch, del, getToken, API_BASE_URL, ApiResponse, PaginatedResponse } from '../request';
+import {
+  API_BASE_URL,
+  ApiResponse,
+  del,
+  get,
+  getToken,
+  PaginatedResponse,
+  patch,
+  post,
+  put,
+} from '../request';
 
 // Types
 export type ProjectLevel =
@@ -88,14 +98,18 @@ export interface IdeaCreateData {
 /**
  * Lấy danh sách ý tưởng (tất cả / filter - dùng cho Danh sách ý tưởng)
  */
-export async function queryIdeas(params?: IdeaQueryParams): Promise<PaginatedResponse<Idea>> {
+export async function queryIdeas(
+  params?: IdeaQueryParams,
+): Promise<PaginatedResponse<Idea>> {
   return get<PaginatedResponse<Idea>>('/api/ideas', params);
 }
 
 /**
  * Lấy danh sách ý tưởng của tôi (chỉ của user đang đăng nhập)
  */
-export async function queryMyIdeas(params?: Omit<IdeaQueryParams, 'ownerId'>): Promise<PaginatedResponse<Idea>> {
+export async function queryMyIdeas(
+  params?: Omit<IdeaQueryParams, 'ownerId'>,
+): Promise<PaginatedResponse<Idea>> {
   return get<PaginatedResponse<Idea>>('/api/ideas/my', params);
 }
 
@@ -109,14 +123,19 @@ export async function getIdea(id: number): Promise<ApiResponse<Idea>> {
 /**
  * Tạo ý tưởng mới
  */
-export async function createIdea(data: IdeaCreateData): Promise<ApiResponse<Idea>> {
+export async function createIdea(
+  data: IdeaCreateData,
+): Promise<ApiResponse<Idea>> {
   return post<ApiResponse<Idea>>('/api/ideas', data);
 }
 
 /**
  * Cập nhật ý tưởng (chỉ DRAFT)
  */
-export async function updateIdea(id: number, data: Partial<IdeaCreateData>): Promise<ApiResponse<Idea>> {
+export async function updateIdea(
+  id: number,
+  data: Partial<IdeaCreateData>,
+): Promise<ApiResponse<Idea>> {
   return put<ApiResponse<Idea>>(`/api/ideas/${id}`, data);
 }
 
@@ -146,7 +165,7 @@ export async function receiveIdea(id: number): Promise<ApiResponse<Idea>> {
  */
 export async function approveInternalIdea(
   id: number,
-  data: { priority?: IdeaPriority; noteForReview?: string }
+  data: { priority?: IdeaPriority; noteForReview?: string },
 ): Promise<ApiResponse<Idea>> {
   return post<ApiResponse<Idea>>(`/api/ideas/${id}/approve-internal`, data);
 }
@@ -156,7 +175,7 @@ export async function approveInternalIdea(
  */
 export async function proposeOrderIdea(
   id: number,
-  data: { priority?: IdeaPriority; noteForReview?: string }
+  data: { priority?: IdeaPriority; noteForReview?: string },
 ): Promise<ApiResponse<Idea>> {
   return post<ApiResponse<Idea>>(`/api/ideas/${id}/propose-order`, data);
 }
@@ -167,7 +186,7 @@ export async function proposeOrderIdea(
  */
 export async function approveOrderIdea(
   id: number,
-  data: { noteForReview?: string }
+  data: { noteForReview?: string },
 ): Promise<
   ApiResponse<Idea> & {
     proposal?: { id: number; code: string; created: boolean } | null;
@@ -181,7 +200,10 @@ export async function approveOrderIdea(
  */
 export async function rejectIdea(
   id: number,
-  data: { rejectedReason: string; rejectedByRole?: 'PHONG_KH' | 'HOI_DONG' | 'LANH_DAO' }
+  data: {
+    rejectedReason: string;
+    rejectedByRole?: 'PHONG_KH' | 'HOI_DONG' | 'LANH_DAO';
+  },
 ): Promise<ApiResponse<Idea>> {
   return post<ApiResponse<Idea>>(`/api/ideas/${id}/reject`, data);
 }
@@ -189,9 +211,7 @@ export async function rejectIdea(
 /**
  * Khởi tạo / lấy lại đề xuất đề tài từ ý tưởng đã phê duyệt đặt hàng (idempotent).
  */
-export async function createProjectFromIdea(
-  id: number
-): Promise<
+export async function createProjectFromIdea(id: number): Promise<
   ApiResponse<{
     ideaId: number;
     linkedProjectId: string;
@@ -203,9 +223,7 @@ export async function createProjectFromIdea(
 }
 
 /** Mời thuyết minh thẳng Module 4 (Phương án A: tự tạo/duyệt Đề xuất + bản nháp Thuyết minh) */
-export async function inviteIdeaToOutline(
-  id: number
-): Promise<
+export async function inviteIdeaToOutline(id: number): Promise<
   ApiResponse<{
     ideaId: number;
     proposalId: number;
@@ -222,8 +240,14 @@ export async function inviteIdeaToOutline(
 export async function updateIdeaKanbanStatus(
   id: number,
   status: IdeaStatus,
-  reason?: string
-): Promise<ApiResponse<{ id: number; status: IdeaStatus; rejectedReason?: string | null }>> {
+  reason?: string,
+): Promise<
+  ApiResponse<{
+    id: number;
+    status: IdeaStatus;
+    rejectedReason?: string | null;
+  }>
+> {
   return patch(`/api/ideas/${id}/kanban-status`, { status, reason });
 }
 
@@ -241,10 +265,13 @@ export async function exportOrderIdeasExcel(params?: {
   if (params?.year) qs.set('year', String(params.year));
   const query = qs.toString() ? `?${qs.toString()}` : '';
   const token = getToken();
-  const res = await fetch(`${API_BASE_URL}/api/ideas/export-order-excel${query}`, {
-    method: 'GET',
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
+  const res = await fetch(
+    `${API_BASE_URL}/api/ideas/export-order-excel${query}`,
+    {
+      method: 'GET',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    },
+  );
   if (!res.ok) {
     throw new Error('Không thể xuất file Excel danh mục đặt hàng');
   }
@@ -252,7 +279,9 @@ export async function exportOrderIdeasExcel(params?: {
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `danh_muc_dat_hang_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  a.download = `danh_muc_dat_hang_${new Date()
+    .toISOString()
+    .slice(0, 10)}.xlsx`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -271,7 +300,7 @@ export interface IdeaCommentItem {
 }
 
 export async function getIdeaComments(
-  ideaId: number
+  ideaId: number,
 ): Promise<ApiResponse<IdeaCommentItem[]>> {
   return get(`/api/ideas/${ideaId}/comments`);
 }
@@ -279,7 +308,7 @@ export async function getIdeaComments(
 export async function createIdeaComment(
   ideaId: number,
   content: string,
-  parentId?: number | null
+  parentId?: number | null,
 ): Promise<ApiResponse<IdeaCommentItem>> {
   return post(`/api/ideas/${ideaId}/comments`, {
     content,
@@ -289,7 +318,7 @@ export async function createIdeaComment(
 
 export async function deleteIdeaComment(
   ideaId: number,
-  commentId: number
+  commentId: number,
 ): Promise<ApiResponse<void>> {
   return del(`/api/ideas/${ideaId}/comments/${commentId}`);
 }
@@ -298,7 +327,10 @@ export async function deleteIdeaComment(
  * Map màu/nhãn cấp ý tưởng (fallback khi chưa tải catalogs).
  * Options thật lấy từ GET /api/catalogs/by-type/IDEA_LEVEL.
  */
-export const PROJECT_LEVEL_MAP: Record<ProjectLevel, { text: string; color: string }> = {
+export const PROJECT_LEVEL_MAP: Record<
+  ProjectLevel,
+  { text: string; color: string }
+> = {
   TRUONG_THUONG_NIEN: { text: 'Cấp trường thường niên', color: 'blue' },
   TRUONG_DAT_HANG: { text: 'Cấp trường đặt hàng', color: 'cyan' },
   DAI_HOC_DA_NANG: { text: 'Cấp Đại học Đà Nẵng', color: 'geekblue' },
@@ -309,7 +341,10 @@ export const PROJECT_LEVEL_MAP: Record<ProjectLevel, { text: string; color: stri
   DOANH_NGHIEP: { text: 'Doanh nghiệp', color: 'gold' },
 };
 
-export const IDEA_STATUS_MAP: Record<IdeaStatus, { text: string; color: string }> = {
+export const IDEA_STATUS_MAP: Record<
+  IdeaStatus,
+  { text: string; color: string }
+> = {
   DRAFT: { text: 'Nháp', color: 'default' },
   SUBMITTED: { text: 'Đã gửi', color: 'processing' },
   REVIEWING: { text: 'Đang sơ loại', color: 'warning' },
@@ -319,7 +354,10 @@ export const IDEA_STATUS_MAP: Record<IdeaStatus, { text: string; color: string }
   REJECTED: { text: 'Từ chối', color: 'error' },
 };
 
-export const IDEA_PRIORITY_MAP: Record<IdeaPriority, { text: string; color: string }> = {
+export const IDEA_PRIORITY_MAP: Record<
+  IdeaPriority,
+  { text: string; color: string }
+> = {
   LOW: { text: 'Thấp', color: 'default' },
   MEDIUM: { text: 'Trung bình', color: 'blue' },
   HIGH: { text: 'Cao', color: 'red' },
