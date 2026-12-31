@@ -14,10 +14,7 @@ import {
   type TepModule56,
 } from '@/services/api/module56';
 import { formatVnd } from '@/utils/format';
-import {
-  CalendarOutlined,
-  FileTextOutlined,
-} from '@ant-design/icons';
+import { CalendarOutlined, FileTextOutlined } from '@ant-design/icons';
 import {
   Alert,
   Button,
@@ -60,7 +57,11 @@ function mauTienDo(pct: number): 'exception' | 'normal' | 'success' | 'active' {
 
 function phanTramTuBaoCao(r: KyTienDo): number {
   const raw = r.report?.contentRows?.[0]?.progress;
-  const n = Number(String(raw || '').replace('%', '').trim());
+  const n = Number(
+    String(raw || '')
+      .replace('%', '')
+      .trim(),
+  );
   if (!Number.isFinite(n) || n <= 0) return 0;
   return Math.min(100, Math.max(0, Math.round(n)));
 }
@@ -96,7 +97,11 @@ function mauNgay(v?: string | null) {
 
 /** Chuẩn hóa chuỗi tiến độ về 10..100 (bước 10) */
 function chuanPhanTram(raw?: string | null) {
-  const n = Number(String(raw || '').replace('%', '').trim());
+  const n = Number(
+    String(raw || '')
+      .replace('%', '')
+      .trim(),
+  );
   if (!Number.isFinite(n) || n <= 0) return '';
   const buoc = Math.min(100, Math.max(10, Math.round(n / 10) * 10));
   return String(buoc);
@@ -178,10 +183,7 @@ export function TabTienDo({
     const spDaLuu = bc?.productRows || [];
     // Sản phẩm cùng hàng: ưu tiên sp trên mốc HĐ, rồi template / đã lưu
     const productName =
-      (hit?.sanPham || '').trim() ||
-      spDaLuu[0]?.name ||
-      tmplSp[0]?.name ||
-      '';
+      (hit?.sanPham || '').trim() || spDaLuu[0]?.name || tmplSp[0]?.name || '';
     const productAchieved =
       spDaLuu.find((p) => p.name === productName)?.achieved ||
       spDaLuu[0]?.achieved ||
@@ -306,7 +308,9 @@ export function TabTienDo({
         rowKey="id"
         dataSource={data?.periods || []}
         scroll={{ x: 980 }}
-        locale={{ emptyText: 'Chưa có kỳ báo cáo — kiểm tra tiến độ trên hợp đồng' }}
+        locale={{
+          emptyText: 'Chưa có kỳ báo cáo — kiểm tra tiến độ trên hợp đồng',
+        }}
         columns={[
           {
             title: 'Nội dung công việc',
@@ -335,13 +339,15 @@ export function TabTienDo({
             }),
             render: (v, r) => {
               const conLai = soNgayConLai(r);
-              const quaHan = conLai != null && conLai < 0;
+              const quaHan = conLai !== null && conLai < 0;
               return (
                 <div style={{ lineHeight: 1.45 }}>
                   <div>{mauNgay(v)}</div>
                   {/* Luôn hiện dưới hạn nộp — kể cả đã ghi nhận */}
                   {quaHan ? (
-                    <div style={{ marginTop: 2, fontSize: 12, color: '#cf1322' }}>
+                    <div
+                      style={{ marginTop: 2, fontSize: 12, color: '#cf1322' }}
+                    >
                       Quá hạn
                     </div>
                   ) : (
@@ -349,7 +355,10 @@ export function TabTienDo({
                       style={{
                         marginTop: 2,
                         fontSize: 12,
-                        color: conLai != null && conLai <= 7 ? '#cf1322' : '#8c8c8c',
+                        color:
+                          conLai !== null && conLai <= 7
+                            ? '#cf1322'
+                            : '#8c8c8c',
                       }}
                     >
                       Còn {conLai ?? '—'} ngày
@@ -398,8 +407,8 @@ export function TabTienDo({
                     st === 'BCTD_DONE'
                       ? 'success'
                       : st === 'BCTD_BS'
-                        ? 'warning'
-                        : 'processing'
+                      ? 'warning'
+                      : 'processing'
                   }
                 >
                   {NHAN_BCTD[st] || st}
@@ -427,7 +436,10 @@ export function TabTienDo({
                   }}
                 >
                   {files.map((f) => (
-                    <li key={f.fileUrl || f.fileName} style={{ marginBottom: 2 }}>
+                    <li
+                      key={f.fileUrl || f.fileName}
+                      style={{ marginBottom: 2 }}
+                    >
                       {f.fileUrl ? (
                         <a
                           href={f.fileUrl}
@@ -595,7 +607,9 @@ export function TabTienDo({
                 <Descriptions.Item label="Tên nhiệm vụ" span={2}>
                   {o?.title || '—'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Mã số">{o?.code || '—'}</Descriptions.Item>
+                <Descriptions.Item label="Mã số">
+                  {o?.code || '—'}
+                </Descriptions.Item>
                 <Descriptions.Item label="Chủ nhiệm">
                   {o?.ownerName || '—'}
                   {o?.ownerUnit ? ` — ${o.ownerUnit}` : ''}
@@ -636,7 +650,11 @@ export function TabTienDo({
                       render: (v, row) => {
                         const pct = Number(chuanPhanTram(v) || 0);
                         return (
-                          <Space direction="vertical" size={6} style={{ width: '100%' }}>
+                          <Space
+                            direction="vertical"
+                            size={6}
+                            style={{ width: '100%' }}
+                          >
                             {dangSua ? (
                               <Select
                                 style={{ width: 96 }}
@@ -696,7 +714,9 @@ export function TabTienDo({
                             }
                           />
                         ) : (
-                          <div style={{ whiteSpace: 'pre-wrap' }}>{v || '—'}</div>
+                          <div style={{ whiteSpace: 'pre-wrap' }}>
+                            {v || '—'}
+                          </div>
                         ),
                     },
                     {
@@ -730,7 +750,9 @@ export function TabTienDo({
                             }
                           />
                         ) : (
-                          <div style={{ whiteSpace: 'pre-wrap' }}>{v || '—'}</div>
+                          <div style={{ whiteSpace: 'pre-wrap' }}>
+                            {v || '—'}
+                          </div>
                         ),
                     },
                   ]}
@@ -739,7 +761,12 @@ export function TabTienDo({
 
               <Divider style={{ margin: '16px 0 12px' }} />
               <Text strong>Kinh phí (chỉ xem)</Text>
-              <Descriptions size="small" column={3} style={{ marginTop: 8 }} bordered>
+              <Descriptions
+                size="small"
+                column={3}
+                style={{ marginTop: 8 }}
+                bordered
+              >
                 <Descriptions.Item label="Tạm ứng">
                   {formatVnd(fin?.advanced || 0)}
                 </Descriptions.Item>
@@ -784,7 +811,9 @@ export function TabTienDo({
 
             <Card
               size="small"
-              title={`Minh chứng (tổng ≤ ${Math.round(HAN_FILE.tienDo / 1024 / 1024)}MB)`}
+              title={`Minh chứng (tổng ≤ ${Math.round(
+                HAN_FILE.tienDo / 1024 / 1024,
+              )}MB)`}
             >
               {dangSua && (
                 <ChonTep
@@ -792,7 +821,10 @@ export function TabTienDo({
                   onCo={(t) => setTep((s) => [...s, t])}
                 />
               )}
-              <Text type="secondary" style={{ display: 'block', margin: '8px 0' }}>
+              <Text
+                type="secondary"
+                style={{ display: 'block', margin: '8px 0' }}
+              >
                 Đã chọn: {(tongTep / (1024 * 1024)).toFixed(2)} /{' '}
                 {Math.round(HAN_FILE.tienDo / 1024 / 1024)} MB
               </Text>

@@ -105,8 +105,7 @@ export function PanelQuyetToan({ outlineId, hs, vaiTro, onTai }: Props) {
     const ct: Record<string, TepModule56[]> = {};
     MUC_CHI.forEach((m) => {
       const daKhai = hs.settlement.lines.find((l) => l.code === m.code);
-      const spent =
-        hs.finance.lines.find((l) => l.code === m.code)?.spent || 0;
+      const spent = hs.finance.lines.find((l) => l.code === m.code)?.spent || 0;
       map[m.code] = daKhai ? Number(daKhai.declaredAmount || 0) : spent;
       ct[m.code] = daKhai?.evidenceFiles?.length
         ? [...daKhai.evidenceFiles]
@@ -123,10 +122,7 @@ export function PanelQuyetToan({ outlineId, hs, vaiTro, onTai }: Props) {
     const theoHd = lines.reduce((s, l) => s + Number(l.planned || 0), 0);
     const daGiaiNgan = lines.reduce((s, l) => s + Number(l.advanced || 0), 0);
     const daChi = lines.reduce((s, l) => s + Number(l.spent || 0), 0);
-    const tongKhai = MUC_CHI.reduce(
-      (s, m) => s + Number(khai[m.code] || 0),
-      0,
-    );
+    const tongKhai = MUC_CHI.reduce((s, m) => s + Number(khai[m.code] || 0), 0);
     return {
       theoHd,
       daGiaiNgan,
@@ -137,8 +133,7 @@ export function PanelQuyetToan({ outlineId, hs, vaiTro, onTai }: Props) {
   }, [hs.finance.lines, khai]);
 
   const coChenh = MUC_CHI.some((m) => {
-    const spent =
-      hs.finance.lines.find((l) => l.code === m.code)?.spent || 0;
+    const spent = hs.finance.lines.find((l) => l.code === m.code)?.spent || 0;
     return Number(khai[m.code] || 0) !== spent;
   });
 
@@ -181,8 +176,7 @@ export function PanelQuyetToan({ outlineId, hs, vaiTro, onTai }: Props) {
         return;
       }
       const thieu = MUC_CHI.filter(
-        (m) =>
-          Number(khai[m.code] || 0) > 0 && !(chungTu[m.code] || []).length,
+        (m) => Number(khai[m.code] || 0) > 0 && !(chungTu[m.code] || []).length,
       );
       if (thieu.length) {
         message.warning(
@@ -581,9 +575,7 @@ export function PanelQuyetToan({ outlineId, hs, vaiTro, onTai }: Props) {
                   ) : !r.files.length ? (
                     <Tag>Chưa có</Tag>
                   ) : null}
-                  {coTheSua &&
-                  r.khai > 0 &&
-                  !r.files.length ? (
+                  {coTheSua && r.khai > 0 && !r.files.length ? (
                     <Tag color="warning" style={{ margin: 0 }}>
                       Cần chứng từ
                     </Tag>
@@ -670,11 +662,7 @@ export function PanelQuyetToan({ outlineId, hs, vaiTro, onTai }: Props) {
             >
               Xác nhận quyết toán
             </Button>
-            <Button
-              danger
-              loading={dangLuu}
-              onClick={() => void tcXuLy(false)}
-            >
+            <Button danger loading={dangLuu} onClick={() => void tcXuLy(false)}>
               Từ chối / yêu cầu bổ sung
             </Button>
           </Space>

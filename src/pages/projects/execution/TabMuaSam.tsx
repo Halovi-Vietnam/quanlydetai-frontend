@@ -10,6 +10,7 @@ import {
   NHAN_MS,
   nhanMuc,
 } from '@/constants/module56';
+import { uploadFileDon } from '@/services/api/fileUpload';
 import {
   csvcMuaSam,
   dsMuaSam,
@@ -22,7 +23,6 @@ import {
   type TepModule56,
 } from '@/services/api/module56';
 import { formatVnd, vndInputNumberProps } from '@/utils/format';
-import { uploadFileDon } from '@/services/api/fileUpload';
 import {
   CalendarOutlined,
   DeleteOutlined,
@@ -164,8 +164,7 @@ export function TabMuaSam({
     const tuBang = bangHangRef.current?.getRowsData?.() as
       | DongHang[]
       | undefined;
-    const nguon =
-      Array.isArray(tuBang) && tuBang.length > 0 ? tuBang : items;
+    const nguon = Array.isArray(tuBang) && tuBang.length > 0 ? tuBang : items;
     return nguon.map((d) => {
       const qty = Number(d.qty || 0);
       const unitPrice = Number(d.unitPrice ?? 0);
@@ -378,8 +377,8 @@ export function TabMuaSam({
               <Text strong>Đề nghị mua sắm</Text>
               <div>
                 <Text type="secondary" style={{ fontSize: 12 }}>
-                  Lập danh mục hàng hóa, đính kèm báo giá — nộp để PKH nhận thông
-                  báo.
+                  Lập danh mục hàng hóa, đính kèm báo giá — nộp để PKH nhận
+                  thông báo.
                 </Text>
               </div>
             </div>
@@ -618,12 +617,10 @@ export function TabMuaSam({
               {chiXem
                 ? 'Chi tiết yêu cầu mua sắm'
                 : dang
-                  ? 'Sửa đề nghị mua sắm'
-                  : 'Đề nghị mua sắm'}
+                ? 'Sửa đề nghị mua sắm'
+                : 'Đề nghị mua sắm'}
             </span>
-            {dang ? (
-              <Tag>{NHAN_MS[dang.status] || dang.status}</Tag>
-            ) : null}
+            {dang ? <Tag>{NHAN_MS[dang.status] || dang.status}</Tag> : null}
           </Space>
         }
         placement="right"
