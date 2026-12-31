@@ -2,9 +2,6 @@
  * Form kê khai KQNC — module quản lý (/research-outputs)
  * Tách riêng khỏi hồ sơ cá nhân: tác giả nhập từ đầu, không khóa dòng chủ hồ sơ.
  */
-import React from 'react';
-import { Alert, Button, Cascader, Col, DatePicker, Divider, Form, Input, InputNumber, Row, Select, Tooltip } from 'antd';
-import type { FormInstance } from 'antd/es/form';
 import AuthorsEditor from '@/components/AuthorsEditor';
 import { PublicationAttachmentUpload } from '@/components/PublicationForm';
 import {
@@ -13,12 +10,28 @@ import {
   type ResearchOutputTypeTreeNode,
 } from '@/services/api/profilePublications';
 import {
-  laySchemaTheoMaLa,
   layNodeTheoPath,
+  laySchemaTheoMaLa,
   XEP_LOAI_NGHIEM_THU_OPTIONS,
   type FormFieldKey,
   type LeafFormSchema,
 } from '@/services/researchOutputFormSchema';
+import {
+  Alert,
+  Button,
+  Cascader,
+  Col,
+  DatePicker,
+  Divider,
+  Form,
+  Input,
+  InputNumber,
+  Row,
+  Select,
+  Tooltip,
+} from 'antd';
+import type { FormInstance } from 'antd/es/form';
+import React from 'react';
 
 export type AdminPublicationFormFieldsProps = {
   form: FormInstance;
@@ -30,7 +43,11 @@ export type AdminPublicationFormFieldsProps = {
   selectedLeafSchema: LeafFormSchema;
   showAdvancedPubFields: boolean;
   onShowAdvancedPubFieldsChange: (show: boolean) => void;
-  onLeafSelect: (ruleKind: string | null, leafCode: string | null, schema: LeafFormSchema) => void;
+  onLeafSelect: (
+    ruleKind: string | null,
+    leafCode: string | null,
+    schema: LeafFormSchema,
+  ) => void;
 };
 
 const AdminPublicationFormFields: React.FC<AdminPublicationFormFieldsProps> = ({
@@ -52,13 +69,22 @@ const AdminPublicationFormFields: React.FC<AdminPublicationFormFieldsProps> = ({
   // Trường có bắt buộc (khi duyệt) cho loại đang chọn hay không.
   const req = (k: FormFieldKey) => selectedLeafSchema.batBuocForm.includes(k);
   const coMetaMoRong =
-    show('volume') || show('issue') || show('pages') || show('issn') || show('url');
+    show('volume') ||
+    show('issue') ||
+    show('pages') ||
+    show('issn') ||
+    show('url');
 
   // QĐ 1883: yêu cầu minh chứng theo mục lá đang chọn (suy từ cây theo path đã chọn).
-  const selectedPath = Form.useWatch<number[] | undefined>('researchOutputTypePath', form);
+  const selectedPath = Form.useWatch<number[] | undefined>(
+    'researchOutputTypePath',
+    form,
+  );
   const leafEvidence = React.useMemo(
-    () => layNodeTheoPath(researchOutputTree, selectedPath)?.evidenceRequirements ?? null,
-    [researchOutputTree, selectedPath]
+    () =>
+      layNodeTheoPath(researchOutputTree, selectedPath)?.evidenceRequirements ??
+      null,
+    [researchOutputTree, selectedPath],
   );
 
   // Nhãn kèm dấu * đỏ cho trường bắt buộc-khi-duyệt (không chặn lưu nháp).
@@ -92,7 +118,12 @@ const AdminPublicationFormFields: React.FC<AdminPublicationFormFieldsProps> = ({
           <Form.Item
             name="researchOutputTypePath"
             label="Loại kết quả NCKH (danh mục — chọn đến mục lá)"
-            rules={[{ required: true, message: 'Vui lòng chọn mục lá trong cây danh mục' }]}
+            rules={[
+              {
+                required: true,
+                message: 'Vui lòng chọn mục lá trong cây danh mục',
+              },
+            ]}
           >
             <Cascader
               options={buildResearchOutputCascaderOptions(researchOutputTree)}
@@ -107,7 +138,10 @@ const AdminPublicationFormFields: React.FC<AdminPublicationFormFieldsProps> = ({
                   | undefined;
                 const nextRuleKind = last?.ruleKind ?? null;
                 const nextLeafCode = (last?.code as string | undefined) ?? null;
-                const nextSchema = laySchemaTheoMaLa(nextLeafCode, nextRuleKind);
+                const nextSchema = laySchemaTheoMaLa(
+                  nextLeafCode,
+                  nextRuleKind,
+                );
                 onLeafSelect(nextRuleKind, nextLeafCode, nextSchema);
                 // Xoá giá trị các trường bị ẩn ở loại mới (tránh gửi dữ liệu thừa).
                 const canXoa: Array<[FormFieldKey, string]> = [
@@ -125,9 +159,11 @@ const AdminPublicationFormFields: React.FC<AdminPublicationFormFieldsProps> = ({
                   ['url', 'url'],
                 ];
                 for (const [key, field] of canXoa) {
-                  if (!nextSchema.hienThiForm.includes(key)) form.setFieldValue(field, undefined);
+                  if (!nextSchema.hienThiForm.includes(key))
+                    form.setFieldValue(field, undefined);
                 }
-                if (nextRuleKind !== 'MULTIPLY_C') form.setFieldValue('acceptanceGrade', undefined);
+                if (nextRuleKind !== 'MULTIPLY_C')
+                  form.setFieldValue('acceptanceGrade', undefined);
               }}
             />
           </Form.Item>
@@ -136,7 +172,9 @@ const AdminPublicationFormFields: React.FC<AdminPublicationFormFieldsProps> = ({
           <Form.Item
             name="title"
             label="Tiêu đề kết quả NCKH"
-            rules={[{ required: true, message: 'Vui lòng nhập tiêu đề kết quả NCKH' }]}
+            rules={[
+              { required: true, message: 'Vui lòng nhập tiêu đề kết quả NCKH' },
+            ]}
           >
             <Input.TextArea rows={2} placeholder="Nhập tiêu đề đầy đủ" />
           </Form.Item>
@@ -144,7 +182,10 @@ const AdminPublicationFormFields: React.FC<AdminPublicationFormFieldsProps> = ({
 
         {show('journalName') && (
           <Col span={24}>
-            <Form.Item name="journalOrConference" label={nhan('Tên tạp chí / hội thảo', req('journalName'))}>
+            <Form.Item
+              name="journalOrConference"
+              label={nhan('Tên tạp chí / hội thảo', req('journalName'))}
+            >
               <Input placeholder="Tên tạp chí hoặc tên hội thảo/kỷ yếu" />
             </Form.Item>
           </Col>
@@ -164,7 +205,10 @@ const AdminPublicationFormFields: React.FC<AdminPublicationFormFieldsProps> = ({
 
         {show('publishedAt') && (
           <Col span={12}>
-            <Form.Item name="publishedAt" label={nhan('Ngày xuất bản', req('publishedAt'))}>
+            <Form.Item
+              name="publishedAt"
+              label={nhan('Ngày xuất bản', req('publishedAt'))}
+            >
               <DatePicker
                 style={{ width: '100%' }}
                 format="DD/MM/YYYY"
@@ -184,16 +228,27 @@ const AdminPublicationFormFields: React.FC<AdminPublicationFormFieldsProps> = ({
             <Form.Item
               name="acceptanceGrade"
               label={nhan('Xếp loại nghiệm thu', true)}
-              rules={[{ required: true, message: 'Vui lòng chọn xếp loại nghiệm thu đề tài' }]}
+              rules={[
+                {
+                  required: true,
+                  message: 'Vui lòng chọn xếp loại nghiệm thu đề tài',
+                },
+              ]}
             >
-              <Select placeholder="Chọn xếp loại nghiệm thu" options={XEP_LOAI_NGHIEM_THU_OPTIONS} />
+              <Select
+                placeholder="Chọn xếp loại nghiệm thu"
+                options={XEP_LOAI_NGHIEM_THU_OPTIONS}
+              />
             </Form.Item>
           </Col>
         )}
 
         {show('hdgsnnScore') && (
           <Col span={12}>
-            <Form.Item name="hdgsnnScore" label={nhan('Điểm HĐGSNN (quy đổi giờ)', req('hdgsnnScore'))}>
+            <Form.Item
+              name="hdgsnnScore"
+              label={nhan('Điểm HĐGSNN (quy đổi giờ)', req('hdgsnnScore'))}
+            >
               <InputNumber
                 style={{ width: '100%' }}
                 min={0}
@@ -223,7 +278,10 @@ const AdminPublicationFormFields: React.FC<AdminPublicationFormFieldsProps> = ({
 
         {show('qRankUrl') && (
           <Col span={12}>
-            <Form.Item name="qRankUrl" label={nhan('Link mức xếp hạng Q', req('qRankUrl'))}>
+            <Form.Item
+              name="qRankUrl"
+              label={nhan('Link mức xếp hạng Q', req('qRankUrl'))}
+            >
               <Input placeholder="Link Scimago / WoS minh chứng Q" />
             </Form.Item>
           </Col>
@@ -231,7 +289,13 @@ const AdminPublicationFormFields: React.FC<AdminPublicationFormFieldsProps> = ({
 
         {show('reputableListUrl') && (
           <Col span={24}>
-            <Form.Item name="reputableListUrl" label={nhan('Link danh mục tạp chí uy tín', req('reputableListUrl'))}>
+            <Form.Item
+              name="reputableListUrl"
+              label={nhan(
+                'Link danh mục tạp chí uy tín',
+                req('reputableListUrl'),
+              )}
+            >
               <Input placeholder="Link danh mục HĐGSNN / WoS / Scopus" />
             </Form.Item>
           </Col>
@@ -244,7 +308,9 @@ const AdminPublicationFormFields: React.FC<AdminPublicationFormFieldsProps> = ({
               showIcon
               style={{ marginBottom: 8 }}
               message="Minh chứng cần nộp (theo QĐ 1883)"
-              description={<div style={{ whiteSpace: 'pre-line' }}>{leafEvidence}</div>}
+              description={
+                <div style={{ whiteSpace: 'pre-line' }}>{leafEvidence}</div>
+              }
             />
           </Col>
         )}
@@ -266,7 +332,9 @@ const AdminPublicationFormFields: React.FC<AdminPublicationFormFieldsProps> = ({
             <Button
               type="link"
               style={{ paddingLeft: 0 }}
-              onClick={() => onShowAdvancedPubFieldsChange(!showAdvancedPubFields)}
+              onClick={() =>
+                onShowAdvancedPubFieldsChange(!showAdvancedPubFields)
+              }
             >
               {showAdvancedPubFields
                 ? 'Ẩn thông tin bài báo mở rộng'

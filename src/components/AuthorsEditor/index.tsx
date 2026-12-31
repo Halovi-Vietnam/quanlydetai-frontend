@@ -1,8 +1,15 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { EditableProTable } from '@ant-design/pro-components';
-import type { ProColumns } from '@ant-design/pro-components';
-import { Alert, Select, Space, Typography, Tag, Modal, Input, List, Button, Spin, Tabs } from 'antd';
-import type { PublicationAuthor, AffiliationType } from '@/services/api/profilePublications';
+/* eslint-disable eqeqeq -- `== null` ở đây cố ý gộp null và undefined */
+import {
+  PROPOSAL_MEMBER_ROLE_COLOR,
+  PROPOSAL_MEMBER_ROLE_LABEL,
+  PROPOSAL_MEMBER_ROLE_OPTIONS,
+  resolveProposalMemberRole,
+  type ProposalMemberRole,
+} from '@/constants/proposalMemberRole';
+import type {
+  AffiliationType,
+  PublicationAuthor,
+} from '@/services/api/profilePublications';
 import {
   AUTHOR_AFFILIATION_MULTI_OPTIONS,
   AUTHOR_GENDER_OPTIONS,
@@ -12,32 +19,47 @@ import {
   laChuoiTenDonViKhac,
   laMocDonViKhac,
   laTacGiaNhapTay,
-  normalizeAffiliationUnits,
-  normalizeAuthorGender,
-  nhanGioiTinhTacGia,
-  UDN_AFFILIATION_UNITS,
-  normalizePublicationAuthor,
   lookupAuthorProfiles,
   lookupAuthorStudents,
+  nhanGioiTinhTacGia,
+  normalizeAffiliationUnits,
+  normalizeAuthorGender,
+  normalizePublicationAuthor,
+  UDN_AFFILIATION_UNITS,
   type AuthorProfileLookupItem,
   type AuthorStudentLookupItem,
 } from '@/services/api/profilePublications';
 import {
+  formatAuthorLinkedDisplay,
   formatAuthorLookupSubtitle,
   formatAuthorLookupTitle,
-  formatAuthorLinkedDisplay,
 } from '@/utils/authorProfileLookupDisplay';
 import {
   formatStudentLookupSubtitle,
   formatStudentLookupTitle,
 } from '@/utils/authorStudentLookupDisplay';
+import type { ProColumns } from '@ant-design/pro-components';
+import { EditableProTable } from '@ant-design/pro-components';
 import {
-  PROPOSAL_MEMBER_ROLE_COLOR,
-  PROPOSAL_MEMBER_ROLE_LABEL,
-  PROPOSAL_MEMBER_ROLE_OPTIONS,
-  resolveProposalMemberRole,
-  type ProposalMemberRole,
-} from '@/constants/proposalMemberRole';
+  Alert,
+  Button,
+  Input,
+  List,
+  Modal,
+  Select,
+  Space,
+  Spin,
+  Tabs,
+  Tag,
+  Typography,
+} from 'antd';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import './index.less';
 
 const { Text } = Typography;
@@ -88,16 +110,19 @@ function OCoQuanCongTac({
 /** So khớp chủ hồ sơ (API có thể trả profileId kiểu số hoặc client so sánh lỏng) */
 function rowMatchesOwner(
   record: { profileId?: number | null },
-  ownerProfileId?: number
+  ownerProfileId?: number,
 ): boolean {
   if (ownerProfileId == null) return false;
-  return record.profileId != null && Number(record.profileId) === Number(ownerProfileId);
+  return (
+    record.profileId != null &&
+    Number(record.profileId) === Number(ownerProfileId)
+  );
 }
 
 /** Dòng tác giả là chủ hồ sơ đang đăng nhập — chỉ được đổi vai trò (tác giả đầu / liên hệ). */
 function laDongChuDangNhap(
   record: { profileId?: number | null },
-  ownerProfileId?: number
+  ownerProfileId?: number,
 ): boolean {
   return rowMatchesOwner(record, ownerProfileId);
 }
@@ -134,7 +159,8 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
   maxRows,
 }) => {
   const nhanDong = hideRoleColumns ? 'thành viên' : 'tác giả';
-  const nhanThemDong = addRowLabel || (hideRoleColumns ? 'Thêm thành viên' : 'Thêm tác giả');
+  const nhanThemDong =
+    addRowLabel || (hideRoleColumns ? 'Thêm thành viên' : 'Thêm tác giả');
   const editableFormRef = useRef<any>();
   const [editableKeys, setEditableRowKeys] = useState<React.Key[]>([]);
   const [dataSource, setDataSource] = useState<AuthorEditableRow[]>([]);
@@ -153,7 +179,10 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
   const unlinkingRowIdsRef = useRef<Set<string>>(new Set());
   /** Sau chọn NCV: khóa họ tên/profile theo rowKey — chống ProTable onChange đè thành rỗng. */
   const khoaSauChonRef = useRef<
-    Map<string, Pick<AuthorEditableRow, 'fullName' | 'profileId' | 'studentId' | 'gender'>>
+    Map<
+      string,
+      Pick<AuthorEditableRow, 'fullName' | 'profileId' | 'studentId' | 'gender'>
+    >
   >(new Map());
   dataSourceRef.current = dataSource;
 
@@ -173,8 +202,8 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
           m.proposalMemberRole != null
             ? resolveProposalMemberRole(m.proposalMemberRole)
             : !coChuNhiem && idx === 0
-              ? 'PRINCIPAL'
-              : 'MEMBER',
+            ? 'PRINCIPAL'
+            : 'MEMBER',
       }));
     }
     setDataSource(mapped);
@@ -208,7 +237,7 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
         void runLookup(q, tab);
       }, 320);
     },
-    [runLookup]
+    [runLookup],
   );
 
   useEffect(() => {
@@ -221,7 +250,9 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
     const errors: string[] = [];
     const warnings: string[] = [];
 
-    const mainAuthors = dataSource.filter((a) => a.isTopAuthor || a.isCorresponding);
+    const mainAuthors = dataSource.filter(
+      (a) => a.isTopAuthor || a.isCorresponding,
+    );
     const correspondingAuthors = dataSource.filter((a) => a.isCorresponding);
 
     if (!hideRoleColumns && dataSource.length === 0) {
@@ -241,7 +272,9 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
       errors.push(`Thứ tự ${nhanDong} không được trùng`);
     }
 
-    const hasUdnAuthor = dataSource.some((a) => a.affiliationType === 'UDN_ONLY');
+    const hasUdnAuthor = dataSource.some(
+      (a) => a.affiliationType === 'UDN_ONLY',
+    );
     if (dataSource.length > 0 && !hasUdnAuthor) {
       warnings.push(`Không có ${nhanDong} thuộc Đại học Đà Nẵng`);
     }
@@ -255,43 +288,49 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
     }
 
     const udnNoProfile = dataSource.filter(
-      (a) =>
-        a.affiliationType === 'UDN_ONLY' &&
-        laTacGiaNhapTay(a)
+      (a) => a.affiliationType === 'UDN_ONLY' && laTacGiaNhapTay(a),
     );
     if (udnNoProfile.length > 0) {
       warnings.push(
-        `Có ${udnNoProfile.length} dòng cơ quan ĐHĐN chưa liên kết hồ sơ nội bộ — nên bấm “Chọn từ hồ sơ NCV” để gắn profile_id (trừ ${nhanDong} ngoài thật sự không có trong hệ thống).`
+        `Có ${udnNoProfile.length} dòng cơ quan ĐHĐN chưa liên kết hồ sơ nội bộ — nên bấm “Chọn từ hồ sơ NCV” để gắn profile_id (trừ ${nhanDong} ngoài thật sự không có trong hệ thống).`,
       );
     }
 
-    const nhapTayThieuGioiTinh = dataSource.filter((a) => laTacGiaNhapTay(a) && !a.gender);
+    const nhapTayThieuGioiTinh = dataSource.filter(
+      (a) => laTacGiaNhapTay(a) && !a.gender,
+    );
     // Đề xuất / thuyết minh (hideRoleColumns): không hiện cảnh báo giới tính cho đỡ chiếm chỗ
     if (!hideRoleColumns && nhapTayThieuGioiTinh.length > 0) {
       const nhan = 'Tác giả';
       errors.push(
         nhapTayThieuGioiTinh.length === 1
-          ? `${nhan} "${nhapTayThieuGioiTinh[0].fullName?.trim() || 'nhập tay'}" cần chọn giới tính`
-          : `Có ${nhapTayThieuGioiTinh.length} ${nhanDong} nhập tay chưa chọn giới tính`
+          ? `${nhan} "${
+              nhapTayThieuGioiTinh[0].fullName?.trim() || 'nhập tay'
+            }" cần chọn giới tính`
+          : `Có ${nhapTayThieuGioiTinh.length} ${nhanDong} nhập tay chưa chọn giới tính`,
       );
     }
 
     // Tổng % đóng góp phải bằng 100% khi đã nhập tỉ lệ.
     if (showContribution) {
       const tongPhanTram = dataSource.reduce(
-        (s, a) => s + (a.contributionPercent != null ? Number(a.contributionPercent) : 0),
-        0
+        (s, a) =>
+          s +
+          (a.contributionPercent != null ? Number(a.contributionPercent) : 0),
+        0,
       );
       if (tongPhanTram > 0 && Math.abs(tongPhanTram - 100) > 0.01) {
         errors.push(
-          `Tổng tỉ lệ % đóng góp của các ${nhanDong} phải bằng 100% (hiện ${tongPhanTram}%)`
+          `Tổng tỉ lệ % đóng góp của các ${nhanDong} phải bằng 100% (hiện ${tongPhanTram}%)`,
         );
       }
     }
 
     // Đề xuất đề tài: đúng 1 Chủ nhiệm; tối đa 1 Thư ký
     if (hideRoleColumns && dataSource.length > 0) {
-      const roles = dataSource.map((a) => resolveProposalMemberRole(a.proposalMemberRole));
+      const roles = dataSource.map((a) =>
+        resolveProposalMemberRole(a.proposalMemberRole),
+      );
       const soChuNhiem = roles.filter((r) => r === 'PRINCIPAL').length;
       const soThuKy = roles.filter((r) => r === 'SECRETARY').length;
       if (soChuNhiem !== 1) {
@@ -307,17 +346,28 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
     }
 
     return { errors, warnings, n, p, isValid: errors.length === 0 };
-  }, [dataSource, ownerProfileId, showContribution, hideRoleColumns, nhanDong, maxRows]);
+  }, [
+    dataSource,
+    ownerProfileId,
+    showContribution,
+    hideRoleColumns,
+    nhanDong,
+    maxRows,
+  ]);
 
   /** Tìm dòng tương ứng trước đó: ưu id (cả so khớp chuỗi), rồi profileId, rồi STT — tránh mất merge khi Pro Table đổi kiểu key hoặc gửi form rỗng. */
-  function timDongTuongUng(prevDs: AuthorEditableRow[], row: AuthorEditableRow): AuthorEditableRow | undefined {
+  function timDongTuongUng(
+    prevDs: AuthorEditableRow[],
+    row: AuthorEditableRow,
+  ): AuthorEditableRow | undefined {
     const byId = prevDs.find((p) => p.id === row.id);
     if (byId) return byId;
     const byIdStr = prevDs.find((p) => String(p.id) === String(row.id));
     if (byIdStr) return byIdStr;
     if (row.profileId != null && Number(row.profileId) > 0) {
       const byProf = prevDs.find(
-        (p) => p.profileId != null && Number(p.profileId) === Number(row.profileId)
+        (p) =>
+          p.profileId != null && Number(p.profileId) === Number(row.profileId),
       );
       if (byProf) return byProf;
     }
@@ -327,7 +377,7 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
   /** Gộp dòng mới từ Pro Table với bản trước: không mất họ tên / profile_id sau khi chọn NCV nếu bản sau trả ô trống. */
   function mergeBangTacGia(
     prevDs: AuthorEditableRow[],
-    incoming: AuthorEditableRow[]
+    incoming: AuthorEditableRow[],
   ): AuthorEditableRow[] {
     return incoming.map((row) => {
       const prevRow = timDongTuongUng(prevDs, row);
@@ -339,7 +389,8 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
           isTopAuthor: next.isTopAuthor,
           isCorresponding: next.isCorresponding,
           contributionPercent: next.contributionPercent,
-          proposalMemberRole: next.proposalMemberRole ?? prevRow.proposalMemberRole,
+          proposalMemberRole:
+            next.proposalMemberRole ?? prevRow.proposalMemberRole,
         };
       }
       const khoaKey = String(row.id ?? prevRow?.id ?? '');
@@ -354,14 +405,22 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
         const tenCu = String(prevRow.fullName ?? '').trim();
         // ProTable thoát edit / form lồng có thể gửi fullName rỗng — giữ bản đã chọn NCV.
         if (!tenMoi && tenCu) next = { ...next, fullName: prevRow.fullName };
-        if (!vuaBoLienKet && next.profileId == null && prevRow.profileId != null) {
+        if (
+          !vuaBoLienKet &&
+          next.profileId == null &&
+          prevRow.profileId != null
+        ) {
           next = {
             ...next,
             profileId: prevRow.profileId,
             fullName: tenMoi || prevRow.fullName,
           };
         }
-        if (!vuaBoLienKet && next.studentId == null && prevRow.studentId != null) {
+        if (
+          !vuaBoLienKet &&
+          next.studentId == null &&
+          prevRow.studentId != null
+        ) {
           next = {
             ...next,
             studentId: prevRow.studentId,
@@ -373,10 +432,15 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
         }
       }
       const legacyAff: AffiliationType =
-        next.affiliationType === 'UDN_ONLY' || next.affiliationType === 'MIXED' || next.affiliationType === 'OUTSIDE'
+        next.affiliationType === 'UDN_ONLY' ||
+        next.affiliationType === 'MIXED' ||
+        next.affiliationType === 'OUTSIDE'
           ? next.affiliationType
           : 'OUTSIDE';
-      const affiliationUnits = normalizeAffiliationUnits(next.affiliationUnits, legacyAff);
+      const affiliationUnits = normalizeAffiliationUnits(
+        next.affiliationUnits,
+        legacyAff,
+      );
       const affiliationType = deriveAffiliationTypeFromUnits(affiliationUnits);
       return {
         ...next,
@@ -394,9 +458,9 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
       let clientRowKey = rest.clientRowKey;
       if (typeof id === 'number' && Number.isFinite(id)) nid = id;
       else if (typeof id === 'string' && /^\d+$/.test(id)) nid = Number(id);
-      else if (typeof id === 'string' && id.startsWith('new-')) clientRowKey = id;
-      const { clientRowKey: _k, ...r } = rest;
-      return { ...r, id: nid, clientRowKey };
+      else if (typeof id === 'string' && id.startsWith('new-'))
+        clientRowKey = id;
+      return { ...rest, id: nid, clientRowKey };
     }) as PublicationAuthor[];
   }
 
@@ -471,14 +535,24 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
     if (!ten) return '—';
     if (record.profileId != null) {
       const id = String(record.profileId);
-      if (ten === id || ten.startsWith(`${id} `) || ten.startsWith(`${id}·`) || ten.startsWith(`${id} ·`)) {
+      if (
+        ten === id ||
+        ten.startsWith(`${id} `) ||
+        ten.startsWith(`${id}·`) ||
+        ten.startsWith(`${id} ·`)
+      ) {
         return ten;
       }
       return `${id} · ${ten}`;
     }
     if (record.studentId != null) {
       const id = String(record.studentId);
-      if (ten === id || ten.startsWith(`${id} `) || ten.startsWith(`${id}·`) || ten.startsWith(`${id} ·`)) {
+      if (
+        ten === id ||
+        ten.startsWith(`${id} `) ||
+        ten.startsWith(`${id}·`) ||
+        ten.startsWith(`${id} ·`)
+      ) {
         return ten;
       }
       return `${id} · ${ten}`;
@@ -519,7 +593,7 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
     const newData = dataSourceRef.current.map((r) =>
       String(r.id) === rowKey
         ? { ...r, profileId: null, studentId: null, gender: null }
-        : r
+        : r,
     );
     editableFormRef.current?.setRowData?.(record.id, {
       profileId: null,
@@ -541,7 +615,9 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
       </Text>
       <Input.Search
         placeholder={
-          tab === 'staff' ? 'Ví dụ: Nguyễn, @udn, Khoa CNTT…' : 'Ví dụ: Nguyễn, 1022…, CNTT…'
+          tab === 'staff'
+            ? 'Ví dụ: Nguyễn, @udn, Khoa CNTT…'
+            : 'Ví dụ: Nguyễn, 1022…, CNTT…'
         }
         allowClear
         value={lookupQuery}
@@ -559,7 +635,9 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
             dataSource={lookupResults as AuthorProfileLookupItem[]}
             locale={{
               emptyText:
-                lookupQuery.trim().length < 2 ? 'Nhập ít nhất 2 ký tự để tìm' : 'Không có kết quả',
+                lookupQuery.trim().length < 2
+                  ? 'Nhập ít nhất 2 ký tự để tìm'
+                  : 'Không có kết quả',
             }}
             renderItem={(item) => (
               <List.Item
@@ -578,10 +656,15 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
             dataSource={lookupResults as AuthorStudentLookupItem[]}
             locale={{
               emptyText:
-                lookupQuery.trim().length < 2 ? 'Nhập ít nhất 2 ký tự để tìm' : 'Không có kết quả',
+                lookupQuery.trim().length < 2
+                  ? 'Nhập ít nhất 2 ký tự để tìm'
+                  : 'Không có kết quả',
             }}
             renderItem={(item) => (
-              <List.Item style={{ cursor: 'pointer' }} onClick={() => applyStudentPick(item)}>
+              <List.Item
+                style={{ cursor: 'pointer' }}
+                onClick={() => applyStudentPick(item)}
+              >
                 <List.Item.Meta
                   title={formatStudentLookupTitle(item)}
                   description={formatStudentLookupSubtitle(item)}
@@ -610,7 +693,15 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
     const tuHeThong = !laTacGiaNhapTay(record);
     return (
       <Space direction="vertical" size={0}>
-        <Tag color={record.gender === 'FEMALE' ? 'magenta' : record.gender === 'MALE' ? 'blue' : 'default'}>
+        <Tag
+          color={
+            record.gender === 'FEMALE'
+              ? 'magenta'
+              : record.gender === 'MALE'
+              ? 'blue'
+              : 'default'
+          }
+        >
           {label}
         </Tag>
         {tuHeThong && (
@@ -645,7 +736,9 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
       // Đã gắn hồ sơ NCV/SV: không dùng Input (hay bị trống) — hiện tên bằng render.
       editable: (_, record) => {
         const live =
-          dataSourceRef.current.find((r) => String(r.id) === String(record?.id)) || record;
+          dataSourceRef.current.find(
+            (r) => String(r.id) === String(record?.id),
+          ) || record;
         return choPhepSuaThongTin(live) && laTacGiaNhapTay(live);
       },
       formItemProps: {
@@ -659,7 +752,9 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
       /** Hiển thị: ID · học hàm · học vị · họ tên (đã liên kết) hoặc đúng như nhập tay */
       render: (_, record) => {
         const live =
-          dataSourceRef.current.find((r) => String(r.id) === String(record.id)) || record;
+          dataSourceRef.current.find(
+            (r) => String(r.id) === String(record.id),
+          ) || record;
         return (
           <Space direction="vertical" size={4} style={{ width: '100%' }}>
             <Text strong>{nhanHienThiHoTen(live)}</Text>
@@ -698,7 +793,9 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
       renderFormItem: (_, { defaultRender, record }) => {
         const live =
           (record &&
-            dataSourceRef.current.find((r) => String(r.id) === String(record.id))) ||
+            dataSourceRef.current.find(
+              (r) => String(r.id) === String(record.id),
+            )) ||
           record;
         // Đã chọn hồ sơ: hiện tên (không Input trống).
         if (live && !laTacGiaNhapTay(live)) {
@@ -758,7 +855,9 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
       width: 110,
       // Đề xuất/thuyết minh: GT chỉ từ hồ sơ liên kết; ngoài hệ thống để trống (không chọn tay)
       editable: (_, record) =>
-        !hideRoleColumns && choPhepSuaThongTin(record) && laTacGiaNhapTay(record),
+        !hideRoleColumns &&
+        choPhepSuaThongTin(record) &&
+        laTacGiaNhapTay(record),
       fieldProps: {
         options: AUTHOR_GENDER_OPTIONS,
         placeholder: 'Chọn',
@@ -854,10 +953,16 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
           { required: true, message: 'Chọn cơ quan công tác' },
           {
             validator: async (_, value: unknown) => {
-              const ds = Array.isArray(value) ? value.map((v) => String(v)) : [];
+              const ds = Array.isArray(value)
+                ? value.map((v) => String(v))
+                : [];
               const chon = ds.filter((v) => !laChuoiTenDonViKhac(v));
-              if (chon.length === 0) throw new Error('Cần chọn ít nhất 1 đơn vị');
-              if (chon.some((v) => laMocDonViKhac(v)) && !docTenDonViKhac(ds).trim()) {
+              if (chon.length === 0)
+                throw new Error('Cần chọn ít nhất 1 đơn vị');
+              if (
+                chon.some((v) => laMocDonViKhac(v)) &&
+                !docTenDonViKhac(ds).trim()
+              ) {
                 throw new Error('Nhập tên đơn vị khác');
               }
             },
@@ -866,9 +971,15 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
       },
       renderFormItem: () => <OCoQuanCongTac />,
       render: (_, record) => {
-        if (!Array.isArray(record.affiliationUnits) || record.affiliationUnits.length === 0) return '-';
+        if (
+          !Array.isArray(record.affiliationUnits) ||
+          record.affiliationUnits.length === 0
+        )
+          return '-';
         const tenKhac = docTenDonViKhac(record.affiliationUnits);
-        const hien = record.affiliationUnits.filter((u) => !laChuoiTenDonViKhac(u));
+        const hien = record.affiliationUnits.filter(
+          (u) => !laChuoiTenDonViKhac(u),
+        );
         return (
           <Space size={[4, 4]} wrap>
             {hien.map((u) => {
@@ -885,7 +996,11 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
                     maxWidth: '100%',
                   }}
                 >
-                  {laKhac ? (tenKhac.trim() ? `Đơn vị khác: ${tenKhac.trim()}` : u) : u}
+                  {laKhac
+                    ? tenKhac.trim()
+                      ? `Đơn vị khác: ${tenKhac.trim()}`
+                      : u
+                    : u}
                 </Tag>
               );
             })}
@@ -902,7 +1017,13 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
             width: 130,
             // Tỉ lệ % được phép sửa cả với dòng chủ hồ sơ đang đăng nhập (chỉ cần không bị disable).
             editable: () => !disabled,
-            fieldProps: { min: 0, max: 100, step: 1, precision: 0, placeholder: 'VD: 50' },
+            fieldProps: {
+              min: 0,
+              max: 100,
+              step: 1,
+              precision: 0,
+              placeholder: 'VD: 50',
+            },
             render: (_, record) =>
               record.contributionPercent != null ? (
                 <Tag color="gold">{record.contributionPercent}%</Tag>
@@ -935,8 +1056,12 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
             handleDataChange(newData);
           }}
           style={{
-            color: rowMatchesOwner(record, ownerProfileId) ? '#d9d9d9' : '#ff4d4f',
-            cursor: rowMatchesOwner(record, ownerProfileId) ? 'not-allowed' : 'pointer',
+            color: rowMatchesOwner(record, ownerProfileId)
+              ? '#d9d9d9'
+              : '#ff4d4f',
+            cursor: rowMatchesOwner(record, ownerProfileId)
+              ? 'not-allowed'
+              : 'pointer',
           }}
         >
           {rowMatchesOwner(record, ownerProfileId) ? 'Không thể xóa' : 'Xóa'}
@@ -954,8 +1079,8 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
             validation.errors.length === 1
               ? validation.errors[0]
               : hideRoleColumns
-                ? 'Lỗi danh sách thành viên'
-                : 'Lỗi danh sách tác giả'
+              ? 'Lỗi danh sách thành viên'
+              : 'Lỗi danh sách tác giả'
           }
           description={
             validation.errors.length === 1 ? undefined : (
@@ -1003,13 +1128,20 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
                   const maxOrder =
                     dataSource.length === 0
                       ? 0
-                      : Math.max(...dataSource.map((r) => (Number.isFinite(Number(r.authorOrder)) ? Number(r.authorOrder) : 0)));
+                      : Math.max(
+                          ...dataSource.map((r) =>
+                            Number.isFinite(Number(r.authorOrder))
+                              ? Number(r.authorOrder)
+                              : 0,
+                          ),
+                        );
                   // Dòng đầu đề xuất → Chủ nhiệm; các dòng sau → Thành viên
-                  const vaiTroMacDinh: ProposalMemberRole | undefined = hideRoleColumns
-                    ? dataSource.length === 0
-                      ? 'PRINCIPAL'
-                      : 'MEMBER'
-                    : undefined;
+                  const vaiTroMacDinh: ProposalMemberRole | undefined =
+                    hideRoleColumns
+                      ? dataSource.length === 0
+                        ? 'PRINCIPAL'
+                        : 'MEMBER'
+                      : undefined;
                   return {
                     id: key,
                     clientRowKey: key,
@@ -1020,7 +1152,9 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
                     authorOrder: maxOrder + 1,
                     isTopAuthor: false,
                     isCorresponding: false,
-                    ...(vaiTroMacDinh ? { proposalMemberRole: vaiTroMacDinh } : {}),
+                    ...(vaiTroMacDinh
+                      ? { proposalMemberRole: vaiTroMacDinh }
+                      : {}),
                     affiliationUnits: [UDN_AFFILIATION_UNITS[0]],
                     affiliationType: 'UDN_ONLY' as AffiliationType,
                     isMultiAffiliationOutsideUdn: false,
@@ -1036,10 +1170,15 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
           onChange: setEditableRowKeys,
           saveText: 'Lưu',
           cancelText: 'Hủy',
-          actionRender: (_row, _config, defaultDom) => [defaultDom.save, defaultDom.cancel],
+          actionRender: (_row, _config, defaultDom) => [
+            defaultDom.save,
+            defaultDom.cancel,
+          ],
           onSave: async (rowKey, row) => {
             if (laDongChuDangNhap(row as AuthorEditableRow, ownerProfileId)) {
-              const prev = dataSourceRef.current.find((r) => String(r.id) === String(rowKey));
+              const prev = dataSourceRef.current.find(
+                (r) => String(r.id) === String(rowKey),
+              );
               if (prev) {
                 const edited = row as AuthorEditableRow;
                 return {
@@ -1047,7 +1186,8 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
                   isTopAuthor: edited.isTopAuthor,
                   isCorresponding: edited.isCorresponding,
                   contributionPercent: edited.contributionPercent,
-                  proposalMemberRole: edited.proposalMemberRole ?? prev.proposalMemberRole,
+                  proposalMemberRole:
+                    edited.proposalMemberRole ?? prev.proposalMemberRole,
                 };
               }
             }
@@ -1055,14 +1195,17 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
           },
         }}
         rowClassName={(record) =>
-          laDongChuDangNhap(record, ownerProfileId) ? 'authors-editor-owner-row' : ''
+          laDongChuDangNhap(record, ownerProfileId)
+            ? 'authors-editor-owner-row'
+            : ''
         }
         bordered
         size="small"
       />
       {maxRows != null ? (
         <div style={{ marginTop: 8, color: '#8c8c8c', fontSize: 13 }}>
-          {dataSource.length}/{maxRows} {nhanDong}. Hết chỗ thì không thêm được nữa.
+          {dataSource.length}/{maxRows} {nhanDong}. Hết chỗ thì không thêm được
+          nữa.
         </div>
       ) : null}
 
