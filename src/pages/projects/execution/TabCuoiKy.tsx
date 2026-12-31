@@ -12,7 +12,6 @@ import {
   hoSoCuoiKy,
   luuBienBan,
   luuGiaiTrinh,
-  moLaiBienBanCuoiKy,
   quyetDinhKhongDat,
   taiBanGiaiTrinh,
   xacNhanGiaiTrinh,
@@ -43,6 +42,7 @@ import {
 import dayjs from 'dayjs';
 import { useEffect, useMemo, useState } from 'react';
 import { ChonTep } from './ChonTep';
+import { hoiMoLaiBienBan } from './hoiMoLaiBienBan';
 import { PanelHoiDongDgck } from './PanelHoiDongDgck';
 import { PanelQuyetToan } from './PanelQuyetToan';
 import { PanelThanhLy } from './PanelThanhLy';
@@ -952,33 +952,13 @@ export function TabCuoiKy({
       )}
       {hs.minutesLocked && laAdmin && chi('danhgia') && (
         <Button
-          onClick={() => {
-            let reason = '';
-            Modal.confirm({
-              title: 'Mở lại biên bản',
-              okText: 'Mở lại',
-              cancelText: 'Hủy',
-              content: (
-                <Input.TextArea
-                  rows={3}
-                  placeholder="Lý do (tối thiểu 5 ký tự)"
-                  onChange={(e) => {
-                    reason = e.target.value;
-                  }}
-                />
-              ),
-              onOk: async () => {
-                if (reason.trim().length < 5) {
-                  message.warning('Lý do tối thiểu 5 ký tự');
-                  return Promise.reject();
-                }
-                await moLaiBienBanCuoiKy(outlineId, reason.trim());
-                onXong('Đã mở lại biên bản');
-                await tai();
-                onDaMoLai?.();
-              },
-            });
-          }}
+          onClick={() =>
+            hoiMoLaiBienBan(outlineId, async () => {
+              onXong('Đã mở lại biên bản');
+              await tai();
+              onDaMoLai?.();
+            })
+          }
         >
           Mở lại biên bản
         </Button>

@@ -2,6 +2,7 @@
  * Theo dõi phiếu ĐGCK — PKH / Thư ký xem tiến độ nộp phiếu trước khi họp.
  */
 import { NHAN_TRIEN_KHAI, NHAN_VAI_TRO_HD } from '@/constants/module56';
+import { hoiMoLaiBienBan } from '@/pages/projects/execution/hoiMoLaiBienBan';
 import {
   danhSachTheoDoiPhieuDgck,
   type TheoDoiPhieuDgck,
@@ -15,7 +16,7 @@ import {
   UserOutlined,
 } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
-import { history } from '@umijs/max';
+import { history, useAccess } from '@umijs/max';
 import {
   Avatar,
   Button,
@@ -53,6 +54,7 @@ function mauTienDo(pct: number, du: boolean, khoa: boolean) {
 }
 
 const TrackingListPage: React.FC = () => {
+  const access = useAccess();
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<TheoDoiPhieuDgck[]>([]);
   const [boLoc, setBoLoc] = useState<BoLoc>('ALL');
@@ -226,6 +228,8 @@ const TrackingListPage: React.FC = () => {
             description={
               rows.length
                 ? 'Không có nhiệm vụ khớp bộ lọc.'
+                : access.canManageBackup
+                ? 'Không có biên bản nào mở lại được.'
                 : 'Chưa có hội đồng ĐGCK nào để theo dõi (chỉ PKH hoặc Thư ký HĐ).'
             }
           />
@@ -298,16 +302,32 @@ const TrackingListPage: React.FC = () => {
                           </Tag>
                         )}
                       </Space>
-                      <Button
-                        type="primary"
-                        onClick={() =>
-                          history.push(
-                            `/projects/final-eval/tracking/${r.outlineId}`,
-                          )
-                        }
-                      >
-                        Xem chi tiết
-                      </Button>
+                      <Space>
+                        {r.canReopenMinutes ? (
+                          <Button
+                            onClick={() =>
+                              hoiMoLaiBienBan(r.outlineId, () => {
+                                message.success('Đã mở lại biên bản');
+                                return load();
+                              })
+                            }
+                          >
+                            Mở lại biên bản
+                          </Button>
+                        ) : null}
+                        {r.members.length ? (
+                          <Button
+                            type="primary"
+                            onClick={() =>
+                              history.push(
+                                `/projects/final-eval/tracking/${r.outlineId}`,
+                              )
+                            }
+                          >
+                            Xem chi tiết
+                          </Button>
+                        ) : null}
+                      </Space>
                     </Space>
 
                     <Title

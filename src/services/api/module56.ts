@@ -662,6 +662,8 @@ export type TheoDoiPhieuDgck = {
   duPhieu: boolean;
   myRole: string | null;
   isPkhViewer: boolean;
+  /** Quản trị mở lại được biên bản đã khóa */
+  canReopenMinutes: boolean;
   members: ThanhVienTheoDoiPhieuDgck[];
   detailPath: string;
 };
