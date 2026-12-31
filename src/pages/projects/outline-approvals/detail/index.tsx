@@ -6,6 +6,7 @@ import {
   bghRejectOutline,
   getOutlineApprovalDossier,
   hcPublishOutlineDecision,
+  OUTLINE_VERSION_TYPE_LABEL,
   type OutlineApprovalDossier,
 } from '@/services/api/projectOutlineApprovals';
 import { COUNCIL_CONCLUSION_OPTIONS } from '@/services/api/projectOutlineDefenses';
@@ -18,8 +19,8 @@ import { resolvePublicAssetUrl } from '@/utils/publicAssetUrl';
 import {
   ArrowLeftOutlined,
   CheckCircleOutlined,
-  DiffOutlined,
   CloseCircleOutlined,
+  DiffOutlined,
   FilePdfOutlined,
   FileProtectOutlined,
   HistoryOutlined,
@@ -34,6 +35,7 @@ import {
   Form,
   Input,
   InputNumber,
+  message,
   Modal,
   Row,
   Space,
@@ -41,18 +43,18 @@ import {
   Table,
   Tag,
   Typography,
-  message,
 } from 'antd';
 import dayjs from 'dayjs';
 import { useCallback, useEffect, useState } from 'react';
-import VersionDiffModal from './VersionDiffModal';
 import '../outline-approvals.less';
+import VersionDiffModal from './VersionDiffModal';
 
 const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
 
 function formatSize(bytes?: number | null) {
-  if (bytes == null || !Number.isFinite(bytes)) return '—';
+  if (bytes === null || bytes === undefined || !Number.isFinite(bytes))
+    return '—';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
@@ -77,9 +79,10 @@ const OutlineApprovalDetailPage: React.FC = () => {
     try {
       const res = await getOutlineApprovalDossier(outlineId);
       setData(res.data || null);
-      if (res.data?.outline?.requestedBudget != null) {
+      if ((res.data?.outline?.requestedBudget ?? null) !== null) {
         approveForm.setFieldsValue({
-          approvedBudget: res.data.outline.approvedBudget ?? res.data.outline.requestedBudget,
+          approvedBudget:
+            res.data.outline.approvedBudget ?? res.data.outline.requestedBudget,
           note: res.data.outline.bghDecisionNote || '',
         });
       }
@@ -146,7 +149,8 @@ const OutlineApprovalDetailPage: React.FC = () => {
   const moModule5TonDong = () => {
     Modal.confirm({
       title: 'Mở Module 5 cho hồ sơ tồn đọng?',
-      content: 'Hồ sơ đã được BGH ký (flow cũ). Xác nhận để mở Module 5 và sinh dự thảo hợp đồng.',
+      content:
+        'Hồ sơ đã được BGH ký (flow cũ). Xác nhận để mở Module 5 và sinh dự thảo hợp đồng.',
       okText: 'Mở Module 5',
       onOk: async () => {
         setSaving(true);
@@ -173,10 +177,7 @@ const OutlineApprovalDetailPage: React.FC = () => {
       extra={
         <Space>
           {((data?.versions || []).length >= 2 || !!data?.revisionDiff) && (
-            <Button
-              icon={<DiffOutlined />}
-              onClick={() => setDiffOpen(true)}
-            >
+            <Button icon={<DiffOutlined />} onClick={() => setDiffOpen(true)}>
               So sánh phiên bản
             </Button>
           )}
@@ -218,7 +219,8 @@ const OutlineApprovalDetailPage: React.FC = () => {
             <div className="oa-stat">
               <div className="oa-stat__label">Điểm TB BM.05a</div>
               <div className="oa-stat__value">
-                {data.appraisal.averageScore != null
+                {data.appraisal.averageScore !== null &&
+                data.appraisal.averageScore !== undefined
                   ? Number(data.appraisal.averageScore).toFixed(2)
                   : '—'}
               </div>
@@ -232,7 +234,7 @@ const OutlineApprovalDetailPage: React.FC = () => {
             <div className="oa-stat">
               <div className="oa-stat__label">Kinh phí được duyệt</div>
               <div className="oa-stat__value">
-                {o.approvedBudget != null
+                {o.approvedBudget !== null && o.approvedBudget !== undefined
                   ? formatVnd(Number(o.approvedBudget))
                   : 'Chưa có'}
               </div>
@@ -274,7 +276,9 @@ const OutlineApprovalDetailPage: React.FC = () => {
                   <span>
                     KP duyệt: {formatVnd(Number(o.approvedBudget || 0))}
                   </span>
-                  <a onClick={() => history.push(`/projects/execution/${o.id}`)}>
+                  <a
+                    onClick={() => history.push(`/projects/execution/${o.id}`)}
+                  >
                     Mở Module 5
                   </a>
                 </Space>
@@ -359,7 +363,8 @@ const OutlineApprovalDetailPage: React.FC = () => {
                   <span>
                     <HistoryOutlined /> Lịch sử chỉnh sửa / phiên bản
                   </span>
-                  {((data.versions || []).length >= 2 || !!data.revisionDiff) && (
+                  {((data.versions || []).length >= 2 ||
+                    !!data.revisionDiff) && (
                     <Button
                       size="small"
                       type="primary"
@@ -379,18 +384,30 @@ const OutlineApprovalDetailPage: React.FC = () => {
                 ) : (
                   data.versions.map((v) => (
                     <div key={v.id} className="oa-version">
-                      <Space direction="vertical" size={2} style={{ width: '100%' }}>
+                      <Space
+                        direction="vertical"
+                        size={2}
+                        style={{ width: '100%' }}
+                      >
                         <Space wrap>
                           <Tag>
-                            v{v.versionNo} · {v.versionType}
+                            v{v.versionNo} ·{' '}
+                            {OUTLINE_VERSION_TYPE_LABEL[v.versionType] ||
+                              v.versionType}
                           </Tag>
                           {v.outlineFileUrl && (
-                            <a href={v.outlineFileUrl} target="_blank" rel="noreferrer">
+                            <a
+                              href={v.outlineFileUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
                               File
                             </a>
                           )}
                         </Space>
-                        <Text ellipsis={{ tooltip: v.fileName || undefined }}>{v.fileName || '—'}</Text>
+                        <Text ellipsis={{ tooltip: v.fileName || undefined }}>
+                          {v.fileName || '—'}
+                        </Text>
                         <Text type="secondary" style={{ fontSize: 12 }}>
                           {formatSize(v.fileSize)} ·{' '}
                           {v.uploadedAt
@@ -451,15 +468,13 @@ const OutlineApprovalDetailPage: React.FC = () => {
                     <SafetyCertificateOutlined /> Kết quả ký BGH
                   </div>
                   <Paragraph style={{ marginBottom: 4 }}>
-                    Ký lúc:{' '}
-                    {dayjs(o.bghSignedAt).format('HH:mm DD/MM/YYYY')}
+                    Ký lúc: {dayjs(o.bghSignedAt).format('HH:mm DD/MM/YYYY')}
                   </Paragraph>
                   {o.bghDecisionNote && (
                     <Paragraph type="secondary">{o.bghDecisionNote}</Paragraph>
                   )}
                 </div>
               )}
-
             </Col>
           </Row>
 
@@ -529,7 +544,12 @@ const OutlineApprovalDetailPage: React.FC = () => {
                 />
               </Form.Item>
               <Form.Item name="note" label="Ghi chú">
-                <TextArea rows={3} maxLength={2000} showCount placeholder="Ghi chú phê duyệt..." />
+                <TextArea
+                  rows={3}
+                  maxLength={2000}
+                  showCount
+                  placeholder="Ghi chú phê duyệt..."
+                />
               </Form.Item>
             </Form>
           </Modal>

@@ -3,6 +3,12 @@
  */
 import { ApiResponse, get, post } from '../request';
 
+/** Nhãn loại phiên bản thuyết minh (project_outline_versions.version_type) */
+export const OUTLINE_VERSION_TYPE_LABEL: Record<string, string> = {
+  BASELINE_AFTER_DEFENSE: 'Bản gốc (HĐ đã đánh giá)',
+  REVISION_SUBMITTED: 'Bản hoàn thiện',
+};
+
 export type OutlineApprovalListItem = {
   id: number;
   code: string;
@@ -73,7 +79,9 @@ export type OutlineApprovalDossier = {
   permissions?: { canBgh: boolean; canHc: boolean };
 };
 
-export async function listOutlineApprovals(scope: 'bgh' | 'hc' | 'done' = 'bgh') {
+export async function listOutlineApprovals(
+  scope: 'bgh' | 'hc' | 'done' = 'bgh',
+) {
   return get<ApiResponse<OutlineApprovalListItem[]>>(
     '/api/project-outline-approvals',
     { scope },

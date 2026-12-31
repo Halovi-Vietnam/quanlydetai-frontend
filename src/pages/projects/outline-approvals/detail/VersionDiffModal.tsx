@@ -1,4 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { OUTLINE_VERSION_TYPE_LABEL } from '@/services/api/projectOutlineApprovals';
+import {
+  getOutlineRevisionDiff,
+  type OutlineFieldDiff,
+  type OutlineFileDiff,
+} from '@/services/api/projectOutlines';
+import { resolvePublicAssetUrl } from '@/utils/publicAssetUrl';
+import {
+  DiffOutlined,
+  FileTextOutlined,
+  SwapRightOutlined,
+} from '@ant-design/icons';
 import {
   Badge,
   Button,
@@ -14,14 +25,8 @@ import {
   message,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { DiffOutlined, FileTextOutlined, SwapRightOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import {
-  getOutlineRevisionDiff,
-  type OutlineFieldDiff,
-  type OutlineFileDiff,
-} from '@/services/api/projectOutlines';
-import { resolvePublicAssetUrl } from '@/utils/publicAssetUrl';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 const { Text } = Typography;
 
@@ -125,13 +130,17 @@ function renderGiaTriDiff(val: string, field: string): React.ReactNode {
   // Hiển thị thân thiện cho dữ liệu JSON (Sản phẩm dự kiến, Tiến độ, Thành viên, ...)
   const parsed = thuParseJson(val);
   if (Array.isArray(parsed)) {
-    if (parsed.length === 0) return <Text type="secondary">Không có mục nào</Text>;
+    if (parsed.length === 0)
+      return <Text type="secondary">Không có mục nào</Text>;
     return (
       <Space direction="vertical" size={6} style={{ width: '100%' }}>
         {parsed.map((item, idx) => {
           if (item && typeof item === 'object' && !Array.isArray(item)) {
-            const entries = Object.entries(item as Record<string, unknown>).filter(
-              ([, v]) => v !== null && v !== undefined && String(v).trim() !== '',
+            const entries = Object.entries(
+              item as Record<string, unknown>,
+            ).filter(
+              ([, v]) =>
+                v !== null && v !== undefined && String(v).trim() !== '',
             );
             return (
               <div
@@ -153,8 +162,8 @@ function renderGiaTriDiff(val: string, field: string): React.ReactNode {
                       {TRUONG_TIEN_TE.has(k) && /^\d+(\.\d+)?$/.test(String(v))
                         ? dinhDangTien(v)
                         : typeof v === 'object'
-                          ? JSON.stringify(v)
-                          : lamSachChu(String(v))}
+                        ? JSON.stringify(v)
+                        : lamSachChu(String(v))}
                     </span>
                   </div>
                 ))}
@@ -182,7 +191,9 @@ function renderGiaTriDiff(val: string, field: string): React.ReactNode {
           <div key={k} style={{ fontSize: 13 }}>
             <Text type="secondary">{NHAN_TRUONG_JSON[k] || k}: </Text>
             <span>
-              {typeof v === 'object' ? JSON.stringify(v) : lamSachChu(String(v))}
+              {typeof v === 'object'
+                ? JSON.stringify(v)
+                : lamSachChu(String(v))}
             </span>
           </div>
         ))}
@@ -228,7 +239,12 @@ const NHOM_TAB_SO_SANH: Array<{
   {
     key: 'kinh-phi-thuc-hien',
     label: 'Kinh phí thực hiện',
-    fields: ['requestedBudget', 'fundingBreakdown', 'budgetMatrix', 'budgetLines'],
+    fields: [
+      'requestedBudget',
+      'fundingBreakdown',
+      'budgetMatrix',
+      'budgetLines',
+    ],
   },
   {
     key: 'noi-dung-khac',
@@ -273,7 +289,9 @@ const VersionDiffModal: React.FC<VersionDiffModalProps> = ({
         setDiffs(res.data?.diffs || []);
         setFileDiff(res.data?.fileDiff || null);
       } catch (e: any) {
-        message.error(e?.data?.message || e?.message || 'Không tải được so sánh phiên bản');
+        message.error(
+          e?.data?.message || e?.message || 'Không tải được so sánh phiên bản',
+        );
       } finally {
         setLoading(false);
       }
@@ -306,8 +324,12 @@ const VersionDiffModal: React.FC<VersionDiffModalProps> = ({
     () =>
       sortedVersions.map((v) => ({
         value: v.id,
-        label: `v${v.versionNo} · ${v.versionType}${
-          v.uploadedAt ? ` (${dayjs(v.uploadedAt).format('DD/MM/YYYY HH:mm')})` : ''
+        label: `v${v.versionNo} · ${
+          OUTLINE_VERSION_TYPE_LABEL[v.versionType] || v.versionType
+        }${
+          v.uploadedAt
+            ? ` (${dayjs(v.uploadedAt).format('DD/MM/YYYY HH:mm')})`
+            : ''
         }`,
       })),
     [sortedVersions],
@@ -324,11 +346,12 @@ const VersionDiffModal: React.FC<VersionDiffModalProps> = ({
   );
 
   const changedCount = useMemo(
-    () => diffs.filter((d) => lamSachChu(d.before) !== lamSachChu(d.after)).length,
+    () =>
+      diffs.filter((d) => lamSachChu(d.before) !== lamSachChu(d.after)).length,
     [diffs],
   );
 
-  const columns: ColumnsType<(OutlineFieldDiff & { changed: boolean })> = [
+  const columns: ColumnsType<OutlineFieldDiff & { changed: boolean }> = [
     {
       title: 'Mục nội dung',
       dataIndex: 'label',
@@ -449,7 +472,9 @@ const VersionDiffModal: React.FC<VersionDiffModalProps> = ({
           <Tabs
             defaultActiveKey={NHOM_TAB_SO_SANH[0].key}
             items={NHOM_TAB_SO_SANH.map((tab) => {
-              const allKnown = new Set(NHOM_TAB_SO_SANH.flatMap((t) => t.fields));
+              const allKnown = new Set(
+                NHOM_TAB_SO_SANH.flatMap((t) => t.fields),
+              );
               const tabRows = rows.filter((r) =>
                 tab.key === 'noi-dung-khac'
                   ? tab.fields.includes(r.field) || !allKnown.has(r.field)
@@ -473,7 +498,11 @@ const VersionDiffModal: React.FC<VersionDiffModalProps> = ({
                   </Space>
                 ),
                 children: (
-                  <Space direction="vertical" size={14} style={{ width: '100%' }}>
+                  <Space
+                    direction="vertical"
+                    size={14}
+                    style={{ width: '100%' }}
+                  >
                     {tab.key === 'tai-lieu-dinh-kem' && fileDiff && (
                       <Table
                         size="small"
@@ -518,7 +547,9 @@ const VersionDiffModal: React.FC<VersionDiffModalProps> = ({
                                   ) : (
                                     <Text>{f.fileName}</Text>
                                   )}
-                                  <Text type="secondary">({formatSize(f.fileSize)})</Text>
+                                  <Text type="secondary">
+                                    ({formatSize(f.fileSize)})
+                                  </Text>
                                 </Space>
                               ) : (
                                 <Text type="secondary">—</Text>
@@ -542,7 +573,9 @@ const VersionDiffModal: React.FC<VersionDiffModalProps> = ({
                                   ) : (
                                     <Text>{f.fileName}</Text>
                                   )}
-                                  <Text type="secondary">({formatSize(f.fileSize)})</Text>
+                                  <Text type="secondary">
+                                    ({formatSize(f.fileSize)})
+                                  </Text>
                                 </Space>
                               ) : (
                                 <Text type="secondary">—</Text>
