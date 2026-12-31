@@ -363,7 +363,7 @@ const Universities: React.FC = () => {
           label="Quốc gia"
           options={countryOptions}
           rules={[{ required: true, message: 'Chọn quốc gia' }]}
-          convertValue={(v) => epCountryId(v)}
+          convertValue={(v): any => epCountryId(v)}
           fieldProps={{
             showSearch: true,
             optionFilterProp: 'label',

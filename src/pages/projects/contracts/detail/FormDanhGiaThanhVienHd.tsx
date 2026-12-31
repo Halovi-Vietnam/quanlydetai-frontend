@@ -379,7 +379,7 @@ export function FormDanhGiaThanhVienHd({
         title,
         soLuongNote: '',
         chatLuongNote: '',
-        ...s[key],
+        ...(s[key] as DongDg | undefined),
         ...patch,
       },
     }));
@@ -525,8 +525,8 @@ export function FormDanhGiaThanhVienHd({
     cotVanBan('Nội dung', 'content', 100),
     cotVanBan('SL', 'quantity', 44),
     cotVanBan('Yêu cầu KH', 'scienceRequirement', 90),
-    { ...cotMinhChungXem({ keyOf: (r) => `pub:${r.id}` }), width: 88 },
-    ...cotDgThem({
+    { ...cotMinhChungXem<OutlineExpectedPublication>({ keyOf: (r) => `pub:${r.id}` }), width: 88 },
+    ...cotDgThem<OutlineExpectedPublication>({
       keyOf: (r) => `pub:${r.id}`,
       titleOf: (r) => r.content.trim(),
     }),
@@ -540,8 +540,8 @@ export function FormDanhGiaThanhVienHd({
     },
     cotVanBan('Tên SP', 'name', 100),
     cotVanBan('Yêu cầu KH', 'scienceRequirement', 90),
-    { ...cotMinhChungXem({ keyOf: (r) => `app:${r.id}` }), width: 88 },
-    ...cotDgThem({
+    { ...cotMinhChungXem<OutlineExpectedAppliedProduct>({ keyOf: (r) => `app:${r.id}` }), width: 88 },
+    ...cotDgThem<OutlineExpectedAppliedProduct>({
       keyOf: (r) => `app:${r.id}`,
       titleOf: (r) => r.name.trim(),
     }),
@@ -559,8 +559,8 @@ export function FormDanhGiaThanhVienHd({
     cotVanBan('Mẫu TN', 'qualitySampleDomestic', 72),
     cotVanBan('Mẫu TG', 'qualitySampleWorld', 72),
     cotVanBan('SL', 'quantityScale', 52),
-    { ...cotMinhChungXem({ keyOf: (r) => `tan:${r.id}` }), width: 88 },
-    ...cotDgThem({
+    { ...cotMinhChungXem<OutlineExpectedTangibleProduct>({ keyOf: (r) => `tan:${r.id}` }), width: 88 },
+    ...cotDgThem<OutlineExpectedTangibleProduct>({
       keyOf: (r) => `tan:${r.id}`,
       titleOf: (r) => r.name.trim(),
     }),
@@ -574,8 +574,8 @@ export function FormDanhGiaThanhVienHd({
     },
     cotVanBan('Tên SP', 'name', 100),
     cotVanBan('Yêu cầu KH', 'scienceRequirement', 90),
-    { ...cotMinhChungXem({ keyOf: (r) => `ip:${r.id}` }), width: 88 },
-    ...cotDgThem({
+    { ...cotMinhChungXem<OutlineExpectedIpProduct>({ keyOf: (r) => `ip:${r.id}` }), width: 88 },
+    ...cotDgThem<OutlineExpectedIpProduct>({
       keyOf: (r) => `ip:${r.id}`,
       titleOf: (r) => r.name.trim(),
     }),
@@ -590,8 +590,8 @@ export function FormDanhGiaThanhVienHd({
     cotVanBan('Cấp ĐT', 'level', 72),
     cotVanBan('SL', 'quantity', 44),
     cotVanBan('Chuyên ngành', 'major', 100),
-    { ...cotMinhChungXem({ keyOf: (r) => `trn:${r.id}` }), width: 88 },
-    ...cotDgThem({
+    { ...cotMinhChungXem<OutlineExpectedTraining>({ keyOf: (r) => `trn:${r.id}` }), width: 88 },
+    ...cotDgThem<OutlineExpectedTraining>({
       keyOf: (r) => `trn:${r.id}`,
       titleOf: (r) =>
         [r.level?.trim(), r.major?.trim(), r.quantity?.trim()]

@@ -60,7 +60,7 @@ const UserForm: React.FC<UserFormProps> = ({
           return true;
         }
       } else {
-        const createData = {
+        const createData: Record<string, any> = {
           fullName: values.fullName,
           email: values.email,
           password: values.password,

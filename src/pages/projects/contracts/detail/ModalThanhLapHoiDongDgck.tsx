@@ -228,7 +228,7 @@ export function ModalThanhLapHoiDongDgck({
         onChange={(userId, opt) =>
           themNguoi(userId, (opt as { label?: string })?.label)
         }
-        value={undefined}
+        value={undefined as number | undefined}
       />
       <Table
         size="small"

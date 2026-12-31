@@ -293,7 +293,7 @@ export function TabHopDong({
       },
       render: (_, row) =>
         formatThoiGianRange(row.thoiGianRange) || row.thoiGian || '—',
-    },
+    } as ProColumns<MilestoneEdit>,
     {
       title: 'Sản phẩm/kết quả',
       dataIndex: 'sanPham',

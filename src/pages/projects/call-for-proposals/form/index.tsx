@@ -329,7 +329,7 @@ const CfpFormPage: React.FC = () => {
             rules={[
               { required: true, message: 'Bắt buộc' },
               {
-                validator: async (_, value) => {
+                validator: async (_: unknown, value: any) => {
                   const iso = chuanHoaHanNop(value);
                   if (!iso) throw new Error('Ngày không hợp lệ');
                   const min = dayjs().startOf('day').add(10, 'day');
@@ -343,7 +343,7 @@ const CfpFormPage: React.FC = () => {
               format: 'DD/MM/YYYY',
               style: { width: '100%' },
               // Không cho chọn ngày < hôm nay + 10
-              disabledDate: (current) =>
+              disabledDate: (current: dayjs.Dayjs) =>
                 !!current && current.isBefore(dayjs().add(10, 'day').startOf('day')),
             }}
             extra="Phải lớn hơn ngày hiện tại ít nhất 10 ngày."

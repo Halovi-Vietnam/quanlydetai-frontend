@@ -57,6 +57,8 @@ const FORM_ITEM_GAN_NHAN: FormItemProps = {
 };
 
 type TimKiemKqnc = {
+  /** Nhóm gốc lấy từ menu đang mở */
+  rootTypeIdFromMenu?: number;
   keyword?: string;
   /** Cấp 1 — nhóm gốc trên cây loại KQNC */
   rootTypeId?: number;
@@ -606,7 +608,8 @@ const ResearchOutputsListPage: React.FC = () => {
            */
           defaultCollapsed: true,
           defaultColsNumber: 4,
-          span: { xs: 24, sm: 12, md: 8, lg: 4, xl: 4 },
+          // Thiếu các mốc rộng hơn: màn rộng để cột tự co theo nội dung, giữ bố cục hiện tại
+          span: { xs: 24, sm: 12, md: 8, lg: 4, xl: 4 } as any,
           collapseRender: (collapsed) => (collapsed ? 'Mở rộng' : 'Thu gọn'),
         }}
         options={{

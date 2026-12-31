@@ -101,7 +101,6 @@ const StaffEditPage: React.FC = () => {
       if (e?.errorFields && Array.isArray(e.errorFields)) {
         const firstError = e.errorFields[0]?.errors?.[0];
         if (firstError) message.warning(firstError);
-        formRef.current?.scrollToFirstError?.();
       } else {
         message.error(e?.data?.message || e?.message || 'Có lỗi xảy ra');
       }

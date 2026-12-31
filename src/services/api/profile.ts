@@ -147,6 +147,10 @@ export interface PublicationItem {
   issn?: string;
   isbn?: string;
   url?: string;
+  fundingOrganization?: string | null;
+  qRankUrl?: string | null;
+  reputableListUrl?: string | null;
+  acceptanceGrade?: 'EXCELLENT' | 'PASS_ON_TIME' | 'PASS_LATE' | null;
   publicationStatus: PublicationStatus;
   reviewStatus?: 'NEW' | 'CORRECTION_REQUESTED' | 'CORRECTED' | 'APPROVED';
   correctionReason?: string | null;

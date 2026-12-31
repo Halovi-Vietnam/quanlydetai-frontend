@@ -220,10 +220,10 @@ const ProfileEducationTrainingTables: React.FC<Props> = ({ profile, onProfileCha
         const isEditing = twKeys.includes(id);
         if (isEditing) {
           return [
-            <a key="save" onClick={() => action?.save?.(id)}>
+            <a key="save" onClick={() => action?.saveEditable?.(id)}>
               Lưu
             </a>,
-            <a key="cancel" onClick={() => action?.cancel?.(id)}>
+            <a key="cancel" onClick={() => action?.cancelEditable?.(id)}>
               Hủy
             </a>,
           ];
@@ -307,10 +307,10 @@ const ProfileEducationTrainingTables: React.FC<Props> = ({ profile, onProfileCha
         const isEditing = trnKeys.includes(id);
         if (isEditing) {
           return [
-            <a key="save" onClick={() => action?.save?.(id)}>
+            <a key="save" onClick={() => action?.saveEditable?.(id)}>
               Lưu
             </a>,
-            <a key="cancel" onClick={() => action?.cancel?.(id)}>
+            <a key="cancel" onClick={() => action?.cancelEditable?.(id)}>
               Hủy
             </a>,
           ];

@@ -470,7 +470,12 @@ export type OutlineDraftPayload = Partial<{
   outlineFileUrl: string | null;
   appendixFileUrl: string | null;
   revisionExplanation?: string | null;
-  members: OutlineMember[];
+  members: (Omit<
+    OutlineMember,
+    'affiliationType' | 'isTopAuthor' | 'isCorresponding'
+  > & {
+    affiliationType: OutlineMember['affiliationType'] | null;
+  })[];
   budgetLines: OutlineBudgetLine[];
   budgetMatrix: import('@/constants/outlineBudgetMatrix').OutlineBudgetMatrix | null;
 }>;

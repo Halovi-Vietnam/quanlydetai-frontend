@@ -136,65 +136,57 @@ export async function listCallForProposals(params?: {
   periodLabel?: string;
   keyword?: string;
 }) {
-  return get<CallForProposal[]>('/api/call-for-proposals', {
+  return get<ApiResponse<CallForProposal[]>>('/api/call-for-proposals', {
     status: params?.status,
     period_label: params?.periodLabel,
     keyword: params?.keyword,
-  }) as Promise<ApiResponse<CallForProposal[]>>;
+  });
 }
 
 export async function getCallForProposal(id: number) {
-  return get<CallForProposal>(`/api/call-for-proposals/${id}`) as Promise<
-    ApiResponse<CallForProposal>
-  >;
+  return get<ApiResponse<CallForProposal>>(`/api/call-for-proposals/${id}`);
 }
 
 export async function getCfpAudits(id: number) {
-  return get<CfpAudit[]>(`/api/call-for-proposals/${id}/audits`) as Promise<
-    ApiResponse<CfpAudit[]>
-  >;
+  return get<ApiResponse<CfpAudit[]>>(`/api/call-for-proposals/${id}/audits`);
 }
 
 export async function createCallForProposal(data: CfpWritePayload) {
-  return post<CallForProposal>('/api/call-for-proposals', data) as Promise<
-    ApiResponse<CallForProposal>
-  >;
+  return post<ApiResponse<CallForProposal>>('/api/call-for-proposals', data);
 }
 
 export async function updateCallForProposal(
   id: number,
   data: Partial<CfpWritePayload>,
 ) {
-  return put<CallForProposal>(`/api/call-for-proposals/${id}`, data) as Promise<
-    ApiResponse<CallForProposal>
-  >;
+  return put<ApiResponse<CallForProposal>>(`/api/call-for-proposals/${id}`, data);
 }
 
 export async function submitCallForProposal(id: number) {
-  return post<CallForProposal>(
+  return post<ApiResponse<CallForProposal>>(
     `/api/call-for-proposals/${id}/submit`,
     {},
-  ) as Promise<ApiResponse<CallForProposal>>;
+  );
 }
 
 export async function headApproveCallForProposal(id: number) {
-  return post<CallForProposal>(
+  return post<ApiResponse<CallForProposal>>(
     `/api/call-for-proposals/${id}/head-approve`,
     {},
-  ) as Promise<ApiResponse<CallForProposal>>;
+  );
 }
 
 export async function approveCallForProposal(id: number) {
-  return post<CallForProposal>(
+  return post<ApiResponse<CallForProposal>>(
     `/api/call-for-proposals/${id}/approve`,
     {},
-  ) as Promise<ApiResponse<CallForProposal>>;
+  );
 }
 
 export async function returnCallForProposal(id: number, reason: string) {
-  return post<CallForProposal>(`/api/call-for-proposals/${id}/return`, {
+  return post<ApiResponse<CallForProposal>>(`/api/call-for-proposals/${id}/return`, {
     reason,
-  }) as Promise<ApiResponse<CallForProposal>>;
+  });
 }
 
 export async function publishCallForProposal(
@@ -205,35 +197,33 @@ export async function publishCallForProposal(
     signedFileUrl?: string | null;
   },
 ) {
-  return post<CallForProposal>(
+  return post<ApiResponse<CallForProposal>>(
     `/api/call-for-proposals/${id}/publish`,
     data,
-  ) as Promise<ApiResponse<CallForProposal>>;
+  );
 }
 
 export async function extendCallForProposal(id: number, deadlineAt: string) {
-  return post<CallForProposal>(`/api/call-for-proposals/${id}/extend`, {
+  return post<ApiResponse<CallForProposal>>(`/api/call-for-proposals/${id}/extend`, {
     deadlineAt,
-  }) as Promise<ApiResponse<CallForProposal>>;
+  });
 }
 
 export async function closeCallForProposal(id: number) {
-  return post<CallForProposal>(
+  return post<ApiResponse<CallForProposal>>(
     `/api/call-for-proposals/${id}/close`,
     {},
-  ) as Promise<ApiResponse<CallForProposal>>;
+  );
 }
 
 export async function listPublishedCfp() {
-  return get<CallForProposal[]>('/api/call-for-proposals/published') as Promise<
-    ApiResponse<CallForProposal[]>
-  >;
+  return get<ApiResponse<CallForProposal[]>>('/api/call-for-proposals/published');
 }
 
 export async function getPublishedCfp(id: number) {
-  return get<CallForProposal>(
+  return get<ApiResponse<CallForProposal>>(
     `/api/call-for-proposals/published/${id}`,
-  ) as Promise<ApiResponse<CallForProposal>>;
+  );
 }
 
 /** Nhiệm vụ (đề xuất) gắn với thông báo tuyển chọn */
@@ -251,9 +241,7 @@ export interface CfpNhiemVu {
 }
 
 export async function listCfpProposals(id: number) {
-  return get<CfpNhiemVu[]>(`/api/call-for-proposals/${id}/proposals`) as Promise<
-    ApiResponse<CfpNhiemVu[]>
-  >;
+  return get<ApiResponse<CfpNhiemVu[]>>(`/api/call-for-proposals/${id}/proposals`);
 }
 
 export async function listProposalCandidatesByTypes(params: {
@@ -279,41 +267,32 @@ export async function listCfpProposalCandidates(
 }
 
 export async function attachCfpProposals(id: number, proposalIds: number[]) {
-  return post<{ attached: number; moved: number }>(`/api/call-for-proposals/${id}/proposals`, {
+  return post<ApiResponse<{ attached: number; moved: number }>>(`/api/call-for-proposals/${id}/proposals`, {
     proposalIds,
-  }) as Promise<ApiResponse<{ attached: number; moved: number }>>;
+  });
 }
 
 export async function detachCfpProposals(id: number, proposalIds: number[]) {
-  return post<{ removed: number }>(`/api/call-for-proposals/${id}/proposals/detach`, {
+  return post<ApiResponse<{ removed: number }>>(`/api/call-for-proposals/${id}/proposals/detach`, {
     proposalIds,
-  }) as Promise<ApiResponse<{ removed: number }>>;
+  });
 }
 
 export async function getActiveSubmissionPeriod(
   level: CfpLevel,
   projectProcessTypeId?: number | null,
 ) {
-  return get<{
-    callForProposalId: number;
-    title: string;
-    periodId: number;
-    deadlineAt: string;
-    levels: CfpLevel[];
-    projectProcessTypeIds?: number[];
-  } | null>('/api/call-for-proposals/active-period', {
-    level,
-    projectProcessTypeId: projectProcessTypeId || undefined,
-  }) as Promise<
-    ApiResponse<{
+  return get<ApiResponse<{
       callForProposalId: number;
       title: string;
       periodId: number;
       deadlineAt: string;
       levels: CfpLevel[];
       projectProcessTypeIds?: number[];
-    } | null>
-  >;
+    } | null>>('/api/call-for-proposals/active-period', {
+    level,
+    projectProcessTypeId: projectProcessTypeId || undefined,
+  });
 }
 
 export interface CfpNoticeHang {
@@ -332,15 +311,11 @@ export interface CfpNoticeView {
 }
 
 export async function getCfpNoticeView(id: number) {
-  return get<CfpNoticeView>(`/api/call-for-proposals/${id}/notice-view`) as Promise<
-    ApiResponse<CfpNoticeView>
-  >;
+  return get<ApiResponse<CfpNoticeView>>(`/api/call-for-proposals/${id}/notice-view`);
 }
 
 export async function previewCfpNotice(id: number) {
-  return get<{ text: string }>(`/api/call-for-proposals/${id}/notice-preview`) as Promise<
-    ApiResponse<{ text: string }>
-  >;
+  return get<ApiResponse<{ text: string }>>(`/api/call-for-proposals/${id}/notice-preview`);
 }
 
 export async function downloadCfpNotice(id: number) {

@@ -121,7 +121,7 @@ interface AuthorsEditorProps {
   maxRows?: number;
 }
 
-type AuthorEditableRow = PublicationAuthor & { id: React.Key };
+type AuthorEditableRow = Omit<PublicationAuthor, 'id'> & { id: React.Key };
 
 const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
   value = [],

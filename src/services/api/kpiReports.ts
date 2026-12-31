@@ -57,10 +57,10 @@ function buildReportQuery(params: NckhReportPeriodParams) {
 }
 
 export const getNckhHoursReport = (params: NckhReportPeriodParams) =>
-  get<NckhHoursReport>(
+  get<ApiResponse<NckhHoursReport>>(
     '/api/kpis/nckh-hours-report',
     buildReportQuery(params),
-  ) as Promise<ApiResponse<NckhHoursReport>>;
+  );
 
 /** Xuất Excel giờ NCKH theo đúng bộ lọc kỳ + đơn vị đang xem */
 export async function exportNckhHoursReportExcel(
@@ -149,10 +149,10 @@ export interface NckhDataColumnConfig {
 }
 
 export const getNckhDataReport = (params: NckhReportPeriodParams) =>
-  get<NckhDataReport>(
+  get<ApiResponse<NckhDataReport>>(
     '/api/kpis/nckh-data-report',
     buildReportQuery(params),
-  ) as Promise<ApiResponse<NckhDataReport>>;
+  );
 
 /** Tải Excel theo cùng filter + cột cấu hình */
 export async function exportNckhDataReportExcel(
@@ -206,12 +206,12 @@ export async function exportNckhDataReportExcelFromData(
 }
 
 export const getNckhDataColumnConfig = () =>
-  get<NckhDataColumnConfig>(
+  get<ApiResponse<NckhDataColumnConfig>>(
     '/api/kpis/nckh-data-report/column-config',
-  ) as Promise<ApiResponse<NckhDataColumnConfig>>;
+  );
 
 export const saveNckhDataColumnConfig = (selection: NckhDataColumnSelection) =>
-  put<{ selection: NckhDataColumnSelection }>(
+  put<ApiResponse<{ selection: NckhDataColumnSelection }>>(
     '/api/kpis/nckh-data-report/column-config',
     selection,
-  ) as Promise<ApiResponse<{ selection: NckhDataColumnSelection }>>;
+  );

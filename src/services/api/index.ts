@@ -19,6 +19,7 @@ export * from './profile';
 
 // Profile Publications (quy đổi giờ NCKH)
 export * from './profilePublications';
+export type { PublicationRank } from './profile';
 
 // Upload file
 export * from './fileUpload';
@@ -63,6 +64,8 @@ export * from './permissions';
 
 // IAM - User Roles
 export * from './userRoles';
+// Trùng tên với iamUsers — giữ bản của userRoles
+export { USER_STATUS_MAP, USER_STATUS_OPTIONS } from './userRoles';
 
 // IAM - Users Management
 export * from './iamUsers';

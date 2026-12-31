@@ -189,7 +189,8 @@ const UserRolesPage: React.FC = () => {
         search={{
           labelWidth: 'auto',
           defaultCollapsed: false,
-          span: { xs: 24, sm: 24, md: 24 },
+          // Thiếu các mốc rộng hơn: màn rộng để cột tự co theo nội dung, giữ bố cục hiện tại
+          span: { xs: 24, sm: 24, md: 24 } as any,
         }}
         pagination={{
           defaultPageSize: 10,

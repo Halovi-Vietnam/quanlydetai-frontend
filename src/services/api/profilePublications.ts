@@ -144,8 +144,8 @@ export function normalizeAffiliationUnits(
 }
 
 /** Chuẩn hoá tác giả từ API về enum hợp lệ của FE, giữ nguyên MIXED để tính đúng điều 1.5. */
-export function normalizePublicationAuthor(a: PublicationAuthor & Record<string, unknown>): PublicationAuthor {
-  const rawStudent = a.studentId ?? (a as Record<string, unknown>).student_id;
+export function normalizePublicationAuthor(a: PublicationAuthor): PublicationAuthor {
+  const rawStudent = a.studentId ?? (a as unknown as Record<string, unknown>).student_id;
   const studentId =
     rawStudent == null || rawStudent === ''
       ? null
@@ -159,21 +159,21 @@ export function normalizePublicationAuthor(a: PublicationAuthor & Record<string,
   const affiliationUnits = normalizeAffiliationUnits(a.affiliationUnits, aff);
   const derivedAff = deriveAffiliationTypeFromUnits(affiliationUnits);
   const profileId =
-    a.profileId == null || a.profileId === ''
+    (a.profileId ?? null) === null || String(a.profileId) === ''
       ? null
       : Number.isFinite(Number(a.profileId))
         ? Number(a.profileId)
         : null;
-  const rawGender = a.gender ?? (a as Record<string, unknown>).gioi_tinh;
+  const rawGender = a.gender ?? (a as unknown as Record<string, unknown>).gioi_tinh;
   const gender = chuanHoaGioiTinhTacGia(rawGender);
   const rawContribution =
-    a.contributionPercent ?? (a as Record<string, unknown>).contribution_percent;
+    a.contributionPercent ?? (a as unknown as Record<string, unknown>).contribution_percent;
   const contributionPercent =
     rawContribution == null || rawContribution === '' || !Number.isFinite(Number(rawContribution))
       ? null
       : Number(rawContribution);
   // Vai trò đề xuất: ưu tiên proposalMemberRole, sau đó role từ API
-  const rawRole = a.proposalMemberRole ?? (a as Record<string, unknown>).role;
+  const rawRole = a.proposalMemberRole ?? (a as unknown as Record<string, unknown>).role;
   const roleStr = String(rawRole ?? '')
     .trim()
     .toUpperCase();
@@ -406,7 +406,7 @@ export interface Publication {
   reviewStatus?: 'NEW' | 'CORRECTION_REQUESTED' | 'CORRECTED' | 'APPROVED';
   correctionReason?: string | null;
   source: 'INTERNAL' | 'GOOGLE_SCHOLAR' | 'SCV_DHDN' | 'OPENALEX';
-  sourceId?: string;
+  sourceId?: string | null;
   needsIndexConfirmation?: boolean;
   indexMappedCode?: string;
   indexMappingReason?: string;
@@ -519,8 +519,9 @@ export async function lookupAuthorProfiles(
     { q: trimmed, limit }
   );
   if (!res.success || !Array.isArray(res.data)) return [];
+  const rows = res.data as unknown as Record<string, unknown>[];
   /** Backend/proxy có thể trả snake_case hoặc tên cột khác — gom về fullName để ô họ tên nhận đúng sau khi chọn. */
-  return res.data.map((row: Record<string, unknown>) => {
+  return rows.map((row) => {
     const hoTen =
       [row.fullName, row.full_name, row.name, row.displayName, row.display_name, row.hoTen, row.ho_ten].find(
         (v): v is string => typeof v === 'string' && v.trim().length > 0
@@ -571,8 +572,8 @@ export async function lookupAuthorStudents(
     { q: trimmed, limit }
   );
   if (!res.success || !Array.isArray(res.data)) return [];
-  return res.data
-    .map((row: Record<string, unknown>) => {
+  return (res.data as unknown as Record<string, unknown>[])
+    .map((row) => {
       const hoTen =
         [row.fullName, row.full_name, row.name, row.hoTen, row.ho_ten].find(
           (v): v is string => typeof v === 'string' && v.trim().length > 0
@@ -627,8 +628,19 @@ export async function getResearchOutputTypesTree(): Promise<ApiResponse<Research
   return get<ApiResponse<ResearchOutputTypeTreeNode[]>>('/api/profile/me/research-output-types/tree');
 }
 
+export type ResearchOutputCascaderOption = Pick<
+  ResearchOutputTypeTreeNode,
+  'code' | 'ruleKind'
+> & {
+  value: number;
+  label: string;
+  children?: ResearchOutputCascaderOption[];
+};
+
 /** Chuẩn hoá node cây cho Ant Design Cascader */
-export function buildResearchOutputCascaderOptions(nodes: ResearchOutputTypeTreeNode[]) {
+export function buildResearchOutputCascaderOptions(
+  nodes: ResearchOutputTypeTreeNode[],
+): ResearchOutputCascaderOption[] {
   return nodes.map((n) => ({
     value: n.id,
     label: n.name,
@@ -647,7 +659,7 @@ function chuanHoaIdLoaiNckh(id: number | string | undefined | null): number | nu
 /** ID loại NCKH trên bản ghi publication (ưu tiên cột, fallback object lồng). */
 export function layResearchOutputTypeId(pub: {
   researchOutputTypeId?: number | string | null;
-  researchOutputType?: { id: number | string } | null;
+  researchOutputType?: { id?: number | string } | null;
 }): number | null {
   return chuanHoaIdLoaiNckh(pub.researchOutputTypeId ?? pub.researchOutputType?.id ?? null);
 }

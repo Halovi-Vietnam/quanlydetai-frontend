@@ -26,6 +26,8 @@ export interface IAMUserItem {
   fullName?: string;
   email: string;
   phone?: string;
+  departmentId?: number;
+  roleIds?: number[];
   status: UserStatus;
   last_login_at?: string;
   created_at: string;

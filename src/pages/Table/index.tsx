@@ -4,6 +4,7 @@ import {
   FooterToolbar,
   PageContainer,
   ProDescriptions,
+  ProColumns,
   ProDescriptionsItemProps,
   ProTable,
 } from '@ant-design/pro-components';
@@ -90,7 +91,8 @@ const TableList: React.FC<unknown> = () => {
   const actionRef = useRef<ActionType>();
   const [row, setRow] = useState<API.UserInfo>();
   const [selectedRowsState, setSelectedRows] = useState<API.UserInfo[]>([]);
-  const columns: ProDescriptionsItemProps<API.UserInfo>[] = [
+  const columns: (ProColumns<API.UserInfo> &
+    ProDescriptionsItemProps<API.UserInfo>)[] = [
     {
       title: '名称',
       dataIndex: 'name',

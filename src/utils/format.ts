@@ -71,7 +71,8 @@ export function trungKhopHocVi(a?: string | null, b?: string | null): boolean {
 export function laGiaTriHocVi(value?: string | null): boolean {
   const s = (value ?? '').trim();
   if (!s) return false;
-  if (chuanHoaDegreeKey(s) in DEGREE_KEY_LABEL_MAP) return true;
+  const degreeKey = chuanHoaDegreeKey(s);
+  if (degreeKey && degreeKey in DEGREE_KEY_LABEL_MAP) return true;
   if (LEGACY_DEGREE_TO_KEY[s]) return true;
   const key = chuanHoaHocViKey(s);
   return GIA_TRI_HOC_VI_CHUAN.some((d) => chuanHoaHocViKey(d) === key);
