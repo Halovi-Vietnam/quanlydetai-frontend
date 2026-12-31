@@ -172,7 +172,7 @@ const DangKyThucHienPage: React.FC = () => {
                 type="warning"
                 showIcon
                 style={{ marginBottom: 16 }}
-                message="Kỳ đăng ký đã đóng. Hồ sơ chỉ để xem."
+                message="Nhiệm vụ không còn nhận đăng ký. Hồ sơ chỉ để xem."
               />
             ) : null}
             {hoSo?.status === 'CHO_PKH' ? (

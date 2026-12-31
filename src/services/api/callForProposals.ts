@@ -244,6 +244,7 @@ export interface CfpNhiemVu {
   ownerName: string;
   ownerUnit: string;
   status: string;
+  catalogRegistrationStatus?: 'DA_GIAO' | 'DM_DONG_DANG_KY' | null;
   projectProcessType?: { id: number; code: string; name: string } | null;
   callForProposalId?: number | null;
   callForProposalTitle?: string | null;

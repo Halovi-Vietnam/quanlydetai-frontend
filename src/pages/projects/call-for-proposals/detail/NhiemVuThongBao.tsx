@@ -3,7 +3,7 @@
  * Chọn bằng hộp thoại (tìm kiếm + checkbox) vì danh sách đề xuất có phân trang.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Card, Input, Modal, Popconfirm, Space, Table, Tag, message } from 'antd';
+import { Button, Card, Input, Modal, Popconfirm, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { PlusOutlined } from '@ant-design/icons';
 import {
@@ -217,7 +217,11 @@ const NhiemVuThongBao: React.FC<Props> = ({
               Xem
             </Button>
           ) : null}
-          {onDangKy ? (
+          {onDangKy && r.catalogRegistrationStatus ? (
+            <Typography.Text type="secondary">
+              {r.catalogRegistrationStatus === 'DA_GIAO' ? 'Đã phân công' : 'Đã đóng đăng ký'}
+            </Typography.Text>
+          ) : onDangKy ? (
             <Button type="link" size="small" onClick={() => onDangKy(r)}>
               Đăng ký thực hiện
             </Button>
