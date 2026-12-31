@@ -273,26 +273,49 @@ export function TabMuaSam({
   /** CSVC chọn cách mua rồi mới chuyển cung ứng */
   const cungUng = (r: PhieuMua) => {
     let method: 'MUA_TRUC_TIEP' | 'DAU_THAU' = 'MUA_TRUC_TIEP';
+    let ngayNhan: dayjs.Dayjs | null = dayjs();
     Modal.confirm({
       title: 'Chọn hình thức mua sắm',
       content: (
-        <Radio.Group
-          defaultValue={method}
-          options={[
-            { value: 'MUA_TRUC_TIEP', label: 'Mua trực tiếp' },
-            { value: 'DAU_THAU', label: 'Đấu thầu' },
-          ]}
-          onChange={(e) => {
-            method = e.target.value;
-          }}
-        />
+        <Space direction="vertical">
+          <Radio.Group
+            defaultValue={method}
+            options={[
+              { value: 'MUA_TRUC_TIEP', label: 'Mua trực tiếp' },
+              { value: 'DAU_THAU', label: 'Đấu thầu' },
+            ]}
+            onChange={(e) => {
+              method = e.target.value;
+            }}
+          />
+          <span>Ngày nhận hàng (bắt buộc khi mua trực tiếp)</span>
+          <DatePicker
+            format="DD/MM/YYYY"
+            placeholder="dd/mm/yyyy"
+            defaultValue={ngayNhan}
+            onChange={(v) => {
+              ngayNhan = v;
+            }}
+          />
+        </Space>
       ),
       okText: 'Xác nhận',
       cancelText: 'Hủy',
-      onOk: () =>
-        csvcMuaSam(r.id, { action: 'supply', method })
+      onOk: () => {
+        const muaTrucTiep = method === 'MUA_TRUC_TIEP';
+        if (muaTrucTiep && !ngayNhan) {
+          message.warning('Nhập ngày nhận hàng');
+          return Promise.reject();
+        }
+        return csvcMuaSam(r.id, {
+          action: 'supply',
+          method,
+          // Đấu thầu: hàng chưa về, CNNV xác nhận nhận sau
+          receivedAt: muaTrucTiep ? ngayNhan?.format('YYYY-MM-DD') : undefined,
+        })
           .then(tai)
-          .catch((e) => message.error(bao(e))),
+          .catch((e) => message.error(bao(e)));
+      },
     });
   };
 
