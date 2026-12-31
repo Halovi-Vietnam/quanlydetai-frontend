@@ -2,6 +2,7 @@
  * Runtime Config - Umi Max
  * Theo specs/auth-login.md + specs/layout-branding.md
  */
+import tinhQuyen from '@/access';
 import AdminSettingsGear from '@/components/AdminSettingsGear';
 import NotificationBell from '@/components/NotificationBell';
 import {
@@ -11,7 +12,7 @@ import {
 } from '@/services/api/auth';
 import { demDonDangKyChoXacNhan } from '@/services/api/proposalRegistrations';
 import type { UserRole } from '@/services/mock/homeMockService';
-import { getToken, removeToken } from '@/services/request';
+import { API_BASE_URL, getToken, removeToken } from '@/services/request';
 import {
   isAdminKeKhaiUser,
   isPersonalWorkspacePath,
@@ -232,6 +233,8 @@ export interface CurrentUser {
   avatar?: string;
   permissions?: string[];
   roles?: Array<{ id: number; code: string; name: string }>;
+  /** Không có quyền đề tài nhưng là thành viên / hội đồng của ít nhất một nhiệm vụ */
+  coNhiemVuTheoDoi?: boolean;
 }
 
 // Interface cho InitialState
@@ -314,6 +317,18 @@ function layVaiTroHienThi(
   return { codes: [], labels: [], label: '' };
 }
 
+/** Hỏi thẳng API «Nhiệm vụ của tôi»; dùng fetch vì 403 ở đây là bình thường, không hiện toast. */
+async function moDuocNhiemVuCuaToi(): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/project-outlines`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 /** Các đường dẫn công khai không yêu cầu JWT */
 const PUBLIC_PATHS = new Set(['/login', '/register', '/projects', '/portal']);
 
@@ -365,6 +380,10 @@ export async function getInitialState(): Promise<InitialState> {
           permissions: perms,
           roles: userData.roles,
         };
+        const quyen = tinhQuyen({ currentUser });
+        if (quyen.canUsePersonalWorkspace && !quyen.canViewMyOutlines) {
+          currentUser.coNhiemVuTheoDoi = await moDuocNhiemVuCuaToi();
+        }
         localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
         return currentUser;
       }
@@ -449,8 +468,8 @@ function MucDonChoXacNhan() {
  */
 export const layout: RunTimeLayoutConfig = ({ initialState }) => {
   const currentUser = initialState?.currentUser;
-  const canUsePersonalWorkspace =
-    !!currentUser && !isAdminKeKhaiUser(currentUser);
+  // Menu tài khoản dùng cùng cờ quyền với route để không hiện mục bấm vào bị 403
+  const quyen = tinhQuyen(initialState);
   const dsVaiTro = dsVaiTroTheoDong(currentUser);
   // Header chỉ cao đủ 2 dòng vai trò. Từ vai trò thứ 3 thì gộp vào dấu ...
   const vaiTroTrenHeader = dsVaiTro.slice(0, 2);
@@ -610,28 +629,35 @@ export const layout: RunTimeLayoutConfig = ({ initialState }) => {
                 disabled: true,
               },
               { type: 'divider' },
-              ...(canUsePersonalWorkspace
+              ...(quyen.canUsePersonalWorkspace
                 ? [
                     {
                       key: 'personalProfile',
                       label: 'Hồ sơ cán bộ của tôi',
                       onClick: () => history.push('/my-personal-profile'),
                     },
-                    {
-                      key: 'scientificProfile',
-                      label: 'Hồ sơ khoa học của tôi',
-                      onClick: () => history.push('/profile/me'),
-                    },
-                    {
-                      key: 'myIdeas',
-                      label: 'Ý tưởng của tôi',
-                      onClick: () => history.push('/ideas/my'),
-                    },
-                    {
-                      key: 'myProposals',
-                      label: 'Đề xuất đề tài của tôi',
-                      onClick: () => history.push('/projects/register?mine=1'),
-                    },
+                    quyen.canViewProfileSelf
+                      ? {
+                          key: 'scientificProfile',
+                          label: 'Hồ sơ khoa học của tôi',
+                          onClick: () => history.push('/profile/me'),
+                        }
+                      : null,
+                    quyen.canViewMyIdeas
+                      ? {
+                          key: 'myIdeas',
+                          label: 'Ý tưởng của tôi',
+                          onClick: () => history.push('/ideas/my'),
+                        }
+                      : null,
+                    quyen.canViewProjectRegister
+                      ? {
+                          key: 'myProposals',
+                          label: 'Đề xuất đề tài của tôi',
+                          onClick: () =>
+                            history.push('/projects/register?mine=1'),
+                        }
+                      : null,
                     ...(coQuyenXacNhanDangKy
                       ? [
                           {
@@ -642,11 +668,13 @@ export const layout: RunTimeLayoutConfig = ({ initialState }) => {
                           },
                         ]
                       : []),
-                    {
-                      key: 'myProjects',
-                      label: 'Nhiệm vụ của tôi',
-                      onClick: () => history.push('/projects/my'),
-                    },
+                    quyen.canViewMyOutlines
+                      ? {
+                          key: 'myProjects',
+                          label: 'Nhiệm vụ của tôi',
+                          onClick: () => history.push('/projects/my'),
+                        }
+                      : null,
                     { type: 'divider' as const },
                   ]
                 : []),
