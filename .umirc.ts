@@ -435,7 +435,7 @@ export default defineConfig({
           path: '/projects/dang-ky',
           name: 'Đăng ký thực hiện',
           component: '@/pages/projects/dang-ky',
-          access: 'canViewCfp',
+          access: 'canCreateProjectProposal',
           hideInMenu: true,
         },
         {
@@ -652,7 +652,7 @@ export default defineConfig({
           name: 'Sao lưu dữ liệu',
           icon: 'DatabaseOutlined',
           component: '@/pages/admin/backup',
-          access: 'isSuperAdmin',
+          access: 'canManageBackup',
         },
         {
           path: '/admin/school-profile',

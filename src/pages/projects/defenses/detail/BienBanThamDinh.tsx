@@ -134,12 +134,12 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
       return;
     }
     const payload = buildPayload();
-    const byId = new Map((ctx?.members || []).map((m: any) => [Number(m.id), m]));
+    const byId = new Map<number, any>((ctx?.members || []).map((m: any) => [Number(m.id), m]));
     const chuTichOk = payload.attendances.some(
-      (a) => byId.get(a.memberId)?.roleInCouncil === 'CHU_TICH' && a.attendance === 'PRESENT',
+      (a: any) => byId.get(a.memberId)?.roleInCouncil === 'CHU_TICH' && a.attendance === 'PRESENT',
     );
     const thuKyOk = payload.attendances.some(
-      (a) => byId.get(a.memberId)?.roleInCouncil === 'THU_KY' && a.attendance === 'PRESENT',
+      (a: any) => byId.get(a.memberId)?.roleInCouncil === 'THU_KY' && a.attendance === 'PRESENT',
     );
     if (!chuTichOk || !thuKyOk) {
       message.warning('Trước khi chốt: chọn «Có mặt» cho Chủ tịch và Thư ký trong bảng điểm danh.');
@@ -172,7 +172,7 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
   const editable = !!ctx?.isThuKy && !locked && !!ctx?.canOpenMinutes;
   // Thư ký hoặc PKH — khi biên bản đã chốt và BGH chưa duyệt/ký
   const canReopen =
-    locked && !!ctx?.canReopenMinutes && (!!ctx?.isThuKy || canPkh);
+    locked && !!ctx?.canReopenMinutes && (!!ctx?.isThuKy || canPkh || access.hasPermission('system_config.update'));
   const chuTri = (ctx?.members || []).find((m: any) => m.roleInCouncil === 'CHU_TICH');
   const thuKy = (ctx?.members || []).find((m: any) => m.roleInCouncil === 'THU_KY');
   const pdfUrl = resolvePublicAssetUrl(ctx?.minutesFileUrl);

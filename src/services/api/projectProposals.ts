@@ -183,12 +183,12 @@ export async function unitReturnProposal(
   return post<ApiResponse<ProjectProposal>>(`/api/project-proposals/${id}/unit-return`, { reason });
 }
 
-/** BGH xác nhận hồ sơ hợp lệ */
+/** PKH xác nhận hồ sơ hợp lệ */
 export async function markProposalValid(id: number): Promise<ApiResponse<ProjectProposal>> {
   return post<ApiResponse<ProjectProposal>>(`/api/project-proposals/${id}/mark-valid`);
 }
 
-/** BGH yêu cầu bổ sung */
+/** PKH yêu cầu bổ sung */
 export async function requestProposalSupplement(
   id: number,
   note: string,
@@ -198,7 +198,7 @@ export async function requestProposalSupplement(
   });
 }
 
-/** BGH loại hồ sơ */
+/** PKH loại hồ sơ */
 export async function rejectProposalByPkh(
   id: number,
   reason: string,
@@ -326,14 +326,14 @@ export const PROPOSAL_STATUS_MAP: Record<ProposalStatus, { label: string; color:
   DRAFT: { label: 'Nháp', color: 'default' },
   SUBMITTED: { label: 'Chờ Khoa', color: 'processing' },
   RETURNED: { label: 'Khoa trả lại', color: 'warning' },
-  CHO_PKH: { label: 'Chờ BGH', color: 'cyan' },
+  CHO_PKH: { label: 'Chờ PKH', color: 'cyan' },
   YEU_CAU_BS: { label: 'Yêu cầu bổ sung', color: 'orange' },
   HOP_LE: { label: 'Hợp lệ', color: 'success' },
   DA_LOAI: { label: 'Đã loại', color: 'error' },
   DUOC_CHON: { label: 'Được chọn', color: 'success' },
   DIEU_CHINH: { label: 'Cần điều chỉnh', color: 'warning' },
   KHONG_CHON: { label: 'Không chọn', color: 'error' },
-  UNIT_REVIEWED: { label: 'Chờ BGH', color: 'cyan' },
+  UNIT_REVIEWED: { label: 'Chờ PKH', color: 'cyan' },
   APPROVED: { label: 'Đã phê duyệt', color: 'success' },
   REJECTED: { label: 'Không phê duyệt', color: 'error' },
   WITHDRAWN: { label: 'Đã rút', color: 'default' },
@@ -346,22 +346,23 @@ export const PROPOSAL_STATUS_OPTIONS = Object.entries(PROPOSAL_STATUS_MAP)
 
 export const PROPOSAL_AUDIT_ACTION_LABEL: Record<string, string> = {
   CREATE: 'Tạo nháp',
+  CREATE_FROM_IDEA: 'Tạo nháp từ ý tưởng được duyệt',
   UPDATE: 'Cập nhật',
   SUBMIT: 'Gửi lên Khoa',
   WITHDRAW: 'Rút về Nháp',
   UNIT_CONFIRM: 'Khoa xác nhận',
   UNIT_RETURN: 'Khoa trả lại',
-  SUBMIT_SKIP_UNIT: 'Gửi BGH (không qua Khoa)',
-  BGH_MARK_VALID: 'BGH duyệt hợp lệ',
-  BGH_REQUEST_SUPPLEMENT: 'BGH yêu cầu bổ sung',
-  RESUBMIT_TO_BGH: 'GV gửi lại BGH',
-  BGH_REJECT: 'BGH loại hồ sơ',
-  // Lịch sử cũ, khi PKH còn xử lý bước này
+  SUBMIT_SKIP_UNIT: 'Gửi PKH (không qua Khoa)',
   PKH_MARK_VALID: 'PKH xác nhận hợp lệ',
   PKH_REQUEST_SUPPLEMENT: 'PKH yêu cầu bổ sung',
   RESUBMIT_TO_PKH: 'GV gửi lại PKH',
   PKH_EXTEND_SUPPLEMENT: 'PKH gia hạn bổ sung',
   PKH_REJECT: 'PKH loại hồ sơ',
+  // Lịch sử cũ, khi BGH xử lý bước này
+  BGH_MARK_VALID: 'BGH duyệt hợp lệ',
+  BGH_REQUEST_SUPPLEMENT: 'BGH yêu cầu bổ sung',
+  RESUBMIT_TO_BGH: 'GV gửi lại BGH',
+  BGH_REJECT: 'BGH loại hồ sơ',
   SCI_APPROVE: 'PKH phê duyệt',
   SCI_REJECT: 'PKH từ chối',
 };

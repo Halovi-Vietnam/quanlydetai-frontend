@@ -1,5 +1,5 @@
 /**
- * Danh sách đề xuất đề tài + xử lý Khoa / BGH
+ * Danh sách đề xuất đề tài + xử lý Khoa / PKH
  * Form tạo/sửa: /projects/register/form (+ FooterToolbar)
  */
 import React, { useEffect, useRef, useState } from 'react';
@@ -115,11 +115,11 @@ const ProjectRegisterPage: React.FC = () => {
   const canCreate = access.canCreateProjectProposal;
   const canUnitReview = access.canUnitReviewProjectProposal;
   const canPkhReview = access.canReviewProjectProposal;
-  const canBghDuyet = access.canBghDuyetDeXuat;
+  const canBghXem = access.canBghXemDeXuat;
   const location = useLocation();
   // Menu cá nhân "Đề xuất đề tài của tôi" luôn lọc theo người đăng nhập.
   const chiXemCuaToi = new URLSearchParams(location.search).get('mine') === '1';
-  const hideUnitSearch = !canPkhReview && !canUnitReview && !canBghDuyet;
+  const hideUnitSearch = !canPkhReview && !canUnitReview && !canBghXem;
   const currentUserId = Number(currentUser?.id || 0);
   const currentUserUnit = String(currentUser?.unit || '')
     .trim()
@@ -141,12 +141,12 @@ const ProjectRegisterPage: React.FC = () => {
     return Boolean(currentUserUnit && ownerUnit && currentUserUnit === ownerUnit);
   };
 
-  /** BGH xử lý khi hồ sơ đã sang Chờ BGH (mã CHO_PKH, kể cả mã cũ UNIT_REVIEWED) */
-  const coTheXuLyBgh = (p: ProjectProposal | null | undefined) =>
-    Boolean(canBghDuyet) && (p?.status === 'CHO_PKH' || p?.status === 'UNIT_REVIEWED');
+  /** PKH thẩm tra khi Khoa đã duyệt (mã CHO_PKH, nhãn "Chờ PKH", kể cả mã cũ UNIT_REVIEWED) */
+  const coTheXuLyPkh = (p: ProjectProposal | null | undefined) =>
+    Boolean(canPkhReview) && (p?.status === 'CHO_PKH' || p?.status === 'UNIT_REVIEWED');
 
-  const nutXuLyBgh = (record: ProjectProposal | null) => {
-    if (!record || !coTheXuLyBgh(record)) return null;
+  const nutXuLyPkh = (record: ProjectProposal | null) => {
+    if (!record || !coTheXuLyPkh(record)) return null;
     return (
       <Space size={8} wrap>
         <Button
@@ -239,7 +239,7 @@ const ProjectRegisterPage: React.FC = () => {
     }
   };
 
-  /** BGH xác nhận hồ sơ hợp lệ */
+  /** PKH xác nhận hồ sơ hợp lệ */
   const xuLyHopLe = (record: ProjectProposal) => {
     Modal.confirm({
       title: 'Duyệt hợp lệ',
@@ -262,7 +262,7 @@ const ProjectRegisterPage: React.FC = () => {
     });
   };
 
-  /** Khoa duyệt → Chờ BGH */
+  /** Khoa duyệt → Chờ PKH */
   const handleUnitApprove = (record: ProjectProposal) => {
     Modal.confirm({
       title: 'Xác nhận duyệt',
@@ -276,7 +276,7 @@ const ProjectRegisterPage: React.FC = () => {
             unitApproved: true,
             unitComment: 'Khoa đã duyệt đề xuất',
           });
-          message.success('Đã duyệt — chuyển chờ BGH');
+          message.success('Đã duyệt — chuyển chờ PKH');
           await sauKhiXuLyKhoa(record.id);
         } catch (e: any) {
           baoLoiNeuChuaHien(e, 'Duyệt thất bại');
@@ -532,7 +532,7 @@ const ProjectRegisterPage: React.FC = () => {
         columns={columns}
         scroll={{ x: 1280 }}
         request={async (params) => {
-          const isCreatorOnly = canCreate && !canUnitReview && !canPkhReview && !canBghDuyet;
+          const isCreatorOnly = canCreate && !canUnitReview && !canPkhReview && !canBghXem;
           const result = await queryProposals({
             keyword: params.keyword,
             year: params.year,
@@ -580,7 +580,7 @@ const ProjectRegisterPage: React.FC = () => {
         extra={
           <Space size={8} wrap>
             {nutXuLyKhoa(selectedProposal)}
-            {nutXuLyBgh(selectedProposal)}
+            {nutXuLyPkh(selectedProposal)}
           </Space>
         }
       >

@@ -26,6 +26,7 @@ const ProjectContractsPage: React.FC = () => {
     access.canContractManage ||
     access.canManageProjectContracts ||
     access.canBghSign ||
+    access.canPublishContract ||
     access.canBudgetConfirm ||
     access.canConfirmOutlineBudget ||
     access.canApproveOutlineRevisionBgh

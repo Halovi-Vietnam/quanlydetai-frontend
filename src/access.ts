@@ -45,8 +45,8 @@ export default function access(initialState: AccessInitialState | undefined) {
   const hasAny = (codes: string[]) =>
     hasAnyPerm(permissions, codes) || hasWildcard;
 
-  /** Khớp PermissionService.laBghDuyetDeXuat ở API: loại PKH và Trưởng đơn vị được gán kèm project.approve. */
-  const laBghDuyetDeXuat =
+  /** Khớp PermissionService.laBghXemDeXuat ở API: loại PKH và Trưởng đơn vị được gán kèm project.approve. */
+  const laBghXemDeXuat =
     hasWildcard ||
     (has(PERM.project.approve) &&
       !hasAny([
@@ -115,11 +115,10 @@ export default function access(initialState: AccessInitialState | undefined) {
     canCreateContractTemplate: has(PERM.contract_template.create),
     canEditContractTemplate: has(PERM.contract_template.update),
     canDeleteContractTemplate: has(PERM.contract_template.delete),
-    /** Profile trường / Bên A — SUPER_ADMIN hoặc gán org_profile.* / contract_template.* */
+    /** Profile trường / Bên A — SUPER_ADMIN hoặc gán org_profile.* */
     canViewSchoolProfile:
-      has(PERM.org_profile.view) ||
-      has(PERM.org_profile.update) ||
-      has(PERM.contract_template.view),
+      has(PERM.org_profile.view) || has(PERM.org_profile.update),
+    canManageBackup: has('system_config.update'),
     canEditSchoolProfile:
       has(PERM.org_profile.update) || has(PERM.contract_template.update),
     canViewUsers: has(PERM.user.view),
@@ -152,6 +151,7 @@ export default function access(initialState: AccessInitialState | undefined) {
     canViewProfileMenu:
       canUsePersonalWorkspace ||
       has(PERM.profile.view_all) ||
+      has(PERM.profile.view_department) ||
       has(PERM.personal_profile.view) ||
       has(PERM.department.view),
     canViewProfileSelf:
@@ -162,11 +162,15 @@ export default function access(initialState: AccessInitialState | undefined) {
         PERM.profile.view_all,
       ]),
     canEditProfileSelf: canUsePersonalWorkspace && has(PERM.profile.update_own),
-    canViewProfileAll: has(PERM.profile.view_all),
+    /** Danh sách hồ sơ: API tự lọc theo đơn vị nếu chỉ có view_department */
+    canViewProfileAll: hasAny([
+      PERM.profile.view_all,
+      PERM.profile.view_department,
+    ]),
     canVerifyProfile: has(PERM.profile.verify),
     canExportProfile: has(PERM.profile.export),
     canViewIdeaBank: has(PERM.idea.view),
-    canViewMyIdeas: canUsePersonalWorkspace && has(PERM.idea.view),
+    canViewMyIdeas: canUsePersonalWorkspace && has(PERM.idea.create),
     canManageIdeaBank: has(PERM.idea.manage),
     /** Trang Sơ loại & đặt hàng: người sơ loại và người phê duyệt đặt hàng (BGH) */
     canOpenIdeaReview: hasAny([PERM.idea.review, PERM.idea.approve]),
@@ -180,6 +184,9 @@ export default function access(initialState: AccessInitialState | undefined) {
     canUpdateCouncil: has(PERM.council.update),
     canProposeOrder: has(PERM.council.propose_order),
     canApproveOrder: has(PERM.council.approve_order),
+    // Phòng KH, Trưởng đơn vị cũng có idea.approve nhưng kèm idea.review, nên không phải lãnh đạo
+    canViewLeaderHome:
+      hasWildcard || (has(PERM.idea.approve) && !has(PERM.idea.review)),
     canViewProjectRegister:
       hasAny([
         PERM.project.create,
@@ -187,7 +194,7 @@ export default function access(initialState: AccessInitialState | undefined) {
         PERM.project.unit_review,
       ]) ||
       has(PERM.project.review) ||
-      laBghDuyetDeXuat,
+      laBghXemDeXuat,
     /** GV soạn thuyết minh: workspace cá nhân + quyền tạo/nộp/xem đề tài */
     canViewMyProjects:
       canUsePersonalWorkspace &&
@@ -198,13 +205,7 @@ export default function access(initialState: AccessInitialState | undefined) {
     ]),
     /** Soạn / nộp thuyết minh chi tiết (US-04-01) */
     canWriteProjectOutline:
-      canUsePersonalWorkspace &&
-      hasAny([
-        PERM.project.outline_manage,
-        PERM.project.create,
-        PERM.project.submit,
-        PERM.project.update,
-      ]),
+      canUsePersonalWorkspace && has(PERM.project.outline_manage),
     /** Thành viên, hội đồng và chủ nhiệm mở danh sách nhiệm vụ của mình */
     canViewMyOutlines: canUsePersonalWorkspace,
     /** Link thuyết minh: người theo dõi xem được, API chặn nếu không có quyền */
@@ -230,6 +231,7 @@ export default function access(initialState: AccessInitialState | undefined) {
       PERM.project.selection_manage,
       PERM.project.outline_approve,
       PERM.project.contract_publish,
+      'system_config.update',
     ]),
     /** PKH gia hạn chỉnh sửa TM sau thẩm định */
     canExtendOutlineRevision:
@@ -297,6 +299,7 @@ export default function access(initialState: AccessInitialState | undefined) {
       has(PERM.project.selection_manage) ||
       has(PERM.project.outline_approve) ||
       has(PERM.project.approve) ||
+      has(PERM.project.contract_publish) ||
       has(PERM.project.budget_confirm) ||
       has(PERM.finance.view) ||
       has(PERM.finance.approve) ||
@@ -321,8 +324,8 @@ export default function access(initialState: AccessInitialState | undefined) {
     canLeadConfirmContract: has(PERM.project.contract_lead_confirm),
     /** Màn triển khai ẩn menu: CNNV, hội đồng, PKH, TC, CSVC đều mở được từ link */
     canOpenModule56: !!initialState?.currentUser,
-    /** BGH duyệt / yêu cầu bổ sung / loại đề xuất sau khi Khoa duyệt */
-    canBghDuyetDeXuat: laBghDuyetDeXuat,
+    /** BGH chỉ xem đề xuất; PKH thẩm tra (ma trận phân quyền STT 14) */
+    canBghXemDeXuat: laBghXemDeXuat,
     canApproveProjectProposal:
       has(PERM.project.approve) || has(PERM.project.selection_approve),
     canExtendProposalAdjustment:
@@ -334,16 +337,17 @@ export default function access(initialState: AccessInitialState | undefined) {
     /** TC/thanh lý — tổng quan kinh phí (IAM) */
     canViewFinance: has(PERM.finance.view) || has(PERM.project.budget_confirm),
     /**
-     * Tài chính nhiệm vụ (BM.07) — CNNV thấy theo workspace cá nhân,
-     * không cần IAM: hệ thống biết chủ nhiệm qua owner nhiệm vụ.
+     * Tài chính nhiệm vụ (BM.07) — người soạn được thuyết minh mới có thể là chủ nhiệm;
+     * API vẫn lọc theo owner nhiệm vụ.
      */
-    canViewTaskFinance: canUsePersonalWorkspace,
+    canViewTaskFinance:
+      canUsePersonalWorkspace && has(PERM.project.outline_manage),
     /**
      * Nhóm menu Tài chính — CNNV (BM.07) hoặc KH-TC inbox tạm ứng/quyết toán.
      * PKH chỉ cần contract_manage nếu cũng xử lý quyết toán (settlement inbox).
      */
     canViewFinanceSection:
-      canUsePersonalWorkspace ||
+      (canUsePersonalWorkspace && has(PERM.project.outline_manage)) ||
       has(PERM.project.contract_manage) ||
       has(PERM.project.budget_confirm) ||
       has(PERM.finance.view) ||

@@ -393,7 +393,7 @@ const HomeForPhongKH: React.FC = () => {
           size="small"
           onClick={() => history.push(`/projects/register?id=${record.id}`)}
         >
-          {access.canBghDuyetDeXuat ? 'Xét duyệt' : 'Xem'}
+          {access.canReviewProjectProposal ? 'Xét duyệt' : 'Xem'}
         </Button>
       ),
     },

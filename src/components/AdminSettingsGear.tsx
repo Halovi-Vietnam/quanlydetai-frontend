@@ -56,7 +56,7 @@ const AdminSettingsGear: React.FC = () => {
       icon: <FileSearchOutlined />,
       label: 'Nhật ký hệ thống',
     },
-    access.isSuperAdmin && {
+    access.canManageBackup && {
       key: '/admin/backup',
       icon: <DatabaseOutlined />,
       label: 'Sao lưu dữ liệu',

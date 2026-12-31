@@ -487,7 +487,7 @@ const IdeaReviewPage: React.FC = () => {
           <Space direction="vertical" size={0}>
             <Badge status={status.color as any} text={status.text} />
             {record.status === 'APPROVED_FOR_ORDER' &&
-              (access.canReviewIdea || access.canApproveIdea) && (
+              access.canReviewIdea && (
                 <Button
                   type="link"
                   size="small"
@@ -893,7 +893,7 @@ const IdeaReviewPage: React.FC = () => {
                 </Button>
               )}
             {currentIdea?.status === 'APPROVED_FOR_ORDER' &&
-              (access.canReviewIdea || access.canApproveIdea) && (
+              access.canReviewIdea && (
                 <Button
                   type="primary"
                   icon={<FileAddOutlined />}
@@ -975,7 +975,7 @@ const IdeaReviewPage: React.FC = () => {
                 description="Mời chủ nhiệm lập thuyết minh Module 4. Hệ thống tạo bản nháp thuyết minh và gửi thông báo cho chủ nhiệm."
                 action={
                   <Space direction="vertical" size={8}>
-                    {(access.canReviewIdea || access.canApproveIdea) && (
+                    {access.canReviewIdea && (
                       <Button
                         type="primary"
                         size="small"

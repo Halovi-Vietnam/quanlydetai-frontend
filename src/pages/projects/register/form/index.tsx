@@ -388,7 +388,7 @@ const ProposalFormPage: React.FC = () => {
       if (!pid) throw new Error('Không có mã đề xuất');
       if (dangBoSungPkh) {
         await resubmitProposalToPkh(pid);
-        message.success('Đã gửi lại hồ sơ cho BGH');
+        message.success('Đã gửi lại hồ sơ cho PKH');
       } else {
         await submitProposal(pid);
         message.success('Đã gửi hồ sơ lên Khoa');
@@ -510,13 +510,13 @@ const ProposalFormPage: React.FC = () => {
             showIcon
             message={
               proposal.supplementOverdue
-                ? 'BGH yêu cầu bổ sung — đã quá hạn'
-                : 'BGH yêu cầu bổ sung hồ sơ'
+                ? 'PKH yêu cầu bổ sung — đã quá hạn'
+                : 'PKH yêu cầu bổ sung hồ sơ'
             }
             description={
               <>
                 {proposal.pkhComment ||
-                  'Vui lòng cập nhật hồ sơ và gửi lại BGH.'}
+                  'Vui lòng cập nhật hồ sơ và gửi lại PKH.'}
                 {proposal.supplementDueAt && (
                   <div>
                     Hạn bổ sung:{' '}
@@ -944,7 +944,7 @@ const ProposalFormPage: React.FC = () => {
             loading={submitting}
             onClick={() => void guiHoSo()}
           >
-            {proposal?.status === 'YEU_CAU_BS' ? 'Gửi lại BGH' : 'Gửi lên Khoa'}
+            {proposal?.status === 'YEU_CAU_BS' ? 'Gửi lại PKH' : 'Gửi lên Khoa'}
           </Button>
         )}
       </FooterToolbar>

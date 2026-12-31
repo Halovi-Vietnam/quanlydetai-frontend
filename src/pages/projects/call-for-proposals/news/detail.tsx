@@ -4,7 +4,7 @@
  */
 import { PageContainer } from '@ant-design/pro-components';
 import { Button, Card, Descriptions, Drawer, Tag, Typography, message } from 'antd';
-import { history, useParams } from '@umijs/max';
+import { history, useAccess, useParams } from '@umijs/max';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import {
@@ -44,6 +44,7 @@ function chuDem(han: string | null, bayGio: dayjs.Dayjs, daDong: boolean) {
 
 const CfpNewsDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const access = useAccess();
   const [data, setData] = useState<CallForProposal | null>(null);
   const [loading, setLoading] = useState(true);
   const [dangTai, setDangTai] = useState(false);
@@ -285,8 +286,13 @@ const CfpNewsDetailPage: React.FC = () => {
             coTheSua={false}
             tieuDe="Danh sách nhiệm vụ trong thông báo"
             onXem={xemNhiemVu}
-            onDangKy={(row) =>
-              history.push(`/projects/dang-ky?callForProposalId=${data.id}&nhiemVuId=${row.id}`)
+            onDangKy={
+              access.canCreateProjectProposal
+                ? (row) =>
+                    history.push(
+                      `/projects/dang-ky?callForProposalId=${data.id}&nhiemVuId=${row.id}`,
+                    )
+                : undefined
             }
           />
 
