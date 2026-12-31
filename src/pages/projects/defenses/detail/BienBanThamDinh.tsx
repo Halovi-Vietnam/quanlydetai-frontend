@@ -2,12 +2,12 @@
  * Form biên bản họp HĐ (BM-02.10) — chỉ Thư ký điền/chốt
  */
 import {
-  getDefenseMinutes,
-  saveDefenseMinutes,
-  finalizeDefenseSession,
-  reopenDefenseMinutes,
   COUNCIL_CONCLUSION_OPTIONS,
   DEFENSE_ROLE_OPTIONS,
+  finalizeDefenseSession,
+  getDefenseMinutes,
+  reopenDefenseMinutes,
+  saveDefenseMinutes,
   type CouncilMinutesConclusion,
 } from '@/services/api/projectOutlineDefenses';
 import { resolvePublicAssetUrl } from '@/utils/publicAssetUrl';
@@ -134,15 +134,23 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
       return;
     }
     const payload = buildPayload();
-    const byId = new Map<number, any>((ctx?.members || []).map((m: any) => [Number(m.id), m]));
+    const byId = new Map<number, any>(
+      (ctx?.members || []).map((m: any) => [Number(m.id), m]),
+    );
     const chuTichOk = payload.attendances.some(
-      (a: any) => byId.get(a.memberId)?.roleInCouncil === 'CHU_TICH' && a.attendance === 'PRESENT',
+      (a: any) =>
+        byId.get(a.memberId)?.roleInCouncil === 'CHU_TICH' &&
+        a.attendance === 'PRESENT',
     );
     const thuKyOk = payload.attendances.some(
-      (a: any) => byId.get(a.memberId)?.roleInCouncil === 'THU_KY' && a.attendance === 'PRESENT',
+      (a: any) =>
+        byId.get(a.memberId)?.roleInCouncil === 'THU_KY' &&
+        a.attendance === 'PRESENT',
     );
     if (!chuTichOk || !thuKyOk) {
-      message.warning('Trước khi chốt: chọn «Có mặt» cho Chủ tịch và Thư ký trong bảng điểm danh.');
+      message.warning(
+        'Trước khi chốt: chọn «Có mặt» cho Chủ tịch và Thư ký trong bảng điểm danh.',
+      );
       return;
     }
     Modal.confirm({
@@ -172,9 +180,15 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
   const editable = !!ctx?.isThuKy && !locked && !!ctx?.canOpenMinutes;
   // Thư ký hoặc PKH — khi biên bản đã chốt và BGH chưa duyệt/ký
   const canReopen =
-    locked && !!ctx?.canReopenMinutes && (!!ctx?.isThuKy || canPkh || access.hasPermission('system_config.update'));
-  const chuTri = (ctx?.members || []).find((m: any) => m.roleInCouncil === 'CHU_TICH');
-  const thuKy = (ctx?.members || []).find((m: any) => m.roleInCouncil === 'THU_KY');
+    locked &&
+    !!ctx?.canReopenMinutes &&
+    (!!ctx?.isThuKy || canPkh || access.hasPermission('system_config.update'));
+  const chuTri = (ctx?.members || []).find(
+    (m: any) => m.roleInCouncil === 'CHU_TICH',
+  );
+  const thuKy = (ctx?.members || []).find(
+    (m: any) => m.roleInCouncil === 'THU_KY',
+  );
   const pdfUrl = resolvePublicAssetUrl(ctx?.minutesFileUrl);
 
   const handleReopen = () => {
@@ -184,7 +198,8 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
       content: (
         <div>
           <p style={{ marginBottom: 8 }}>
-            Chỉ được mở khi BGH chưa duyệt và ký số. Sau khi mở khóa, Thư ký chỉnh sửa rồi chốt lại.
+            Chỉ được mở khi BGH chưa duyệt và ký số. Sau khi mở khóa, Thư ký
+            chỉnh sửa rồi chốt lại.
           </p>
           <Input.TextArea
             rows={2}
@@ -215,7 +230,11 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       {!ctx?.canOpenMinutes && !locked ? (
-        <Alert type="warning" showIcon message={ctx?.gateMessage || 'Chưa mở biên bản.'} />
+        <Alert
+          type="warning"
+          showIcon
+          message={ctx?.gateMessage || 'Chưa mở biên bản.'}
+        />
       ) : null}
       {locked ? (
         <Alert
@@ -232,7 +251,8 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
               {canReopen ? (
                 <>
                   <Text>
-                    BGH chưa duyệt/ký — bấm nút dưới để mở khóa và cập nhật lại biên bản.
+                    BGH chưa duyệt/ký — bấm nút dưới để mở khóa và cập nhật lại
+                    biên bản.
                   </Text>
                   <Button
                     type="primary"
@@ -245,7 +265,8 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
                 </>
               ) : (
                 <Text type="secondary">
-                  Không mở khóa được khi BGH đã duyệt/ký số hoặc đã phát hành QĐ giao nhiệm vụ.
+                  Không mở khóa được khi BGH đã duyệt/ký số hoặc đã phát hành QĐ
+                  giao nhiệm vụ.
                 </Text>
               )}
             </Space>
@@ -253,7 +274,11 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
         />
       ) : null}
       {!ctx?.isThuKy && !canPkh ? (
-        <Alert type="info" showIcon message="Chỉ Thư ký hội đồng của phiên này được ghi/chốt biên bản. Bạn đang xem." />
+        <Alert
+          type="info"
+          showIcon
+          message="Chỉ Thư ký hội đồng của phiên này được ghi/chốt biên bản. Bạn đang xem."
+        />
       ) : null}
 
       <Card
@@ -275,15 +300,24 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
         }
       >
         <Descriptions column={1} size="small" style={{ marginBottom: 12 }}>
-          <Descriptions.Item label="QĐ thành lập HĐ">{ctx?.decisionCode || '—'}</Descriptions.Item>
+          <Descriptions.Item label="QĐ thành lập HĐ">
+            {ctx?.decisionCode || '—'}
+          </Descriptions.Item>
           <Descriptions.Item label="1. Thời gian">
-            {ctx?.meetingAt ? dayjs(ctx.meetingAt).format('HH:mm DD/MM/YYYY') : '—'}
+            {ctx?.meetingAt
+              ? dayjs(ctx.meetingAt).format('HH:mm DD/MM/YYYY')
+              : '—'}
           </Descriptions.Item>
           <Descriptions.Item label="Địa điểm / Link">
-            {[ctx?.location, ctx?.meetingUrl].filter(Boolean).join(' | ') || '—'}
+            {[ctx?.location, ctx?.meetingUrl].filter(Boolean).join(' | ') ||
+              '—'}
           </Descriptions.Item>
-          <Descriptions.Item label="2. Chủ trì">{chuTri?.memberName || '—'}</Descriptions.Item>
-          <Descriptions.Item label="Thư ký">{thuKy?.memberName || '—'}</Descriptions.Item>
+          <Descriptions.Item label="2. Chủ trì">
+            {chuTri?.memberName || '—'}
+          </Descriptions.Item>
+          <Descriptions.Item label="Thư ký">
+            {thuKy?.memberName || '—'}
+          </Descriptions.Item>
         </Descriptions>
 
         <Form form={form} layout="vertical" disabled={!editable}>
@@ -300,14 +334,17 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
                 title: 'Vai trò',
                 width: 140,
                 render: (_: unknown, m: any) =>
-                  DEFENSE_ROLE_OPTIONS.find((o) => o.value === m.roleInCouncil)?.label ||
-                  m.roleInCouncil,
+                  DEFENSE_ROLE_OPTIONS.find((o) => o.value === m.roleInCouncil)
+                    ?.label || m.roleInCouncil,
               },
               {
                 title: 'Có mặt',
                 width: 140,
                 render: (_: unknown, m: any) => (
-                  <Form.Item name={['attendances', m.id]} style={{ marginBottom: 0 }}>
+                  <Form.Item
+                    name={['attendances', m.id]}
+                    style={{ marginBottom: 0 }}
+                  >
                     <Select
                       options={[
                         { value: 'PRESENT', label: 'Có mặt' },
@@ -338,7 +375,11 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
                       title={
                         o ? (
                           <Space>
-                            <a onClick={() => history.push(`/projects/outlines/form/${o.id}`)}>
+                            <a
+                              onClick={() =>
+                                history.push(`/projects/outlines/form/${o.id}`)
+                              }
+                            >
                               {o.code}
                             </a>
                             <span>— {o.title}</span>
@@ -353,9 +394,15 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
                       </Form.Item>
                       <Space wrap style={{ marginBottom: 8 }}>
                         <Tag>Tổng phiếu: {sum?.totalBallots ?? '—'}</Tag>
-                        <Tag color="green">Hợp lệ (đã nộp): {sum?.validBallots ?? '—'}</Tag>
-                        <Tag color="orange">Không hợp lệ (chưa nộp): {sum?.invalidBallots ?? '—'}</Tag>
-                        <Tag color="blue">Điểm TB: {sum?.averageScore ?? '—'}</Tag>
+                        <Tag color="green">
+                          Hợp lệ (đã nộp): {sum?.validBallots ?? '—'}
+                        </Tag>
+                        <Tag color="orange">
+                          Không hợp lệ (chưa nộp): {sum?.invalidBallots ?? '—'}
+                        </Tag>
+                        <Tag color="blue">
+                          Điểm TB: {sum?.averageScore ?? '—'}
+                        </Tag>
                       </Space>
                       <Table
                         size="small"
@@ -369,8 +416,9 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
                             title: 'Vai trò',
                             width: 120,
                             render: (_: unknown, r: any) =>
-                              DEFENSE_ROLE_OPTIONS.find((o) => o.value === r.roleInCouncil)
-                                ?.label || r.roleInCouncil,
+                              DEFENSE_ROLE_OPTIONS.find(
+                                (o) => o.value === r.roleInCouncil,
+                              )?.label || r.roleInCouncil,
                           },
                           {
                             title: 'Điểm',
@@ -412,23 +460,37 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
                         }
                       >
                         {() => {
-                          const kl = form.getFieldValue(['items', index, 'councilConclusion']);
+                          const kl = form.getFieldValue([
+                            'items',
+                            index,
+                            'councilConclusion',
+                          ]);
                           if (kl === 'HOAN_THIEN') {
                             return (
                               <>
                                 <Form.Item
                                   name={[field.name, 'adjustmentRequirements']}
                                   label="Nội dung hoàn thiện (bắt buộc)"
-                                  rules={[{ required: true, message: 'Nhập nội dung điều chỉnh' }]}
+                                  rules={[
+                                    {
+                                      required: true,
+                                      message: 'Nhập nội dung điều chỉnh',
+                                    },
+                                  ]}
                                 >
                                   <TextArea rows={3} />
                                 </Form.Item>
                                 <Form.Item
                                   name={[field.name, 'adjustmentDeadline']}
                                   label="Hạn hoàn thiện"
-                                  rules={[{ required: true, message: 'Chọn hạn' }]}
+                                  rules={[
+                                    { required: true, message: 'Chọn hạn' },
+                                  ]}
                                 >
-                                  <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" />
+                                  <DatePicker
+                                    style={{ width: '100%' }}
+                                    format="DD/MM/YYYY"
+                                  />
                                 </Form.Item>
                               </>
                             );
@@ -460,7 +522,6 @@ const BienBanThamDinh: React.FC<Props> = ({ sessionId }) => {
             <TextArea rows={3} placeholder="Kiến nghị của Hội đồng…" />
           </Form.Item>
         </Form>
-
       </Card>
 
       {editable || canReopen ? (

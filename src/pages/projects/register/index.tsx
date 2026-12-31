@@ -2,67 +2,67 @@
  * Danh sách đề xuất đề tài + xử lý Khoa / PKH
  * Form tạo/sửa: /projects/register/form (+ FooterToolbar)
  */
-import React, { useEffect, useRef, useState } from 'react';
-import { PageContainer, ProTable } from '@ant-design/pro-components';
-import type { ProColumns, ActionType } from '@ant-design/pro-components';
+import { openOrCreateOutlineFromProposal } from '@/services/api/projectOutlines';
 import {
-  Badge,
-  Button,
-  Drawer,
-  Tag,
-  Space,
-  Descriptions,
-  Divider,
-  Modal,
-  message,
-  Typography,
-  Form,
-  Input,
-  Timeline,
-} from 'antd';
-import {
-  PlusOutlined,
-  EyeOutlined,
-  EditOutlined,
-  SendOutlined,
-  DeleteOutlined,
-  UndoOutlined,
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  FormOutlined,
-} from '@ant-design/icons';
-import { useModel, useAccess, history, useLocation } from '@umijs/max';
-import dayjs from 'dayjs';
-import {
-  queryProposals,
+  deleteProposal,
+  getPendingUnitProposalCount,
   getProposal,
   getProposalAudits,
-  submitProposal,
-  withdrawProposal,
-  deleteProposal,
-  unitReviewProposal,
-  unitReturnProposal,
+  LEVEL_OPTIONS,
   markProposalValid,
-  requestProposalSupplement,
-  rejectProposalByPkh,
-  getPendingUnitProposalCount,
+  PROPOSAL_AUDIT_ACTION_LABEL,
   PROPOSAL_STATUS_MAP,
   PROPOSAL_STATUS_OPTIONS,
-  LEVEL_OPTIONS,
-  PROPOSAL_AUDIT_ACTION_LABEL,
+  queryProposals,
+  rejectProposalByPkh,
+  requestProposalSupplement,
+  submitProposal,
+  unitReturnProposal,
+  unitReviewProposal,
+  withdrawProposal,
   type ProjectProposal,
-  type ProposalStatus,
   type ProposalAudit,
+  type ProposalStatus,
 } from '@/services/api/projectProposals';
-import { resolvePublicAssetUrl } from '@/utils/publicAssetUrl';
 import { formatVnd } from '@/utils/format';
-import { openOrCreateOutlineFromProposal } from '@/services/api/projectOutlines';
+import { resolvePublicAssetUrl } from '@/utils/publicAssetUrl';
 import {
   loadDepartmentSelectOptions,
   loadFieldSelectOptions,
   loadProjectLevelOptions,
   type SelectOption,
 } from '@/utils/researchCatalogOptions';
+import {
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  EyeOutlined,
+  FormOutlined,
+  PlusOutlined,
+  SendOutlined,
+  UndoOutlined,
+} from '@ant-design/icons';
+import type { ActionType, ProColumns } from '@ant-design/pro-components';
+import { PageContainer, ProTable } from '@ant-design/pro-components';
+import { history, useAccess, useLocation, useModel } from '@umijs/max';
+import {
+  Badge,
+  Button,
+  Descriptions,
+  Divider,
+  Drawer,
+  Form,
+  Input,
+  message,
+  Modal,
+  Space,
+  Tag,
+  Timeline,
+  Typography,
+} from 'antd';
+import dayjs from 'dayjs';
+import React, { useEffect, useRef, useState } from 'react';
 
 const { Title, Paragraph } = Typography;
 
@@ -72,14 +72,19 @@ const nhanTrangThai = (st?: string | null) =>
 const ProjectRegisterPage: React.FC = () => {
   const { initialState } = useModel('@@initialState');
   const access = useAccess();
-  const currentUser = initialState?.currentUser as { id?: number | string; name?: string; unit?: string } | undefined;
+  const currentUser = initialState?.currentUser as
+    | { id?: number | string; name?: string; unit?: string }
+    | undefined;
   const tableRef = useRef<ActionType>();
 
   const [drawerVisible, setDrawerVisible] = useState(false);
-  const [selectedProposal, setSelectedProposal] = useState<ProjectProposal | null>(null);
+  const [selectedProposal, setSelectedProposal] =
+    useState<ProjectProposal | null>(null);
   const [audits, setAudits] = useState<ProposalAudit[]>([]);
   const [returnOpen, setReturnOpen] = useState(false);
-  const [returnTarget, setReturnTarget] = useState<ProjectProposal | null>(null);
+  const [returnTarget, setReturnTarget] = useState<ProjectProposal | null>(
+    null,
+  );
   const [boSungOpen, setBoSungOpen] = useState(false);
   const [loaiOpen, setLoaiOpen] = useState(false);
   const [pendingUnitCount, setPendingUnitCount] = useState(0);
@@ -138,77 +143,15 @@ const ProjectRegisterPage: React.FC = () => {
     const ownerUnit = String(p?.ownerUnit || '')
       .trim()
       .toLowerCase();
-    return Boolean(currentUserUnit && ownerUnit && currentUserUnit === ownerUnit);
+    return Boolean(
+      currentUserUnit && ownerUnit && currentUserUnit === ownerUnit,
+    );
   };
 
   /** PKH thẩm tra khi Khoa đã duyệt (mã CHO_PKH, nhãn "Chờ PKH", kể cả mã cũ UNIT_REVIEWED) */
   const coTheXuLyPkh = (p: ProjectProposal | null | undefined) =>
-    Boolean(canPkhReview) && (p?.status === 'CHO_PKH' || p?.status === 'UNIT_REVIEWED');
-
-  const nutXuLyPkh = (record: ProjectProposal | null) => {
-    if (!record || !coTheXuLyPkh(record)) return null;
-    return (
-      <Space size={8} wrap>
-        <Button
-          danger
-          size="small"
-          icon={<CloseCircleOutlined />}
-          loading={unitActing}
-          onClick={() => {
-            loaiForm.resetFields();
-            setLoaiOpen(true);
-          }}
-        >
-          Loại
-        </Button>
-        <Button
-          size="small"
-          loading={unitActing}
-          onClick={() => {
-            boSungForm.resetFields();
-            setBoSungOpen(true);
-          }}
-        >
-          Yêu cầu bổ sung
-        </Button>
-        <Button
-          type="primary"
-          size="small"
-          icon={<CheckCircleOutlined />}
-          loading={unitActing}
-          onClick={() => xuLyHopLe(record)}
-        >
-          Duyệt hợp lệ
-        </Button>
-      </Space>
-    );
-  };
-
-  const nutXuLyKhoa = (record: ProjectProposal | null) => {
-    if (!record || !coTheXuLyKhoa(record)) return null;
-    return (
-      <Space size={8} wrap>
-        <Button
-          danger
-          size="small"
-          icon={<CloseCircleOutlined />}
-          loading={unitActing}
-          onClick={() => openUnitReturn(record)}
-        >
-          Yêu cầu chỉnh sửa
-        </Button>
-        <Button
-          type="primary"
-          size="small"
-          icon={<CheckCircleOutlined />}
-          loading={unitActing}
-          onClick={() => handleUnitApprove(record)}
-        >
-          Duyệt
-        </Button>
-      </Space>
-    );
-  };
+    Boolean(canPkhReview) &&
+    (p?.status === 'CHO_PKH' || p?.status === 'UNIT_REVIEWED');
 
   useEffect(() => {
     if (!canUnitReview) return;
@@ -293,6 +236,71 @@ const ProjectRegisterPage: React.FC = () => {
     setReturnTarget(record);
     returnForm.resetFields();
     setReturnOpen(true);
+  };
+
+  const nutXuLyPkh = (record: ProjectProposal | null) => {
+    if (!record || !coTheXuLyPkh(record)) return null;
+    return (
+      <Space size={8} wrap>
+        <Button
+          danger
+          size="small"
+          icon={<CloseCircleOutlined />}
+          loading={unitActing}
+          onClick={() => {
+            loaiForm.resetFields();
+            setLoaiOpen(true);
+          }}
+        >
+          Loại
+        </Button>
+        <Button
+          size="small"
+          loading={unitActing}
+          onClick={() => {
+            boSungForm.resetFields();
+            setBoSungOpen(true);
+          }}
+        >
+          Yêu cầu bổ sung
+        </Button>
+        <Button
+          type="primary"
+          size="small"
+          icon={<CheckCircleOutlined />}
+          loading={unitActing}
+          onClick={() => xuLyHopLe(record)}
+        >
+          Duyệt hợp lệ
+        </Button>
+      </Space>
+    );
+  };
+
+  const nutXuLyKhoa = (record: ProjectProposal | null) => {
+    if (!record || !coTheXuLyKhoa(record)) return null;
+    return (
+      <Space size={8} wrap>
+        <Button
+          danger
+          size="small"
+          icon={<CloseCircleOutlined />}
+          loading={unitActing}
+          onClick={() => openUnitReturn(record)}
+        >
+          Yêu cầu chỉnh sửa
+        </Button>
+        <Button
+          type="primary"
+          size="small"
+          icon={<CheckCircleOutlined />}
+          loading={unitActing}
+          onClick={() => handleUnitApprove(record)}
+        >
+          Duyệt
+        </Button>
+      </Space>
+    );
   };
 
   const handleView = async (record: ProjectProposal) => {
@@ -382,7 +390,10 @@ const ProjectRegisterPage: React.FC = () => {
     if (canCreate && Number(record.ownerId) === currentUserId) {
       if (record.status === 'DRAFT' || record.status === 'RETURNED') {
         actions.push(
-          <a key="edit" onClick={() => history.push(`/projects/register/form/${record.id}`)}>
+          <a
+            key="edit"
+            onClick={() => history.push(`/projects/register/form/${record.id}`)}
+          >
             <EditOutlined /> Sửa
           </a>,
         );
@@ -394,14 +405,22 @@ const ProjectRegisterPage: React.FC = () => {
       }
       if (record.status === 'SUBMITTED') {
         actions.push(
-          <a key="withdraw" style={{ color: '#faad14' }} onClick={() => handleWithdraw(record)}>
+          <a
+            key="withdraw"
+            style={{ color: '#faad14' }}
+            onClick={() => handleWithdraw(record)}
+          >
             <UndoOutlined /> Rút
           </a>,
         );
       }
       if (record.status === 'DRAFT') {
         actions.push(
-          <a key="delete" style={{ color: '#ff4d4f' }} onClick={() => handleDelete(record)}>
+          <a
+            key="delete"
+            style={{ color: '#ff4d4f' }}
+            onClick={() => handleDelete(record)}
+          >
             <DeleteOutlined /> Xóa
           </a>,
         );
@@ -435,15 +454,35 @@ const ProjectRegisterPage: React.FC = () => {
   };
 
   const columns: ProColumns<ProjectProposal>[] = [
-    { title: 'Mã', dataIndex: 'code', width: 120, copyable: true, hideInSearch: true },
-    { title: 'Tên đề tài', dataIndex: 'title', ellipsis: true, hideInSearch: true },
-    { title: 'Chủ nhiệm', dataIndex: 'ownerName', width: 140, hideInSearch: true },
+    {
+      title: 'Mã',
+      dataIndex: 'code',
+      width: 120,
+      copyable: true,
+      hideInSearch: true,
+    },
+    {
+      title: 'Tên đề tài',
+      dataIndex: 'title',
+      ellipsis: true,
+      hideInSearch: true,
+    },
+    {
+      title: 'Chủ nhiệm',
+      dataIndex: 'ownerName',
+      width: 140,
+      hideInSearch: true,
+    },
     {
       title: 'Đơn vị',
       dataIndex: 'ownerUnit',
       width: 160,
       valueType: 'select',
-      fieldProps: { options: unitOptions, showSearch: true, optionFilterProp: 'label' },
+      fieldProps: {
+        options: unitOptions,
+        showSearch: true,
+        optionFilterProp: 'label',
+      },
       hideInSearch: hideUnitSearch,
     },
     {
@@ -451,7 +490,11 @@ const ProjectRegisterPage: React.FC = () => {
       dataIndex: 'field',
       width: 140,
       valueType: 'select',
-      fieldProps: { options: fieldOptions, showSearch: true, optionFilterProp: 'label' },
+      fieldProps: {
+        options: fieldOptions,
+        showSearch: true,
+        optionFilterProp: 'label',
+      },
     },
     {
       title: 'Cấp ý tưởng/đề tài',
@@ -469,7 +512,9 @@ const ProjectRegisterPage: React.FC = () => {
       width: 150,
       hideInSearch: true,
       render: (_, r) =>
-        r.requestedBudgetTotal != null ? formatVnd(r.requestedBudgetTotal) : '—',
+        r.requestedBudgetTotal !== null && r.requestedBudgetTotal !== undefined
+          ? formatVnd(r.requestedBudgetTotal)
+          : '—',
     },
     {
       title: 'Năm',
@@ -477,7 +522,10 @@ const ProjectRegisterPage: React.FC = () => {
       width: 80,
       valueType: 'select',
       fieldProps: {
-        options: [2024, 2025, 2026, 2027].map((y) => ({ label: String(y), value: y })),
+        options: [2024, 2025, 2026, 2027].map((y) => ({
+          label: String(y),
+          value: y,
+        })),
       },
     },
     {
@@ -524,7 +572,11 @@ const ProjectRegisterPage: React.FC = () => {
 
   return (
     <PageContainer
-      header={{ title: chiXemCuaToi ? 'Đề xuất đề tài của tôi' : 'Danh mục nhiệm vụ đề xuất' }}
+      header={{
+        title: chiXemCuaToi
+          ? 'Đề xuất đề tài của tôi'
+          : 'Danh mục nhiệm vụ đề xuất',
+      }}
     >
       <ProTable<ProjectProposal>
         actionRef={tableRef}
@@ -532,7 +584,8 @@ const ProjectRegisterPage: React.FC = () => {
         columns={columns}
         scroll={{ x: 1280 }}
         request={async (params) => {
-          const isCreatorOnly = canCreate && !canUnitReview && !canPkhReview && !canBghXem;
+          const isCreatorOnly =
+            canCreate && !canUnitReview && !canPkhReview && !canBghXem;
           const result = await queryProposals({
             keyword: params.keyword,
             year: params.year,
@@ -593,25 +646,30 @@ const ProjectRegisterPage: React.FC = () => {
               labelStyle={{ width: 200, maxWidth: 200 }}
             >
               <Descriptions.Item label="Trạng thái">
-                <Tag color={PROPOSAL_STATUS_MAP[selectedProposal.status]?.color}>
+                <Tag
+                  color={PROPOSAL_STATUS_MAP[selectedProposal.status]?.color}
+                >
                   {PROPOSAL_STATUS_MAP[selectedProposal.status]?.label}
                 </Tag>
               </Descriptions.Item>
-              <Descriptions.Item label="Tên đề tài">{selectedProposal.title}</Descriptions.Item>
+              <Descriptions.Item label="Tên đề tài">
+                {selectedProposal.title}
+              </Descriptions.Item>
               <Descriptions.Item label="Chủ nhiệm">
                 {selectedProposal.ownerName} · {selectedProposal.ownerUnit}
               </Descriptions.Item>
               <Descriptions.Item label="Cấp ý tưởng/đề tài">
                 {selectedProposal.projectProcessType
                   ? `${selectedProposal.projectProcessType.code} ${selectedProposal.projectProcessType.name}`
-                  : levelOptions.find((l) => l.value === selectedProposal.level)?.label ||
-                    selectedProposal.level}
+                  : levelOptions.find((l) => l.value === selectedProposal.level)
+                      ?.label || selectedProposal.level}
                 {' · '}
                 {selectedProposal.field}
               </Descriptions.Item>
               <Descriptions.Item label="Thời gian / kinh phí">
                 {selectedProposal.durationMonths} tháng ·{' '}
-                {selectedProposal.requestedBudgetTotal != null
+                {selectedProposal.requestedBudgetTotal !== null &&
+                selectedProposal.requestedBudgetTotal !== undefined
                   ? formatVnd(selectedProposal.requestedBudgetTotal)
                   : '—'}
               </Descriptions.Item>
@@ -620,7 +678,9 @@ const ProjectRegisterPage: React.FC = () => {
                   {selectedProposal.researchDirection}
                 </Descriptions.Item>
               )}
-              <Descriptions.Item label="Mục tiêu">{selectedProposal.objectives}</Descriptions.Item>
+              <Descriptions.Item label="Mục tiêu">
+                {selectedProposal.objectives}
+              </Descriptions.Item>
               <Descriptions.Item label="Sản phẩm dự kiến">
                 {selectedProposal.expectedResults || '—'}
               </Descriptions.Item>
@@ -653,20 +713,32 @@ const ProjectRegisterPage: React.FC = () => {
               items={audits.map((a) => ({
                 children: (
                   <div>
-                    <strong>{PROPOSAL_AUDIT_ACTION_LABEL[a.action] || a.action}</strong>
+                    <strong>
+                      {PROPOSAL_AUDIT_ACTION_LABEL[a.action] || a.action}
+                    </strong>
                     {a.fromStatus || a.toStatus
-                      ? ` · ${nhanTrangThai(a.fromStatus)} → ${nhanTrangThai(a.toStatus)}`
+                      ? ` · ${nhanTrangThai(a.fromStatus)} → ${nhanTrangThai(
+                          a.toStatus,
+                        )}`
                       : ''}
                     {a.actorName ? ` — ${a.actorName}` : ''}
                     <div style={{ color: '#888', fontSize: 12 }}>
-                      {a.createdAt ? dayjs(a.createdAt).format('HH:mm DD/MM/YYYY') : ''}
+                      {a.createdAt
+                        ? dayjs(a.createdAt).format('HH:mm DD/MM/YYYY')
+                        : ''}
                     </div>
-                    {a.note && <Paragraph style={{ marginBottom: 0 }}>{a.note}</Paragraph>}
+                    {a.note && (
+                      <Paragraph style={{ marginBottom: 0 }}>
+                        {a.note}
+                      </Paragraph>
+                    )}
                   </div>
                 ),
               }))}
             />
-            {!audits.length && <div style={{ color: '#999' }}>Chưa có lịch sử.</div>}
+            {!audits.length && (
+              <div style={{ color: '#999' }}>Chưa có lịch sử.</div>
+            )}
           </>
         )}
       </Drawer>
@@ -702,7 +774,9 @@ const ProjectRegisterPage: React.FC = () => {
           <Form.Item
             name="reason"
             label="Nội dung yêu cầu chỉnh sửa"
-            rules={[{ required: true, message: 'Nhập nội dung yêu cầu chỉnh sửa' }]}
+            rules={[
+              { required: true, message: 'Nhập nội dung yêu cầu chỉnh sửa' },
+            ]}
           >
             <Input.TextArea
               rows={5}
@@ -746,7 +820,12 @@ const ProjectRegisterPage: React.FC = () => {
             label="Nội dung cần bổ sung"
             rules={[{ required: true, message: 'Nhập nội dung cần bổ sung' }]}
           >
-            <Input.TextArea rows={5} maxLength={4000} showCount placeholder="Nội dung cần bổ sung..." />
+            <Input.TextArea
+              rows={5}
+              maxLength={4000}
+              showCount
+              placeholder="Nội dung cần bổ sung..."
+            />
           </Form.Item>
         </Form>
       </Modal>
@@ -784,7 +863,12 @@ const ProjectRegisterPage: React.FC = () => {
             label="Lý do loại"
             rules={[{ required: true, message: 'Nhập lý do loại' }]}
           >
-            <Input.TextArea rows={5} maxLength={4000} showCount placeholder="Lý do loại hồ sơ..." />
+            <Input.TextArea
+              rows={5}
+              maxLength={4000}
+              showCount
+              placeholder="Lý do loại hồ sơ..."
+            />
           </Form.Item>
         </Form>
       </Modal>

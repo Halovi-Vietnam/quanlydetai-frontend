@@ -73,7 +73,9 @@ export type OutlineApprovalDossier = {
   permissions?: { canBgh: boolean; canHc: boolean };
 };
 
-export async function listOutlineApprovals(scope: 'bgh' | 'hc' | 'done' = 'bgh') {
+export async function listOutlineApprovals(
+  scope: 'bgh' | 'hc' | 'done' = 'bgh',
+) {
   return get<ApiResponse<OutlineApprovalListItem[]>>(
     '/api/project-outline-approvals',
     { scope },
