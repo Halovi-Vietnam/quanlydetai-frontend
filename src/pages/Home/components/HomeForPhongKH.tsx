@@ -3,35 +3,21 @@
  * Theo specs/home-enterprise.md - Section 4
  */
 import {
-  PageContainer,
-  ProCard,
-  ProTable,
-} from '@ant-design/pro-components';
-import type { ProColumns } from '@ant-design/pro-components';
+  fetchDelayedProjects,
+  fetchHomeIdeas,
+  fetchHomeSummary,
+  fetchHomeTasks,
+  fetchPendingProposals,
+  type HomeIdeaShort,
+  type HomeProjectShort,
+  type HomeSummaryCard,
+  type HomeTaskItem,
+} from '@/services/api/home';
 import {
-  Avatar,
-  Badge,
-  Button,
-  Col,
-  List,
-  Progress,
-  Row,
-  Skeleton,
-  Space,
-  Tag,
-  Timeline,
-  Typography,
-} from 'antd';
-import {
-  ArrowDownOutlined,
-  ArrowUpOutlined,
   AuditOutlined,
-  BellOutlined,
   BulbOutlined,
   CalendarOutlined,
-  CheckCircleOutlined,
   ClockCircleOutlined,
-  ExclamationCircleOutlined,
   FileSearchOutlined,
   FileTextOutlined,
   ProjectOutlined,
@@ -40,19 +26,22 @@ import {
   UserOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
-import { useEffect, useState, useRef } from 'react';
+import type { ProColumns } from '@ant-design/pro-components';
+import { PageContainer, ProCard, ProTable } from '@ant-design/pro-components';
 import { history, useAccess, useModel } from '@umijs/max';
 import {
-  fetchHomeSummary,
-  fetchHomeTasks,
-  fetchHomeIdeas,
-  fetchPendingProposals,
-  fetchDelayedProjects,
-  type HomeSummaryCard,
-  type HomeTaskItem,
-  type HomeIdeaShort,
-  type HomeProjectShort,
-} from '@/services/api/home';
+  Avatar,
+  Badge,
+  Button,
+  Col,
+  List,
+  Row,
+  Skeleton,
+  Space,
+  Tag,
+  Typography,
+} from 'antd';
+import { useEffect, useRef, useState } from 'react';
 import styles from './HomeForPhongKH.less';
 
 const { Title, Text } = Typography;
@@ -70,12 +59,16 @@ const formatDate = (dateString?: string) => {
 };
 
 // Kiểm tra deadline status
-const getDeadlineStatus = (dueDate?: string): 'overdue' | 'today' | 'normal' => {
+const getDeadlineStatus = (
+  dueDate?: string,
+): 'overdue' | 'today' | 'normal' => {
   if (!dueDate) return 'normal';
   const due = new Date(dueDate);
   due.setHours(23, 59, 59, 999);
   const now = new Date();
-  const diffDays = Math.floor((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  const diffDays = Math.floor(
+    (due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24),
+  );
 
   if (diffDays < 0) return 'overdue';
   if (diffDays === 0) return 'today';
@@ -127,7 +120,10 @@ const useCountUp = (end: number, duration: number = 1200) => {
 
     const animate = (timestamp: number) => {
       if (!startTimeRef.current) startTimeRef.current = timestamp;
-      const progress = Math.min((timestamp - startTimeRef.current) / duration, 1);
+      const progress = Math.min(
+        (timestamp - startTimeRef.current) / duration,
+        1,
+      );
       const easeOut = 1 - Math.pow(1 - progress, 3);
       setCount(Math.floor(easeOut * end));
 
@@ -192,30 +188,6 @@ const KPICard: React.FC<KPICardProps> = ({ card, loading, delay = 0 }) => {
             {animatedValue}
             {card.unit && <span className={styles.kpiUnit}>{card.unit}</span>}
           </div>
-          {card.trendPercent !== undefined && (
-            <div className={styles.kpiTrend}>
-              {card.trend === 'up' ? (
-                <ArrowUpOutlined className={styles.trendUp} />
-              ) : card.trend === 'down' ? (
-                <ArrowDownOutlined className={styles.trendDown} />
-              ) : null}
-              <Text
-                className={
-                  card.trend === 'up'
-                    ? styles.trendUp
-                    : card.trend === 'down'
-                    ? styles.trendDown
-                    : ''
-                }
-              >
-                {card.trend === 'up' ? '+' : ''}
-                {card.trendPercent}%
-              </Text>
-              <Text type="secondary" className={styles.trendText}>
-                so với kỳ trước
-              </Text>
-            </div>
-          )}
         </div>
       </div>
     </ProCard>
@@ -230,7 +202,10 @@ interface ApprovalTaskListProps {
   loading?: boolean;
 }
 
-const ApprovalTaskList: React.FC<ApprovalTaskListProps> = ({ tasks, loading }) => {
+const ApprovalTaskList: React.FC<ApprovalTaskListProps> = ({
+  tasks,
+  loading,
+}) => {
   const getPriorityBadge = (priority: HomeTaskItem['priority']) => {
     const config = {
       HIGH: { color: 'red', text: 'Cao' },
@@ -238,7 +213,11 @@ const ApprovalTaskList: React.FC<ApprovalTaskListProps> = ({ tasks, loading }) =
       LOW: { color: 'blue', text: 'Thấp' },
     };
     const { color, text } = config[priority];
-    return <Tag color={color} className={styles.priorityTag}>{text}</Tag>;
+    return (
+      <Tag color={color} className={styles.priorityTag}>
+        {text}
+      </Tag>
+    );
   };
 
   if (loading) {
@@ -263,7 +242,7 @@ const ApprovalTaskList: React.FC<ApprovalTaskListProps> = ({ tasks, loading }) =
               deadlineStatus === 'overdue' ? styles.taskOverdue : ''
             }`}
             actions={[
-              <Button type="primary" size="small" href={task.link}>
+              <Button key="xu-ly" type="primary" size="small" href={task.link}>
                 Xử lý
               </Button>,
             ]}
@@ -283,7 +262,10 @@ const ApprovalTaskList: React.FC<ApprovalTaskListProps> = ({ tasks, loading }) =
               }
               title={
                 <div className={styles.taskTitle}>
-                  <Text ellipsis={{ tooltip: task.title }} className={styles.taskName}>
+                  <Text
+                    ellipsis={{ tooltip: task.title }}
+                    className={styles.taskName}
+                  >
                     {task.title}
                   </Text>
                   {getPriorityBadge(task.priority)}
@@ -327,29 +309,38 @@ const HomeForPhongKH: React.FC = () => {
   const currentUser = initialState?.currentUser;
   const [summaryCards, setSummaryCards] = useState<HomeSummaryCard[]>([]);
   const [tasks, setTasks] = useState<HomeTaskItem[]>([]);
-  const [pendingProposals, setPendingProposals] = useState<HomeProjectShort[]>([]);
+  const [pendingProposals, setPendingProposals] = useState<HomeProjectShort[]>(
+    [],
+  );
   const [topIdeas, setTopIdeas] = useState<HomeIdeaShort[]>([]);
-  const [delayedProjects, setDelayedProjects] = useState<HomeProjectShort[]>([]);
+  const [delayedProjects, setDelayedProjects] = useState<HomeProjectShort[]>(
+    [],
+  );
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadData = async () => {
       setLoading(true);
       try {
-        const [summaryRes, taskRes, proposalRes, ideaRes, delayedRes] = await Promise.all([
-          fetchHomeSummary(),
-          fetchHomeTasks(),
-          fetchPendingProposals(),
-          fetchHomeIdeas(),
-          fetchDelayedProjects(),
-        ]);
+        const [summaryRes, taskRes, proposalRes, ideaRes, delayedRes] =
+          await Promise.all([
+            fetchHomeSummary(),
+            fetchHomeTasks(),
+            fetchPendingProposals(),
+            fetchHomeIdeas(),
+            fetchDelayedProjects(),
+          ]);
 
         if (summaryRes.success) setSummaryCards(summaryRes.data);
         if (taskRes.success) setTasks(taskRes.data);
         if (proposalRes.success) setPendingProposals(proposalRes.data);
         if (ideaRes.success) {
           // Filter top ideas by score
-          setTopIdeas(ideaRes.data.filter((i) => i.score && i.score >= 7).sort((a, b) => (b.score || 0) - (a.score || 0)));
+          setTopIdeas(
+            ideaRes.data
+              .filter((i) => i.score && i.score >= 7)
+              .sort((a, b) => (b.score || 0) - (a.score || 0)),
+          );
         }
         if (delayedRes.success) setDelayedProjects(delayedRes.data);
       } catch (error) {
@@ -368,9 +359,14 @@ const HomeForPhongKH: React.FC = () => {
       title: 'Mã',
       dataIndex: 'code',
       width: 110,
-      render: (_, record) => (
-        <a onClick={() => history.push(`/projects/register?id=${record.id}`)}>{record.code}</a>
-      ),
+      render: (_, record) =>
+        access.canViewProjectRegister ? (
+          <a onClick={() => history.push(`/projects/register?id=${record.id}`)}>
+            {record.code}
+          </a>
+        ) : (
+          record.code
+        ),
     },
     {
       title: 'Tên đề xuất',
@@ -387,6 +383,7 @@ const HomeForPhongKH: React.FC = () => {
     {
       title: 'Thao tác',
       width: 110,
+      hideInTable: !access.canViewProjectRegister,
       render: (_, record) => (
         <Button
           type="link"
@@ -405,9 +402,6 @@ const HomeForPhongKH: React.FC = () => {
       title: 'Tên ý tưởng',
       dataIndex: 'title',
       ellipsis: true,
-      render: (_, record) => (
-        <a href={`/ideas/${record.id}`}>{record.title}</a>
-      ),
     },
     {
       title: 'Trạng thái',
@@ -420,7 +414,9 @@ const HomeForPhongKH: React.FC = () => {
           'Đề xuất đặt hàng': 'processing',
           'Phê duyệt đặt hàng': 'success',
         };
-        return <Tag color={colors[status as string] || 'default'}>{status}</Tag>;
+        return (
+          <Tag color={colors[status as string] || 'default'}>{status}</Tag>
+        );
       },
     },
     {
@@ -451,9 +447,7 @@ const HomeForPhongKH: React.FC = () => {
       title: 'Mã',
       dataIndex: 'code',
       width: 110,
-      render: (_, record) => (
-        <a href={`/projects/${record.id}`}>{record.code}</a>
-      ),
+      render: (_, record) => <a href={record.link}>{record.code}</a>,
     },
     {
       title: 'Tên đề tài',
@@ -468,17 +462,9 @@ const HomeForPhongKH: React.FC = () => {
       render: (_, record) => record.level || '—',
     },
     {
-      title: 'Tiến độ',
-      dataIndex: 'progress',
-      width: 100,
-      render: (progress) => (
-        <Progress
-          percent={progress as number}
-          size="small"
-          status="exception"
-          strokeColor="#ff4d4f"
-        />
-      ),
+      title: 'Kỳ báo cáo trễ',
+      dataIndex: 'periodTitle',
+      ellipsis: true,
     },
     {
       title: 'Hạn',
@@ -515,7 +501,9 @@ const HomeForPhongKH: React.FC = () => {
                   Phòng Khoa học 🔬
                 </Title>
                 <Space size={8}>
-                  <Text className={styles.roleLabel}>Quản lý nghiệp vụ khoa học</Text>
+                  <Text className={styles.roleLabel}>
+                    Quản lý nghiệp vụ khoa học
+                  </Text>
                   <Tag color="purple" icon={<SafetyCertificateOutlined />}>
                     Phòng KH
                   </Tag>
@@ -553,9 +541,14 @@ const HomeForPhongKH: React.FC = () => {
               bordered
               className={styles.tableCard}
               extra={
-                <Button type="link" onClick={() => history.push('/projects/register')}>
-                  Xem tất cả
-                </Button>
+                access.canViewProjectRegister && (
+                  <Button
+                    type="link"
+                    onClick={() => history.push('/projects/register')}
+                  >
+                    Xem tất cả
+                  </Button>
+                )
               }
             >
               {loading ? (
@@ -588,9 +581,11 @@ const HomeForPhongKH: React.FC = () => {
               bordered
               className={styles.tableCard}
               extra={
-                <Button type="link" href="/ideas">
-                  Xem tất cả
-                </Button>
+                access.canViewIdeaBank && (
+                  <Button type="link" href="/ideas/list">
+                    Xem tất cả
+                  </Button>
+                )
               }
             >
               {loading ? (
@@ -626,11 +621,6 @@ const HomeForPhongKH: React.FC = () => {
               }
               bordered
               className={styles.tableCard}
-              extra={
-                <Button type="link" href="/projects/delayed">
-                  Xem tất cả
-                </Button>
-              }
             >
               {loading ? (
                 <Skeleton active paragraph={{ rows: 3 }} />
@@ -641,7 +631,7 @@ const HomeForPhongKH: React.FC = () => {
                   rowKey="id"
                   search={false}
                   options={false}
-                  pagination={false}
+                  pagination={{ pageSize: 5, hideOnSinglePage: true }}
                   size="small"
                 />
               )}
@@ -652,7 +642,7 @@ const HomeForPhongKH: React.FC = () => {
               title={
                 <Space>
                   <ClockCircleOutlined />
-                  <span>Công việc chờ duyệt trong tuần</span>
+                  <span>Công việc chờ duyệt</span>
                   <Badge
                     count={tasks.filter((t) => t.status === 'PENDING').length}
                     style={{ backgroundColor: '#722ed1' }}
@@ -661,11 +651,6 @@ const HomeForPhongKH: React.FC = () => {
               }
               bordered
               className={styles.tableCard}
-              extra={
-                <Button type="link" href="/tasks">
-                  Xem tất cả
-                </Button>
-              }
             >
               <ApprovalTaskList tasks={tasks} loading={loading} />
             </ProCard>
@@ -677,9 +662,3 @@ const HomeForPhongKH: React.FC = () => {
 };
 
 export default HomeForPhongKH;
-
-
-
-
-
-

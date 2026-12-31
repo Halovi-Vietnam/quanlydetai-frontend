@@ -2,6 +2,7 @@
  * Runtime Config - Umi Max
  * Theo specs/auth-login.md + specs/layout-branding.md
  */
+import tinhQuyen from '@/access';
 import AdminSettingsGear from '@/components/AdminSettingsGear';
 import NotificationBell from '@/components/NotificationBell';
 import {
@@ -9,29 +10,37 @@ import {
   getCurrentUser,
   normalizePermissions,
 } from '@/services/api/auth';
+import { demDonDangKyChoXacNhan } from '@/services/api/proposalRegistrations';
 import type { UserRole } from '@/services/mock/homeMockService';
-import { getToken, removeToken } from '@/services/request';
+import { API_BASE_URL, getToken, removeToken } from '@/services/request';
 import {
   isAdminKeKhaiUser,
   isPersonalWorkspacePath,
 } from '@/utils/adminKeKhai';
 import { hasAnyPermission, PERM } from '@/utils/permission';
-import { demDonDangKyChoXacNhan } from '@/services/api/proposalRegistrations';
 import {
   ganMenuConKetQuaNckh,
   taiNhomGocMenuKqnc,
   taiSoLuongKqncTheoNhom,
   type ResearchOutputMenuRoot,
 } from '@/utils/researchOutputMenu';
-import * as allIcons from '@ant-design/icons';
 import { LogoutOutlined, UserOutlined } from '@ant-design/icons';
-import { useEffect, useState } from 'react';
 import { createIntl, ProConfigProvider } from '@ant-design/pro-components';
 import viVNPro from '@ant-design/pro-provider/es/locale/vi_VN';
 import type { RunTimeLayoutConfig } from '@umijs/max';
 import { history, Link } from '@umijs/max';
-import { Avatar, Badge, Button, ConfigProvider, Dropdown, message, Result, Space } from 'antd';
+import {
+  Avatar,
+  Badge,
+  Button,
+  ConfigProvider,
+  Dropdown,
+  message,
+  Result,
+  Space,
+} from 'antd';
 import viVN from 'antd/locale/vi_VN';
+import { useEffect, useState } from 'react';
 import './global.less';
 
 /**
@@ -224,6 +233,8 @@ export interface CurrentUser {
   avatar?: string;
   permissions?: string[];
   roles?: Array<{ id: number; code: string; name: string }>;
+  /** Không có quyền đề tài nhưng là thành viên / hội đồng của ít nhất một nhiệm vụ */
+  coNhiemVuTheoDoi?: boolean;
 }
 
 // Interface cho InitialState
@@ -252,11 +263,78 @@ const handleLogout = async () => {
   }
 };
 
+// Helper để lấy label cho role (map legacy code → tên hiển thị)
+function getRoleLabel(role: UserRole | string | undefined): string {
+  const roleLabels: Record<string, string> = {
+    NCV: 'Nghiên cứu viên',
+    CNDT: 'Chủ nhiệm đề tài',
+    TRUONG_DON_VI: 'Trưởng đơn vị',
+    PHONG_KH: 'Phòng KH',
+    QUANLY_KH_CNTT_HTQT: 'Phòng KH CNTT & HTQT',
+    HOI_DONG: 'Thành viên hội đồng',
+    LANH_DAO: 'Lãnh đạo',
+    ADMIN: 'Quản trị viên',
+    SUPER_ADMIN: 'Super Admin',
+    BASIC: 'Cơ bản',
+  };
+  return roleLabels[role || ''] || (role as string) || '';
+}
+
+/** BASIC là vai trò nền — không hiển thị trên header user */
+const laVaiTroAnTrenUi = (code?: string | null) =>
+  String(code || '')
+    .trim()
+    .toUpperCase() === 'BASIC';
+
+/**
+ * Danh sách vai trò hiển thị: ưu tiên name từ API, bỏ BASIC.
+ * Nếu chỉ còn BASIC → không hiện gì (hoặc để trống).
+ */
+function layVaiTroHienThi(
+  roles?: Array<{ id?: number; code?: string; name?: string }> | null,
+  fallbackRole?: string,
+): { codes: string[]; labels: string[]; label: string } {
+  const list = Array.isArray(roles) ? roles : [];
+  const visible = list.filter((r) => !laVaiTroAnTrenUi(r?.code));
+  if (visible.length > 0) {
+    const labels = visible
+      .map(
+        (r) =>
+          (r.name || '').trim() || getRoleLabel(r.code) || String(r.code || ''),
+      )
+      .filter(Boolean);
+    return {
+      codes: visible.map((r) => String(r.code || '')).filter(Boolean),
+      labels,
+      label: labels.join(', '),
+    };
+  }
+  // Không có roles từ API — fallback role đơn (vẫn ẩn BASIC)
+  if (fallbackRole && !laVaiTroAnTrenUi(fallbackRole)) {
+    const ten = getRoleLabel(fallbackRole);
+    return { codes: [fallbackRole], labels: ten ? [ten] : [], label: ten };
+  }
+  return { codes: [], labels: [], label: '' };
+}
+
+/** Hỏi thẳng API «Nhiệm vụ của tôi»; dùng fetch vì 403 ở đây là bình thường, không hiện toast. */
+async function moDuocNhiemVuCuaToi(): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/project-outlines`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 /** Các đường dẫn công khai không yêu cầu JWT */
 const PUBLIC_PATHS = new Set(['/login', '/register', '/projects', '/portal']);
 
 function laDuongDanCongKhai(pathname: string): boolean {
-  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  const normalized =
+    pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   return PUBLIC_PATHS.has(normalized);
 }
 
@@ -302,6 +380,10 @@ export async function getInitialState(): Promise<InitialState> {
           permissions: perms,
           roles: userData.roles,
         };
+        const quyen = tinhQuyen({ currentUser });
+        if (quyen.canUsePersonalWorkspace && !quyen.canViewMyOutlines) {
+          currentUser.coNhiemVuTheoDoi = await moDuocNhiemVuCuaToi();
+        }
         localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
         return currentUser;
       }
@@ -354,57 +436,6 @@ export async function getInitialState(): Promise<InitialState> {
   return { currentUser: undefined };
 }
 
-// Helper để lấy label cho role (map legacy code → tên hiển thị)
-function getRoleLabel(role: UserRole | string | undefined): string {
-  const roleLabels: Record<string, string> = {
-    NCV: 'Nghiên cứu viên',
-    CNDT: 'Chủ nhiệm đề tài',
-    TRUONG_DON_VI: 'Trưởng đơn vị',
-    PHONG_KH: 'Phòng KH',
-    QUANLY_KH_CNTT_HTQT: 'Phòng KH CNTT & HTQT',
-    HOI_DONG: 'Thành viên hội đồng',
-    LANH_DAO: 'Lãnh đạo',
-    ADMIN: 'Quản trị viên',
-    SUPER_ADMIN: 'Super Admin',
-    BASIC: 'Cơ bản',
-  };
-  return roleLabels[role || ''] || (role as string) || '';
-}
-
-/** BASIC là vai trò nền — không hiển thị trên header user */
-const laVaiTroAnTrenUi = (code?: string | null) =>
-  String(code || '')
-    .trim()
-    .toUpperCase() === 'BASIC';
-
-/**
- * Danh sách vai trò hiển thị: ưu tiên name từ API, bỏ BASIC.
- * Nếu chỉ còn BASIC → không hiện gì (hoặc để trống).
- */
-function layVaiTroHienThi(
-  roles?: Array<{ id?: number; code?: string; name?: string }> | null,
-  fallbackRole?: string,
-): { codes: string[]; labels: string[]; label: string } {
-  const list = Array.isArray(roles) ? roles : [];
-  const visible = list.filter((r) => !laVaiTroAnTrenUi(r?.code));
-  if (visible.length > 0) {
-    const labels = visible
-      .map((r) => (r.name || '').trim() || getRoleLabel(r.code) || String(r.code || ''))
-      .filter(Boolean);
-    return {
-      codes: visible.map((r) => String(r.code || '')).filter(Boolean),
-      labels,
-      label: labels.join(', '),
-    };
-  }
-  // Không có roles từ API — fallback role đơn (vẫn ẩn BASIC)
-  if (fallbackRole && !laVaiTroAnTrenUi(fallbackRole)) {
-    const ten = getRoleLabel(fallbackRole);
-    return { codes: [fallbackRole], labels: ten ? [ten] : [], label: ten };
-  }
-  return { codes: [], labels: [], label: '' };
-}
-
 /** Mỗi vai trò một dòng. Ưu tiên danh sách IAM, không thì tách chuỗi đã lưu. */
 function dsVaiTroTheoDong(user?: CurrentUser): string[] {
   if (!user) return [];
@@ -437,24 +468,16 @@ function MucDonChoXacNhan() {
  */
 export const layout: RunTimeLayoutConfig = ({ initialState }) => {
   const currentUser = initialState?.currentUser;
-  const canUsePersonalWorkspace = !!currentUser && !isAdminKeKhaiUser(currentUser);
+  // Menu tài khoản dùng cùng cờ quyền với route để không hiện mục bấm vào bị 403
+  const quyen = tinhQuyen(initialState);
   const dsVaiTro = dsVaiTroTheoDong(currentUser);
   // Header chỉ cao đủ 2 dòng vai trò. Từ vai trò thứ 3 thì gộp vào dấu ...
   const vaiTroTrenHeader = dsVaiTro.slice(0, 2);
   const conVaiTroAn = dsVaiTro.length > 2;
-  const coQuyenXacNhanDangKy = hasAnyPermission(currentUser?.permissions ?? [], [
-    PERM.project.unit_review,
-  ]);
-
-  // Helper function để lấy icon component từ tên
-  const getIcon = (iconName?: string) => {
-    if (!iconName) return null;
-    const IconComponent = (allIcons as any)[iconName];
-    if (IconComponent) {
-      return <IconComponent style={{ marginRight: 8 }} />;
-    }
-    return null;
-  };
+  const coQuyenXacNhanDangKy = hasAnyPermission(
+    currentUser?.permissions ?? [],
+    [PERM.project.unit_review],
+  );
 
   return {
     // ========== TOP MENU LAYOUT ==========
@@ -606,42 +629,52 @@ export const layout: RunTimeLayoutConfig = ({ initialState }) => {
                 disabled: true,
               },
               { type: 'divider' },
-              ...(canUsePersonalWorkspace
+              ...(quyen.canUsePersonalWorkspace
                 ? [
                     {
                       key: 'personalProfile',
                       label: 'Hồ sơ cán bộ của tôi',
                       onClick: () => history.push('/my-personal-profile'),
                     },
-                    {
-                      key: 'scientificProfile',
-                      label: 'Hồ sơ khoa học của tôi',
-                      onClick: () => history.push('/profile/me'),
-                    },
-                    {
-                      key: 'myIdeas',
-                      label: 'Ý tưởng của tôi',
-                      onClick: () => history.push('/ideas/my'),
-                    },
-                    {
-                      key: 'myProposals',
-                      label: 'Đề xuất đề tài của tôi',
-                      onClick: () => history.push('/projects/register?mine=1'),
-                    },
+                    quyen.canViewProfileSelf
+                      ? {
+                          key: 'scientificProfile',
+                          label: 'Hồ sơ khoa học của tôi',
+                          onClick: () => history.push('/profile/me'),
+                        }
+                      : null,
+                    quyen.canViewMyIdeas
+                      ? {
+                          key: 'myIdeas',
+                          label: 'Ý tưởng của tôi',
+                          onClick: () => history.push('/ideas/my'),
+                        }
+                      : null,
+                    quyen.canViewProjectRegister
+                      ? {
+                          key: 'myProposals',
+                          label: 'Đề xuất đề tài của tôi',
+                          onClick: () =>
+                            history.push('/projects/register?mine=1'),
+                        }
+                      : null,
                     ...(coQuyenXacNhanDangKy
                       ? [
                           {
                             key: 'donDangKyChoXacNhan',
                             label: <MucDonChoXacNhan />,
-                            onClick: () => history.push('/projects/dang-ky-cho-xac-nhan'),
+                            onClick: () =>
+                              history.push('/projects/dang-ky-cho-xac-nhan'),
                           },
                         ]
                       : []),
-                    {
-                      key: 'myProjects',
-                      label: 'Nhiệm vụ của tôi',
-                      onClick: () => history.push('/projects/my'),
-                    },
+                    quyen.canViewMyOutlines
+                      ? {
+                          key: 'myProjects',
+                          label: 'Nhiệm vụ của tôi',
+                          onClick: () => history.push('/projects/my'),
+                        }
+                      : null,
                     { type: 'divider' as const },
                   ]
                 : []),
@@ -666,7 +699,8 @@ export const layout: RunTimeLayoutConfig = ({ initialState }) => {
             <span className="khcn-user-text-top" title={dsVaiTro.join('\n')}>
               <span className="khcn-user-name-top">{currentUser.name}</span>
               {vaiTroTrenHeader.map((ten, i) => {
-                const laDongCuoiBiCat = conVaiTroAn && i === vaiTroTrenHeader.length - 1;
+                const laDongCuoiBiCat =
+                  conVaiTroAn && i === vaiTroTrenHeader.length - 1;
                 return (
                   <span className="khcn-user-role-top" key={`${ten}-${i}`}>
                     {laDongCuoiBiCat ? `${ten}...` : ten}

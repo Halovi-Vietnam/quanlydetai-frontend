@@ -3,11 +3,46 @@
  * Theo specs/home-enterprise.md - Section 3
  */
 import {
-  PageContainer,
-  ProCard,
-  ProTable,
-} from '@ant-design/pro-components';
+  fetchHomeIdeas,
+  fetchHomeNotifications,
+  fetchHomeProjects,
+  fetchHomeSummary,
+  fetchHomeTasks,
+  type HomeIdeaShort,
+  type HomeNotification,
+  type HomeProjectShort,
+  type HomeSummaryCard,
+  type HomeTaskItem,
+} from '@/services/api/home';
+import { getMyProfile, type ScientificProfile } from '@/services/api/profile';
+import {
+  loadScientificProfileCatalogOptions,
+  nhanNhanHocHam,
+  nhanNhanHocVi,
+  type HocViHocHamSelectOption,
+} from '@/utils/profileCatalogOptions';
+import { resolvePublicAssetUrl } from '@/utils/publicAssetUrl';
+import {
+  BankOutlined,
+  BellOutlined,
+  BulbOutlined,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  ExclamationCircleOutlined,
+  ExperimentOutlined,
+  FileAddOutlined,
+  FileTextOutlined,
+  FireOutlined,
+  MailOutlined,
+  PlusOutlined,
+  ProjectOutlined,
+  ReadOutlined,
+  UserOutlined,
+  WarningOutlined,
+} from '@ant-design/icons';
 import type { ProColumns } from '@ant-design/pro-components';
+import { PageContainer, ProCard, ProTable } from '@ant-design/pro-components';
+import { history, useAccess, useModel } from '@umijs/max';
 import {
   Avatar,
   Badge,
@@ -15,7 +50,6 @@ import {
   Col,
   FloatButton,
   List,
-  Progress,
   Row,
   Skeleton,
   Space,
@@ -24,51 +58,7 @@ import {
   Tooltip,
   Typography,
 } from 'antd';
-import {
-  ArrowDownOutlined,
-  ArrowUpOutlined,
-  BellOutlined,
-  BulbOutlined,
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  ExclamationCircleOutlined,
-  FileAddOutlined,
-  FileTextOutlined,
-  FireOutlined,
-  PlusOutlined,
-  ProjectOutlined,
-  UploadOutlined,
-  UserOutlined,
-  WarningOutlined,
-} from '@ant-design/icons';
-import { useEffect, useState, useRef } from 'react';
-import { history, useModel } from '@umijs/max';
-import {
-  fetchHomeSummary,
-  fetchHomeTasks,
-  fetchHomeNotifications,
-  fetchHomeProjects,
-  fetchHomeIdeas,
-  type HomeSummaryCard,
-  type HomeTaskItem,
-  type HomeNotification,
-  type HomeProjectShort,
-  type HomeIdeaShort,
-} from '@/services/api/home';
-import { getMyProfile, type ScientificProfile } from '@/services/api/profile';
-import { resolvePublicAssetUrl } from '@/utils/publicAssetUrl';
-import {
-  loadScientificProfileCatalogOptions,
-  nhanNhanHocHam,
-  nhanNhanHocVi,
-  type HocViHocHamSelectOption,
-} from '@/utils/profileCatalogOptions';
-import {
-  BankOutlined,
-  ExperimentOutlined,
-  MailOutlined,
-  ReadOutlined,
-} from '@ant-design/icons';
+import { useEffect, useRef, useState } from 'react';
 import styles from './HomeForCNDT.less';
 
 const { Title, Text, Paragraph } = Typography;
@@ -101,12 +91,16 @@ const formatRelativeTime = (dateString: string) => {
 };
 
 // Kiểm tra deadline status
-const getDeadlineStatus = (dueDate?: string): 'overdue' | 'today' | 'normal' => {
+const getDeadlineStatus = (
+  dueDate?: string,
+): 'overdue' | 'today' | 'normal' => {
   if (!dueDate) return 'normal';
   const due = new Date(dueDate);
   due.setHours(23, 59, 59, 999);
   const now = new Date();
-  const diffDays = Math.floor((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  const diffDays = Math.floor(
+    (due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24),
+  );
 
   if (diffDays < 0) return 'overdue';
   if (diffDays === 0) return 'today';
@@ -116,9 +110,9 @@ const getDeadlineStatus = (dueDate?: string): 'overdue' | 'today' | 'normal' => 
 // Màu deadline theo spec 2.3
 const getDeadlineColor = (status: 'overdue' | 'today' | 'normal') => {
   const colors = {
-    overdue: '#ff4d4f',  // đỏ
-    today: '#faad14',     // vàng
-    normal: '#52c41a',    // xanh
+    overdue: '#ff4d4f', // đỏ
+    today: '#faad14', // vàng
+    normal: '#52c41a', // xanh
   };
   return colors[status];
 };
@@ -160,7 +154,10 @@ const useCountUp = (end: number, duration: number = 1200) => {
 
     const animate = (timestamp: number) => {
       if (!startTimeRef.current) startTimeRef.current = timestamp;
-      const progress = Math.min((timestamp - startTimeRef.current) / duration, 1);
+      const progress = Math.min(
+        (timestamp - startTimeRef.current) / duration,
+        1,
+      );
 
       // Easing function - ease out cubic
       const easeOut = 1 - Math.pow(1 - progress, 3);
@@ -228,30 +225,6 @@ const KPICard: React.FC<KPICardProps> = ({ card, loading, delay = 0 }) => {
             {animatedValue}
             {card.unit && <span className={styles.kpiUnit}>{card.unit}</span>}
           </div>
-          {card.trendPercent !== undefined && (
-            <div className={styles.kpiTrend}>
-              {card.trend === 'up' ? (
-                <ArrowUpOutlined className={styles.trendUp} />
-              ) : card.trend === 'down' ? (
-                <ArrowDownOutlined className={styles.trendDown} />
-              ) : null}
-              <Text
-                className={
-                  card.trend === 'up'
-                    ? styles.trendUp
-                    : card.trend === 'down'
-                    ? styles.trendDown
-                    : ''
-                }
-              >
-                {card.trend === 'up' ? '+' : ''}
-                {card.trendPercent}%
-              </Text>
-              <Text type="secondary" className={styles.trendText}>
-                so với kỳ trước
-              </Text>
-            </div>
-          )}
         </div>
       </div>
     </ProCard>
@@ -275,7 +248,11 @@ const TaskList: React.FC<TaskListProps> = ({ tasks, loading }) => {
       LOW: { color: 'blue', text: 'Low' },
     };
     const { color, text } = config[priority];
-    return <Tag color={color} className={styles.priorityTag}>{text}</Tag>;
+    return (
+      <Tag color={color} className={styles.priorityTag}>
+        {text}
+      </Tag>
+    );
   };
 
   if (loading) {
@@ -326,7 +303,10 @@ const TaskList: React.FC<TaskListProps> = ({ tasks, loading }) => {
               }
               title={
                 <div className={styles.taskTitle}>
-                  <Text ellipsis={{ tooltip: task.title }} className={styles.taskName}>
+                  <Text
+                    ellipsis={{ tooltip: task.title }}
+                    className={styles.taskName}
+                  >
                     {task.title}
                   </Text>
                   {getPriorityBadge(task.priority)}
@@ -365,12 +345,26 @@ const TaskList: React.FC<TaskListProps> = ({ tasks, loading }) => {
 // ============ NOTIFICATION LIST COMPONENT ============
 // Spec 2.4: Unread background #f6ffed, type icons, priority 🔥/⚠, relative time
 
+/** Thông báo cũ trỏ tới trang người nhận không mở được: đổi sang trang tương ứng của họ. */
+const linkThongBao = (link: string | undefined, xemDuocDsPhien: boolean) => {
+  if (link === '/projects/defenses' && !xemDuocDsPhien) {
+    return '/projects/defenses/my-tasks';
+  }
+  // Chi tiết ý tưởng không có trang riêng, tác giả xem ở danh sách của mình
+  if (link && /^\/ideas\/\d+$/.test(link)) return '/ideas/my';
+  return link;
+};
+
 interface NotificationListProps {
   notifications: HomeNotification[];
   loading?: boolean;
 }
 
-const NotificationList: React.FC<NotificationListProps> = ({ notifications, loading }) => {
+const NotificationList: React.FC<NotificationListProps> = ({
+  notifications,
+  loading,
+}) => {
+  const access = useAccess();
   const getNotificationStyle = (type?: HomeNotification['type']) => {
     const styles: Record<string, { icon: React.ReactNode; color: string }> = {
       INFO: { icon: <BellOutlined />, color: '#1890ff' },
@@ -398,10 +392,16 @@ const NotificationList: React.FC<NotificationListProps> = ({ notifications, load
 
         return (
           <List.Item
-            className={`${styles.notificationItem} ${!noti.read ? styles.unread : ''}`}
+            className={`${styles.notificationItem} ${
+              !noti.read ? styles.unread : ''
+            }`}
             actions={[
               noti.link && (
-                <Button type="link" href={noti.link} size="small">
+                <Button
+                  type="link"
+                  href={linkThongBao(noti.link, access.canViewOutlineDefenses)}
+                  size="small"
+                >
                   Xem
                 </Button>
               ),
@@ -449,9 +449,11 @@ const NotificationList: React.FC<NotificationListProps> = ({ notifications, load
 };
 
 // ============ QUICK ACTIONS COMPONENT ============
-// Spec 3.2: FloatButton.Group - Nộp ý tưởng, Tạo đề xuất, Upload minh chứng
+// Spec 3.2: FloatButton.Group - Nộp ý tưởng, Tạo đề xuất
 
 const QuickActions: React.FC = () => {
+  const access = useAccess();
+  if (!access.canViewMyIdeas && !access.canCreateProjectProposal) return null;
   return (
     <FloatButton.Group
       trigger="hover"
@@ -460,24 +462,22 @@ const QuickActions: React.FC = () => {
       icon={<PlusOutlined />}
       tooltip="Hành động nhanh"
     >
-      <Tooltip title="Nộp ý tưởng mới" placement="left">
-        <FloatButton
-          icon={<BulbOutlined />}
-          onClick={() => (window.location.href = '/ideas/new')}
-        />
-      </Tooltip>
-      <Tooltip title="Tạo đề xuất đề tài mới" placement="left">
-        <FloatButton
-          icon={<FileAddOutlined />}
-          onClick={() => (window.location.href = '/projects/proposals/new')}
-        />
-      </Tooltip>
-      <Tooltip title="Upload minh chứng nghiệm thu" placement="left">
-        <FloatButton
-          icon={<UploadOutlined />}
-          onClick={() => (window.location.href = '/projects/evidence')}
-        />
-      </Tooltip>
+      {access.canViewMyIdeas && (
+        <Tooltip title="Nộp ý tưởng mới" placement="left">
+          <FloatButton
+            icon={<BulbOutlined />}
+            onClick={() => (window.location.href = '/ideas/new')}
+          />
+        </Tooltip>
+      )}
+      {access.canCreateProjectProposal && (
+        <Tooltip title="Tạo đề xuất đề tài mới" placement="left">
+          <FloatButton
+            icon={<FileAddOutlined />}
+            onClick={() => (window.location.href = '/projects/register/form')}
+          />
+        </Tooltip>
+      )}
     </FloatButton.Group>
   );
 };
@@ -485,6 +485,7 @@ const QuickActions: React.FC = () => {
 // ============ MAIN COMPONENT ============
 
 const HomeForCNDT: React.FC = () => {
+  const access = useAccess();
   const { initialState } = useModel('@@initialState');
   const currentUser = initialState?.currentUser;
   const [summaryCards, setSummaryCards] = useState<HomeSummaryCard[]>([]);
@@ -493,26 +494,35 @@ const HomeForCNDT: React.FC = () => {
   const [projects, setProjects] = useState<HomeProjectShort[]>([]);
   const [ideas, setIdeas] = useState<HomeIdeaShort[]>([]);
   const [profile, setProfile] = useState<ScientificProfile | null>(null);
-  const [degreeOptions, setDegreeOptions] = useState<HocViHocHamSelectOption[]>([]);
-  const [academicTitleOptions, setAcademicTitleOptions] = useState<HocViHocHamSelectOption[]>(
+  const [degreeOptions, setDegreeOptions] = useState<HocViHocHamSelectOption[]>(
     [],
   );
+  const [academicTitleOptions, setAcademicTitleOptions] = useState<
+    HocViHocHamSelectOption[]
+  >([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadData = async () => {
       setLoading(true);
       try {
-        const [summaryRes, taskRes, notiRes, projectRes, ideaRes, profileRes, catalog] =
-          await Promise.all([
-            fetchHomeSummary(),
-            fetchHomeTasks(),
-            fetchHomeNotifications(),
-            fetchHomeProjects(),
-            fetchHomeIdeas(),
-            getMyProfile(),
-            loadScientificProfileCatalogOptions(),
-          ]);
+        const [
+          summaryRes,
+          taskRes,
+          notiRes,
+          projectRes,
+          ideaRes,
+          profileRes,
+          catalog,
+        ] = await Promise.all([
+          fetchHomeSummary(),
+          fetchHomeTasks(),
+          fetchHomeNotifications(),
+          fetchHomeProjects(),
+          fetchHomeIdeas(),
+          getMyProfile(),
+          loadScientificProfileCatalogOptions(),
+        ]);
 
         if (summaryRes.success) setSummaryCards(summaryRes.data || []);
         if (taskRes.success) setTasks(taskRes.data || []);
@@ -520,7 +530,11 @@ const HomeForCNDT: React.FC = () => {
         if (projectRes.success) setProjects(projectRes.data || []);
         if (ideaRes.success) setIdeas(ideaRes.data || []);
         const p = profileRes?.data ?? null;
-        setProfile(p && typeof p === 'object' && 'id' in p ? (p as ScientificProfile) : null);
+        setProfile(
+          p && typeof p === 'object' && 'id' in p
+            ? (p as ScientificProfile)
+            : null,
+        );
         setDegreeOptions(catalog.degreeOptions);
         setAcademicTitleOptions(catalog.academicTitleOptions);
       } catch (error) {
@@ -539,9 +553,7 @@ const HomeForCNDT: React.FC = () => {
   };
 
   const nhanHocVi = profile
-    ? profile.degreeLabel ||
-      nhanNhanHocVi(degreeOptions, profile.degree) ||
-      ''
+    ? profile.degreeLabel || nhanNhanHocVi(degreeOptions, profile.degree) || ''
     : '';
   const nhanHocHam = profile
     ? profile.academicTitleLabel ||
@@ -562,9 +574,12 @@ const HomeForCNDT: React.FC = () => {
       title: 'Mã đề tài',
       dataIndex: 'code',
       width: 120,
-      render: (_, record) => (
-        <a href={`/projects/${record.id}`}>{record.code}</a>
-      ),
+      render: (_, record) =>
+        access.canViewProjectRegister ? (
+          <a href={`/projects/register?id=${record.id}`}>{record.code}</a>
+        ) : (
+          record.code
+        ),
     },
     {
       title: 'Tên đề tài',
@@ -606,7 +621,9 @@ const HomeForCNDT: React.FC = () => {
           'Chờ nghiệm thu': 'warning',
           'Đã nghiệm thu': 'success',
         };
-        return <Tag color={colors[status as string] || 'default'}>{status}</Tag>;
+        return (
+          <Tag color={colors[status as string] || 'default'}>{status}</Tag>
+        );
       },
     },
     {
@@ -619,22 +636,6 @@ const HomeForCNDT: React.FC = () => {
         </Tag>
       ),
     },
-    {
-      title: 'Tiến độ',
-      dataIndex: 'progress',
-      width: 120,
-      sorter: (a, b) => (a.progress || 0) - (b.progress || 0),
-      render: (progress) =>
-        progress == null ? (
-          <Text type="secondary">—</Text>
-        ) : (
-          <Progress
-            percent={progress as number}
-            size="small"
-            status={(progress as number) === 100 ? 'success' : 'active'}
-          />
-        ),
-    },
   ];
 
   // Idea table columns - Spec 2.5
@@ -643,9 +644,12 @@ const HomeForCNDT: React.FC = () => {
       title: 'Tên ý tưởng',
       dataIndex: 'title',
       ellipsis: true,
-      render: (_, record) => (
-        <a href={`/ideas/${record.id}`}>{record.title}</a>
-      ),
+      render: (_, record) =>
+        access.canViewMyIdeas ? (
+          <a href="/ideas/my">{record.title}</a>
+        ) : (
+          record.title
+        ),
     },
     {
       title: 'Trạng thái',
@@ -665,7 +669,9 @@ const HomeForCNDT: React.FC = () => {
           'Đề xuất đặt hàng': 'processing',
           'Phê duyệt đặt hàng': 'success',
         };
-        return <Tag color={colors[status as string] || 'default'}>{status}</Tag>;
+        return (
+          <Tag color={colors[status as string] || 'default'}>{status}</Tag>
+        );
       },
     },
     {
@@ -717,22 +723,30 @@ const HomeForCNDT: React.FC = () => {
                     {hienThiHoacRong(profile?.fullName || currentUser?.name)}
                   </Title>
                   <Space size={[8, 8]} wrap>
-                    {nhanHocVi ? <Tag className={styles.roleTag}>{nhanHocVi}</Tag> : null}
-                    {hienHocHam ? <Tag className={styles.roleTag}>{nhanHocHam}</Tag> : null}
+                    {nhanHocVi ? (
+                      <Tag className={styles.roleTag}>{nhanHocVi}</Tag>
+                    ) : null}
+                    {hienHocHam ? (
+                      <Tag className={styles.roleTag}>{nhanHocHam}</Tag>
+                    ) : null}
                     {profile?.currentTitle ? (
-                      <Tag className={styles.roleTag}>{profile.currentTitle}</Tag>
+                      <Tag className={styles.roleTag}>
+                        {profile.currentTitle}
+                      </Tag>
                     ) : null}
                   </Space>
-                  <div className={styles.heroActions}>
-                    <Button
-                      type="default"
-                      ghost
-                      size="small"
-                      onClick={() => history.push('/profile/me')}
-                    >
-                      Xem hồ sơ khoa học
-                    </Button>
-                  </div>
+                  {access.canViewProfileSelf && (
+                    <div className={styles.heroActions}>
+                      <Button
+                        type="default"
+                        ghost
+                        size="small"
+                        onClick={() => history.push('/profile/me')}
+                      >
+                        Xem hồ sơ khoa học
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -755,7 +769,9 @@ const HomeForCNDT: React.FC = () => {
                   </div>
                   <div className={styles.overviewRow}>
                     <span className={styles.overviewLabel}>Học vị</span>
-                    <span className={styles.overviewValue}>{hienThiHoacRong(nhanHocVi)}</span>
+                    <span className={styles.overviewValue}>
+                      {hienThiHoacRong(nhanHocVi)}
+                    </span>
                   </div>
                   <div className={styles.overviewRow}>
                     <span className={styles.overviewLabel}>Học hàm</span>
@@ -786,7 +802,9 @@ const HomeForCNDT: React.FC = () => {
                     <BankOutlined /> Công tác
                   </div>
                   <div className={styles.overviewRow}>
-                    <span className={styles.overviewLabel}>Cơ quan công tác</span>
+                    <span className={styles.overviewLabel}>
+                      Cơ quan công tác
+                    </span>
                     <span className={styles.overviewValue}>
                       {hienThiHoacRong(profile?.organization)}
                     </span>
@@ -850,11 +868,6 @@ const HomeForCNDT: React.FC = () => {
               }
               bordered
               className={styles.listCard}
-              extra={
-                <Button type="link" href="/tasks">
-                  Xem tất cả
-                </Button>
-              }
             >
               <TaskList tasks={tasks} loading={loading} />
             </ProCard>
@@ -873,13 +886,11 @@ const HomeForCNDT: React.FC = () => {
               }
               bordered
               className={styles.listCard}
-              extra={
-                <Button type="link" href="/notifications">
-                  Xem tất cả
-                </Button>
-              }
             >
-              <NotificationList notifications={notifications} loading={loading} />
+              <NotificationList
+                notifications={notifications}
+                loading={loading}
+              />
             </ProCard>
           </Col>
         </Row>
@@ -927,7 +938,8 @@ const HomeForCNDT: React.FC = () => {
                       pageSize: 5,
                       showSizeChanger: true,
                       showQuickJumper: true,
-                      showTotal: (total, range) => `Đang xem ${range[0]}-${range[1]} trên tổng ${total} mục`,
+                      showTotal: (total, range) =>
+                        `Đang xem ${range[0]}-${range[1]} trên tổng ${total} mục`,
                     }}
                   />
                 ),
@@ -960,7 +972,8 @@ const HomeForCNDT: React.FC = () => {
                       pageSize: 5,
                       showSizeChanger: true,
                       showQuickJumper: true,
-                      showTotal: (total, range) => `Đang xem ${range[0]}-${range[1]} trên tổng ${total} mục`,
+                      showTotal: (total, range) =>
+                        `Đang xem ${range[0]}-${range[1]} trên tổng ${total} mục`,
                     }}
                   />
                 ),
@@ -977,4 +990,3 @@ const HomeForCNDT: React.FC = () => {
 };
 
 export default HomeForCNDT;
-

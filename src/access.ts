@@ -27,6 +27,7 @@ export interface AccessInitialState {
     avatar?: string;
     permissions?: string[];
     roles?: Array<{ code?: string }>;
+    coNhiemVuTheoDoi?: boolean;
   };
   permissions?: string[];
   loading?: boolean;
@@ -170,6 +171,14 @@ export default function access(initialState: AccessInitialState | undefined) {
     canVerifyProfile: has(PERM.profile.verify),
     canExportProfile: has(PERM.profile.export),
     canViewIdeaBank: has(PERM.idea.view),
+    /** Menu cha Ý tưởng: hiện khi mở được ít nhất một mục con (hội đồng chấm điểm không có idea.view) */
+    canViewIdeaMenu: hasAny([
+      PERM.idea.view,
+      PERM.idea.review,
+      PERM.idea.approve,
+      PERM.council.view,
+      PERM.council.score,
+    ]),
     canViewMyIdeas: canUsePersonalWorkspace && has(PERM.idea.create),
     canManageIdeaBank: has(PERM.idea.manage),
     /** Trang Sơ loại & đặt hàng: người sơ loại và người phê duyệt đặt hàng (BGH) */
@@ -206,8 +215,25 @@ export default function access(initialState: AccessInitialState | undefined) {
     /** Soạn / nộp thuyết minh chi tiết (US-04-01) */
     canWriteProjectOutline:
       canUsePersonalWorkspace && has(PERM.project.outline_manage),
-    /** Thành viên, hội đồng và chủ nhiệm mở danh sách nhiệm vụ của mình */
-    canViewMyOutlines: canUsePersonalWorkspace,
+    /**
+     * Khớp GET /api/project-outlines: có quyền đề tài / PKH, hoặc là thành viên,
+     * hội đồng của ít nhất một nhiệm vụ (app.tsx hỏi API lúc nạp user).
+     */
+    canViewMyOutlines:
+      canUsePersonalWorkspace &&
+      (!!currentUser?.coNhiemVuTheoDoi ||
+        hasAny([
+          PERM.project.outline_manage,
+          PERM.project.create,
+          PERM.project.submit,
+          PERM.project.update,
+          PERM.project.view,
+          PERM.project.review,
+          PERM.project.selection_manage,
+          PERM.project.blind_review_assign,
+          PERM.project.defense_manage,
+          PERM.project.outline_revision_extend,
+        ])),
     /** Link thuyết minh: người theo dõi xem được, API chặn nếu không có quyền */
     canOpenOutlineForm: !!currentUser,
     canUnitReviewProjectProposal: has(PERM.project.unit_review),

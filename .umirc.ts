@@ -153,7 +153,7 @@ export default defineConfig({
       path: '/ideas',
       name: 'Ý tưởng',
       icon: 'BulbOutlined',
-      access: 'canViewIdeaBank',
+      access: 'canViewIdeaMenu',
       routes: [
         {
           path: '/ideas/new',
