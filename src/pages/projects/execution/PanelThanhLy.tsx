@@ -41,6 +41,7 @@ import {
 import dayjs from 'dayjs';
 import { useEffect, useMemo, useState } from 'react';
 import { ChonTep } from './ChonTep';
+import { nhapLyDo } from './nhapLyDo';
 import type { VaiTro } from './types';
 
 const NHAN_TL: Record<string, { text: string; color: string; step: number }> = {
@@ -63,35 +64,6 @@ type TaiSanDong = {
 function bao(e: unknown) {
   const x = e as { data?: { message?: string }; message?: string };
   return x?.data?.message || x?.message || 'Thất bại';
-}
-
-function nhapLyDo(tieuDe: string): Promise<string | null> {
-  let text = '';
-  return new Promise((resolve) => {
-    Modal.confirm({
-      title: tieuDe,
-      content: (
-        <Input.TextArea
-          rows={3}
-          autoFocus
-          placeholder="Nhập lý do…"
-          onChange={(e) => {
-            text = e.target.value;
-          }}
-        />
-      ),
-      okText: 'Xác nhận',
-      cancelText: 'Hủy',
-      onOk: () => {
-        if (!text.trim()) {
-          message.warning('Cần nhập lý do');
-          return Promise.reject();
-        }
-        resolve(text.trim());
-      },
-      onCancel: () => resolve(null),
-    });
-  });
 }
 
 type Props = {

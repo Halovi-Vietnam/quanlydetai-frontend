@@ -47,6 +47,7 @@ import {
   Form,
   Input,
   Modal,
+  Radio,
   Row,
   Select,
   Space,
@@ -58,6 +59,7 @@ import {
 } from 'antd';
 import dayjs from 'dayjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { nhapLyDo } from './nhapLyDo';
 import type { VaiTro } from './types';
 
 const { Text, Title } = Typography;
@@ -268,9 +270,30 @@ export function TabMuaSam({
     });
   };
 
-  const lyDo = (nhan: string) => {
-    const reason = window.prompt(nhan) || '';
-    return reason.trim();
+  /** CSVC chọn cách mua rồi mới chuyển cung ứng */
+  const cungUng = (r: PhieuMua) => {
+    let method: 'MUA_TRUC_TIEP' | 'DAU_THAU' = 'MUA_TRUC_TIEP';
+    Modal.confirm({
+      title: 'Chọn hình thức mua sắm',
+      content: (
+        <Radio.Group
+          defaultValue={method}
+          options={[
+            { value: 'MUA_TRUC_TIEP', label: 'Mua trực tiếp' },
+            { value: 'DAU_THAU', label: 'Đấu thầu' },
+          ]}
+          onChange={(e) => {
+            method = e.target.value;
+          }}
+        />
+      ),
+      okText: 'Xác nhận',
+      cancelText: 'Hủy',
+      onOk: () =>
+        csvcMuaSam(r.id, { action: 'supply', method })
+          .then(tai)
+          .catch((e) => message.error(bao(e))),
+    });
   };
 
   const cotHang: ProColumns<DongHang>[] = [
@@ -461,8 +484,8 @@ export function TabMuaSam({
                       Chuyển CSVC
                     </a>
                     <a
-                      onClick={() => {
-                        const reason = lyDo('Lý do bổ sung');
+                      onClick={async () => {
+                        const reason = await nhapLyDo('Lý do bổ sung');
                         if (!reason) return;
                         pkhMuaSam(r.id, { action: 'return', reason })
                           .then(tai)
@@ -502,25 +525,10 @@ export function TabMuaSam({
                   )}
                 {vaiTro.canCsvc && r.status === 'MS_CHO_CSVC' && (
                   <>
+                    <a onClick={() => cungUng(r)}>Cung ứng</a>
                     <a
-                      onClick={() => {
-                        const method =
-                          window.prompt(
-                            'MUA_TRUC_TIEP hoặc DAU_THAU',
-                            'MUA_TRUC_TIEP',
-                          ) || '';
-                        if (method !== 'MUA_TRUC_TIEP' && method !== 'DAU_THAU')
-                          return;
-                        csvcMuaSam(r.id, { action: 'supply', method })
-                          .then(tai)
-                          .catch((e) => message.error(bao(e)));
-                      }}
-                    >
-                      Cung ứng
-                    </a>
-                    <a
-                      onClick={() => {
-                        const reason = lyDo('Lý do từ chối');
+                      onClick={async () => {
+                        const reason = await nhapLyDo('Lý do từ chối');
                         if (!reason) return;
                         csvcMuaSam(r.id, { action: 'reject', reason })
                           .then(tai)
