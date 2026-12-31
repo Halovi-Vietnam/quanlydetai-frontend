@@ -1,17 +1,17 @@
 import {
   HAN_FILE,
+  NHAN_VAI_TRO_HD,
+  NHAN_XEP_LOAI,
   ST_CHINH_SUA,
   ST_CHO_QUYET_TOAN,
   ST_KHONG_DAT,
-  NHAN_VAI_TRO_HD,
-  NHAN_XEP_LOAI,
 } from '@/constants/module56';
+import { BienBanDgckXem } from '@/pages/projects/nghiem-thu-thanh-ly/BienBanDgckXem';
 import {
   giaHanGiaiTrinh,
   hoSoCuoiKy,
   luuBienBan,
   luuGiaiTrinh,
-  luuPhieuCham,
   moLaiBienBanCuoiKy,
   quyetDinhKhongDat,
   taiBanGiaiTrinh,
@@ -46,7 +46,6 @@ import { ChonTep } from './ChonTep';
 import { PanelHoiDongDgck } from './PanelHoiDongDgck';
 import { PanelQuyetToan } from './PanelQuyetToan';
 import { PanelThanhLy } from './PanelThanhLy';
-import { BienBanDgckXem } from '@/pages/projects/nghiem-thu-thanh-ly/BienBanDgckXem';
 import type { VaiTro } from './types';
 
 const { Paragraph } = Typography;
@@ -91,95 +90,6 @@ type DongGiaiTrinh = {
 
 function bao(e: any) {
   return e?.data?.message || e?.message || 'Thất bại';
-}
-
-function PhieuCham({
-  outlineId,
-  ten,
-  onXong,
-}: {
-  outlineId: number;
-  ten: string[];
-  onXong: () => void;
-}) {
-  const [volumeComment, setVolume] = useState('');
-  const [qualityComment, setQuality] = useState('');
-  const [reportComment, setReport] = useState('');
-  const [generalComment, setGeneral] = useState('');
-  const [rows, setRows] = useState(
-    ten.map((name) => ({ name, actual: '', comment: '' })),
-  );
-  return (
-    <Space direction="vertical" style={{ width: '100%', marginBottom: 12 }}>
-      <Input.TextArea
-        rows={2}
-        placeholder="Nhận xét khối lượng"
-        value={volumeComment}
-        onChange={(e) => setVolume(e.target.value)}
-      />
-      <Input.TextArea
-        rows={2}
-        placeholder="Nhận xét chất lượng"
-        value={qualityComment}
-        onChange={(e) => setQuality(e.target.value)}
-      />
-      <Input.TextArea
-        rows={2}
-        placeholder="Nhận xét báo cáo"
-        value={reportComment}
-        onChange={(e) => setReport(e.target.value)}
-      />
-      <Input.TextArea
-        rows={4}
-        placeholder="Nhận xét chung (≥ 100 ký tự)"
-        value={generalComment}
-        onChange={(e) => setGeneral(e.target.value)}
-      />
-      {rows.map((r, i) => (
-        <Space key={r.name}>
-          <span>{r.name}</span>
-          <Input
-            placeholder="Thực tế"
-            value={r.actual}
-            onChange={(e) =>
-              setRows((s) =>
-                s.map((x, j) =>
-                  j === i ? { ...x, actual: e.target.value } : x,
-                ),
-              )
-            }
-          />
-          <Input
-            placeholder="Nhận xét"
-            value={r.comment}
-            onChange={(e) =>
-              setRows((s) =>
-                s.map((x, j) =>
-                  j === i ? { ...x, comment: e.target.value } : x,
-                ),
-              )
-            }
-          />
-        </Space>
-      ))}
-      <Button
-        type="primary"
-        onClick={() =>
-          luuPhieuCham(outlineId, {
-            volumeComment,
-            qualityComment,
-            reportComment,
-            generalComment,
-            productRows: rows,
-          })
-            .then(() => onXong())
-            .catch((e) => message.error(bao(e)))
-        }
-      >
-        Nộp phiếu chấm
-      </Button>
-    </Space>
-  );
 }
 
 function BienBan({
@@ -364,12 +274,12 @@ export function GiaiTrinh({
     stGt === 'CHO_THU_KY'
       ? 'Chờ Thư ký HĐ xác nhận'
       : stGt === 'CHO_CHU_TICH'
-        ? 'Chờ Chủ tịch HĐ xác nhận'
-        : stGt === 'TRA_LAI'
-          ? 'Trả lại — CNNV chỉnh sửa'
-          : stGt === 'XONG'
-            ? 'Đã xác nhận — chờ quyết toán'
-            : 'Đang soạn / chưa nộp';
+      ? 'Chờ Chủ tịch HĐ xác nhận'
+      : stGt === 'TRA_LAI'
+      ? 'Trả lại — CNNV chỉnh sửa'
+      : stGt === 'XONG'
+      ? 'Đã xác nhận — chờ quyết toán'
+      : 'Đang soạn / chưa nộp';
 
   const xacNhan = async (accept: boolean) => {
     let reason = '';
@@ -490,9 +400,7 @@ export function GiaiTrinh({
                 }
               />
             ) : (
-              <div style={{ whiteSpace: 'pre-wrap' }}>
-                {r.minhChung || '—'}
-              </div>
+              <div style={{ whiteSpace: 'pre-wrap' }}>{r.minhChung || '—'}</div>
             )}
             {coTheSua ? (
               <Space wrap size={6}>
@@ -517,9 +425,7 @@ export function GiaiTrinh({
                     type="link"
                     danger
                     size="small"
-                    onClick={() =>
-                      capNhatDong(r.id, { minhChungFile: null })
-                    }
+                    onClick={() => capNhatDong(r.id, { minhChungFile: null })}
                   >
                     Xóa file
                   </Button>
@@ -608,10 +514,10 @@ export function GiaiTrinh({
             stGt === 'XONG'
               ? 'success'
               : stGt === 'TRA_LAI'
-                ? 'error'
-                : stGt === 'CHO_THU_KY' || stGt === 'CHO_CHU_TICH'
-                  ? 'processing'
-                  : 'default'
+              ? 'error'
+              : stGt === 'CHO_THU_KY' || stGt === 'CHO_CHU_TICH'
+              ? 'processing'
+              : 'default'
           }
         >
           {nhanStGt}
@@ -660,9 +566,7 @@ export function GiaiTrinh({
         size="small"
         title="2. Nội dung tiếp thu, hoàn thiện"
         extra={
-          rows.length > 0 ? (
-            <Tag color="blue">{rows.length} ý kiến</Tag>
-          ) : null
+          rows.length > 0 ? <Tag color="blue">{rows.length} ý kiến</Tag> : null
         }
         style={{ borderRadius: 12 }}
         styles={{ body: { paddingTop: 8 } }}
@@ -732,9 +636,7 @@ export function GiaiTrinh({
                       icon={<DeleteOutlined />}
                       onClick={() => {
                         setRows((s) => s.filter((x) => x.id !== row.id));
-                        setEditableKeys((ks) =>
-                          ks.filter((k) => k !== row.id),
-                        );
+                        setEditableKeys((ks) => ks.filter((k) => k !== row.id));
                       }}
                     />,
                   ]
@@ -756,7 +658,9 @@ export function GiaiTrinh({
               <ChonTep
                 maxBytes={HAN_FILE.tomTat}
                 nhan={
-                  baoCaoTongKet ? 'Đổi báo cáo tổng kết' : 'Upload báo cáo tổng kết'
+                  baoCaoTongKet
+                    ? 'Đổi báo cáo tổng kết'
+                    : 'Upload báo cáo tổng kết'
                 }
                 onCo={setBaoCaoTongKet}
               />
@@ -801,7 +705,11 @@ export function GiaiTrinh({
           <Button loading={dangNop} onClick={() => void nop(false)}>
             Lưu nháp
           </Button>
-          <Button type="primary" loading={dangNop} onClick={() => void nop(true)}>
+          <Button
+            type="primary"
+            loading={dangNop}
+            onClick={() => void nop(true)}
+          >
             Nộp bản giải trình
           </Button>
         </Space>
@@ -869,11 +777,7 @@ export function GiaiTrinh({
       )}
 
       {stGt === 'CHO_THU_KY' && toiRole !== 'THU_KY' && (
-        <Alert
-          type="info"
-          showIcon
-          message="Đã nộp — chờ Thư ký HĐ xác nhận"
-        />
+        <Alert type="info" showIcon message="Đã nộp — chờ Thư ký HĐ xác nhận" />
       )}
       {stGt === 'CHO_CHU_TICH' && toiRole !== 'CHU_TICH' && (
         <Alert
@@ -941,8 +845,6 @@ export function TabCuoiKy({
   outlineId,
   vaiTro,
   sanPham,
-  // Giữ prop tương thích; không còn khóa nộp theo hạn 30 ngày.
-  ketThuc: _ketThuc,
   onXong,
   onDaMoLai,
   phan = 'all',
@@ -950,6 +852,7 @@ export function TabCuoiKy({
   outlineId: number;
   vaiTro: VaiTro;
   sanPham: string[];
+  /** Giữ prop tương thích; không còn khóa nộp theo hạn 30 ngày. */
   ketThuc?: string | null;
   onXong: (t: string) => void;
   onDaMoLai?: () => void;
@@ -1118,9 +1021,7 @@ export function TabCuoiKy({
                 />
               </Card>
             )}
-          {hs.minutesLocked && hs.minutes ? (
-            <BienBanDgckXem hs={hs} />
-          ) : null}
+          {hs.minutesLocked && hs.minutes ? <BienBanDgckXem hs={hs} /> : null}
           {ST_KHONG_DAT.includes(String(st)) && vaiTro.canManage && (
             <Card size="small">
               <Space direction="vertical" style={{ width: '100%' }}>
@@ -1238,8 +1139,4 @@ export function TabCuoiKy({
       )}
     </Space>
   );
-}
-
-function TextStrong({ children }: { children: React.ReactNode }) {
-  return <span style={{ fontWeight: 600 }}>{children}</span>;
 }

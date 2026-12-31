@@ -1,7 +1,15 @@
 /**
  * API Module 5–6: sổ mục chi, tạm ứng, mua sắm, tiến độ, điều chỉnh, đánh giá cuối kỳ.
  */
-import { API_BASE_URL, ApiResponse, del, get, getToken, post, put } from '../request';
+import {
+  API_BASE_URL,
+  ApiResponse,
+  del,
+  get,
+  getToken,
+  post,
+  put,
+} from '../request';
 
 export type TepModule56 = {
   fileName: string;
@@ -536,10 +544,13 @@ export function manDieuChinh(outlineId: number) {
 }
 
 export function timChuNhiemDieuChinh(outlineId: number, keyword: string) {
-  return get<ApiResponse<NguoiDieuChinh[]>>('/api/module56/adjustments/principals', {
-    outlineId,
-    keyword,
-  });
+  return get<ApiResponse<NguoiDieuChinh[]>>(
+    '/api/module56/adjustments/principals',
+    {
+      outlineId,
+      keyword,
+    },
+  );
 }
 
 export function luuDieuChinh(body: Record<string, unknown>) {

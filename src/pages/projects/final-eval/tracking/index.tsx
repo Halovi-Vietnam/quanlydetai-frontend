@@ -133,8 +133,8 @@ const TrackingListPage: React.FC = () => {
             <Paragraph
               style={{ color: 'rgba(255,255,255,0.88)', margin: '6px 0 0' }}
             >
-              Tổng hợp tiến độ nộp phiếu của hội đồng — đủ phiếu rồi mới tổ
-              chức họp.
+              Tổng hợp tiến độ nộp phiếu của hội đồng — đủ phiếu rồi mới tổ chức
+              họp.
             </Paragraph>
           </div>
         </Space>
@@ -367,12 +367,16 @@ const TrackingListPage: React.FC = () => {
                           key={m.userId}
                           style={{
                             backgroundColor:
-                              m.sheetStatus === 'DA_NOP' ? '#52c41a' : '#faad14',
+                              m.sheetStatus === 'DA_NOP'
+                                ? '#52c41a'
+                                : '#faad14',
                             verticalAlign: 'middle',
                           }}
-                          {...{ title: `${m.fullName} — ${
-                            m.sheetStatus === 'DA_NOP' ? 'Đã nộp' : 'Chưa nộp'
-                          }` }}
+                          {...{
+                            title: `${m.fullName} — ${
+                              m.sheetStatus === 'DA_NOP' ? 'Đã nộp' : 'Chưa nộp'
+                            }`,
+                          }}
                         >
                           {(m.fullName || '?').charAt(0).toUpperCase()}
                         </Avatar>
