@@ -388,7 +388,8 @@ const ProjectRegisterPage: React.FC = () => {
     ];
 
     if (canCreate && Number(record.ownerId) === currentUserId) {
-      if (record.status === 'DRAFT' || record.status === 'RETURNED') {
+      // Khớp isEditable của API; bản bổ sung gửi lại PKH từ trong form
+      if (['DRAFT', 'RETURNED', 'YEU_CAU_BS'].includes(record.status)) {
         actions.push(
           <a
             key="edit"
@@ -397,6 +398,8 @@ const ProjectRegisterPage: React.FC = () => {
             <EditOutlined /> Sửa
           </a>,
         );
+      }
+      if (record.status === 'DRAFT' || record.status === 'RETURNED') {
         actions.push(
           <a key="submit" onClick={() => handleSubmit(record)}>
             <SendOutlined /> Gửi Khoa
