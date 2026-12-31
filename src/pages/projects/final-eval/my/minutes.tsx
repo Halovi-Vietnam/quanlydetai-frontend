@@ -45,6 +45,14 @@ const MinutesFormPage: React.FC = () => {
     (initialState?.currentUser as { id?: number } | undefined)?.id || 0,
   );
   const [form] = Form.useForm();
+  const xepLoai = Form.useWatch('classification', form);
+  const soPhieu: Record<string, number> = {
+    DAT_YEU_CAU: Form.useWatch('voteDat', form) || 0,
+    CAN_BO_SUNG: Form.useWatch('voteBoSung', form) || 0,
+    KHONG_DAT: Form.useWatch('voteKhongDat', form) || 0,
+  };
+  const khacPhieu =
+    !!xepLoai && soPhieu[xepLoai] < Math.max(...Object.values(soPhieu));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [hs, setHs] = useState<HoSoCuoiKy | null>(null);
@@ -89,7 +97,9 @@ const MinutesFormPage: React.FC = () => {
           : members.map((x: any) => Number(x.userId)),
         qdCouncilNo: (m as any)?.qdCouncilNo || '',
         nhanXetChung: (m as any)?.nhanXetChung || m?.discussion || '',
-        clarifyContent: (m as any)?.clarifyContent || m?.quality || '',
+        clarifyContent: (m as any)?.clarifyContent ||
+          (m?.quality !== m?.discussion && m?.quality) ||
+          '',
         ownerExplanation: (m as any)?.ownerExplanation || '',
         voteDat,
         voteBoSung,
@@ -98,6 +108,7 @@ const MinutesFormPage: React.FC = () => {
         classification: data.classification || undefined,
         noiDungHoanThien: m?.recommendation || '',
         otherRecommendation: (m as any)?.otherRecommendation || '',
+        voteDiffReason: m?.voteDiffReason || '',
       });
     } catch (e) {
       message.error(layThongBaoLoi(e, 'Không tải được hồ sơ'));
@@ -141,6 +152,7 @@ const MinutesFormPage: React.FC = () => {
         noiDungHoanThien: v.noiDungHoanThien || '',
         recommendation: v.noiDungHoanThien || '',
         otherRecommendation: v.otherRecommendation || '',
+        voteDiffReason: v.voteDiffReason || '',
         productMarks: [],
       });
       message.success('Đã lưu biên bản BM-05.06');
@@ -353,6 +365,22 @@ const MinutesFormPage: React.FC = () => {
               ]}
             />
           </Form.Item>
+
+          {khacPhieu && (
+            <Form.Item
+              name="voteDiffReason"
+              label="Lý do kết luận khác kết quả phiếu"
+              extra="Kết luận đang chọn không trùng với kết quả phiếu của các thành viên."
+              rules={[
+                { required: true, whitespace: true, message: 'Nhập lý do' },
+              ]}
+            >
+              <TextArea
+                rows={3}
+                placeholder="Ví dụ: chuyên môn đạt nhưng hồ sơ còn thiếu thủ tục…"
+              />
+            </Form.Item>
+          )}
 
           <Form.Item
             name="noiDungHoanThien"

@@ -133,15 +133,16 @@ export function PanelThanhLy({ outlineId, hs, vaiTro, onTai }: Props) {
   }, [tl.surplusHandling, tl.recognitionFileUrl, hs.assets]);
 
   const tongHop = useMemo(() => {
-    const daCap = Number(hs.finance.advanced || 0);
-    const daChi = Number(hs.finance.spent || 0);
+    // Đã cấp lũy kế = tạm ứng + đã chi (BM-05.10 mục 3, QD-14)
+    const daCap =
+      Number(hs.finance.advanced || 0) + Number(hs.finance.spent || 0);
     const daQt = Number(hs.finance.settled || 0);
-    const tonDu = Number(tl.surplus || daCap + daChi - daQt);
-    return { daCap, daChi, daQt, tonDu };
+    const tonDu = Number(tl.surplus || daCap - daQt);
+    return { daCap, daQt, tonDu };
   }, [hs.finance, tl.surplus]);
 
   const xepLoai = hs.classification
-    ? NHAN_XEP_LOAI[hs.classification] || hs.classification
+    ? NHAN_XEP_LOAI[hs.classification as keyof typeof NHAN_XEP_LOAI] || hs.classification
     : '—';
 
   const sanPham = (hs.dossier?.products || [])

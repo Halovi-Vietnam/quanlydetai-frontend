@@ -762,24 +762,6 @@ export function TabHoSoDeNghiKQNV({
     });
   };
 
-  /** PKH: đủ → chuyển họp HĐ rồi mở popup thành lập */
-  const pkhThanhLapHoiDong = async () => {
-    setDangPkh(true);
-    try {
-      await duyetHoSoCuoiKy(outlineId, {
-        accept: true,
-        briefPagesOk: true,
-      });
-      setStTrienKhai('DGCK_HOP_HD');
-      onXong?.('Đã chuyển họp hội đồng');
-      onThanhLapHoiDong?.();
-    } catch (e) {
-      message.error(layThongBaoLoi(e, 'Duyệt hồ sơ thất bại'));
-    } finally {
-      setDangPkh(false);
-    }
-  };
-
   /** PKH: thiếu → trả bổ sung + thông báo CNNV */
   const pkhYeuCauBoSung = async () => {
     const note = lyDoBs.trim();
@@ -1522,7 +1504,7 @@ export function TabHoSoDeNghiKQNV({
                 type="primary"
                 icon={<TeamOutlined />}
                 loading={dangPkh}
-                onClick={() => void pkhThanhLapHoiDong()}
+                onClick={() => onThanhLapHoiDong?.()}
               >
                 Thành lập hội đồng đánh giá cuối kỳ
               </Button>

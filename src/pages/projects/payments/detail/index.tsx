@@ -114,10 +114,12 @@ const PaymentReviewPage: React.FC = () => {
     history.back();
   };
 
+  const loai = payment?.kind === 'THANH_TOAN' ? 'thanh toán' : 'tạm ứng';
+
   const dongYPkh = () => {
     if (!payment) return;
     Modal.confirm({
-      title: 'Đồng ý hồ sơ tạm ứng?',
+      title: `Đồng ý hồ sơ ${loai}?`,
       content:
         'Hồ sơ sẽ chuyển Phòng Tài chính. Phòng Tài chính sẽ nhận thông báo để kiểm tra.',
       okText: 'Đồng ý',
@@ -213,14 +215,14 @@ const PaymentReviewPage: React.FC = () => {
   };
 
   const alertMsg = (() => {
-    if (choPkh) return 'Hồ sơ tạm ứng chờ Phòng Khoa học thẩm định';
-    if (choTc) return 'Hồ sơ tạm ứng chờ Phòng Tài chính thanh toán';
+    if (choPkh) return `Hồ sơ ${loai} chờ Phòng Khoa học thẩm định`;
+    if (choTc) return `Hồ sơ ${loai} chờ Phòng Tài chính thanh toán`;
     return `Trạng thái: ${NHAN_YCKT[payment?.status || ''] || payment?.status || '—'}`;
   })();
 
   const alertDesc = (() => {
     if (choPkh)
-      return 'Đối chiếu nội dung tạm ứng với báo cáo tiến độ bên dưới trước khi Đồng ý hoặc Yêu cầu bổ sung.';
+      return `Đối chiếu nội dung ${loai} với báo cáo tiến độ bên dưới trước khi Đồng ý hoặc Yêu cầu bổ sung.`;
     if (choTc)
       return 'Kiểm tra hồ sơ và báo cáo tiến độ. Đồng ý thanh toán cần nhập số chứng từ và ngày; từ chối sẽ thông báo PKH và chủ nhiệm.';
     return undefined;
@@ -229,7 +231,7 @@ const PaymentReviewPage: React.FC = () => {
   return (
     <PageContainer
       loading={loading}
-      title="Duyệt hồ sơ tạm ứng"
+      title={`Duyệt hồ sơ ${loai}`}
       subTitle={outline ? `${outline.code} — ${outline.title}` : undefined}
       onBack={quayLai}
     >
@@ -249,7 +251,7 @@ const PaymentReviewPage: React.FC = () => {
             title={
               <Space>
                 <FileProtectOutlined style={{ color: '#1677ff' }} />
-                <span>Nội dung hồ sơ tạm ứng</span>
+                <span>Nội dung hồ sơ {loai}</span>
               </Space>
             }
           >
@@ -515,7 +517,7 @@ const PaymentReviewPage: React.FC = () => {
       )}
 
       <Modal
-        title="Yêu cầu bổ sung hồ sơ tạm ứng"
+        title={`Yêu cầu bổ sung hồ sơ ${loai}`}
         open={bsOpen}
         onCancel={() => setBsOpen(false)}
         okText="Gửi yêu cầu"

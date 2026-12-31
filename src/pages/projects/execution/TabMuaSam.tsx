@@ -102,6 +102,9 @@ export function TabMuaSam({
   const [editableKeys, setEditableKeys] = useState<React.Key[]>([]);
   const [tep, setTep] = useState<TepModule56[]>([]);
   const [saving, setSaving] = useState(false);
+  const [ghiSo, setGhiSo] = useState<PhieuMua | null>(null);
+  const [soChungTu, setSoChungTu] = useState('');
+  const [ngayChungTu, setNgayChungTu] = useState<dayjs.Dayjs | null>(null);
   const [form] = Form.useForm();
   const bangHangRef = useRef<EditableFormInstance<DongHang>>();
 
@@ -552,20 +555,9 @@ export function TabMuaSam({
                 {vaiTro.canTc && r.status === 'MS_CHO_TC' && (
                   <a
                     onClick={() => {
-                      const voucherNo = window.prompt('Số chứng từ') || '';
-                      const voucherDate =
-                        window.prompt(
-                          'Ngày YYYY-MM-DD',
-                          dayjs().format('YYYY-MM-DD'),
-                        ) || '';
-                      if (!voucherNo.trim()) return;
-                      tcMuaSam(r.id, {
-                        accept: true,
-                        voucherNo: voucherNo.trim(),
-                        voucherDate: voucherDate.trim(),
-                      })
-                        .then(tai)
-                        .catch((e) => message.error(bao(e)));
+                      setSoChungTu('');
+                      setNgayChungTu(dayjs());
+                      setGhiSo(r);
                     }}
                   >
                     Ghi sổ
@@ -576,6 +568,47 @@ export function TabMuaSam({
           },
         ]}
       />
+
+      <Modal
+        title="Ghi sổ mua sắm"
+        open={!!ghiSo}
+        okText="Ghi sổ"
+        cancelText="Hủy"
+        okButtonProps={{ disabled: !soChungTu.trim() || !ngayChungTu }}
+        onCancel={() => setGhiSo(null)}
+        onOk={() =>
+          tcMuaSam(ghiSo!.id, {
+            accept: true,
+            voucherNo: soChungTu.trim(),
+            voucherDate: ngayChungTu!.format('YYYY-MM-DD'),
+          })
+            .then(() => {
+              setGhiSo(null);
+              return tai();
+            })
+            .catch((e) => message.error(bao(e)))
+        }
+      >
+        <Form layout="vertical">
+          <Form.Item label="Số chứng từ" required>
+            <Input
+              value={soChungTu}
+              onChange={(e) => setSoChungTu(e.target.value)}
+              placeholder="Nhập số chứng từ…"
+              maxLength={100}
+            />
+          </Form.Item>
+          <Form.Item label="Ngày chứng từ" required>
+            <DatePicker
+              style={{ width: '100%' }}
+              format="DD/MM/YYYY"
+              value={ngayChungTu}
+              onChange={setNgayChungTu}
+              placeholder="dd/mm/yyyy"
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
 
       <Drawer
         title={

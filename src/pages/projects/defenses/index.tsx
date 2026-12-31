@@ -53,6 +53,7 @@ const DefensesPage: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [eligibleRows, setEligibleRows] = useState<ProjectOutline[]>([]);
   const [members, setMembers] = useState<DefenseMember[]>([]);
+  const [tuKhoa, setTuKhoa] = useState('');
   const [searchOpts, setSearchOpts] = useState<
     { value: string; label: string; raw: any }[]
   >([]);
@@ -395,8 +396,14 @@ const DefensesPage: React.FC = () => {
           <AutoComplete
             style={{ width: 320 }}
             options={searchOpts}
+            value={tuKhoa}
+            onChange={setTuKhoa}
             onSearch={(v) => void searchMembers(v)}
-            onSelect={(_, opt) => addMember((opt as any).raw, 'UY_VIEN')}
+            onSelect={(_, opt) => {
+              addMember((opt as any).raw, 'UY_VIEN');
+              setTuKhoa('');
+              setSearchOpts([]);
+            }}
             placeholder="Tìm họ tên hoặc email (vd: mười, pqmuoi@ued.udn.vn)"
           />
         </Space>

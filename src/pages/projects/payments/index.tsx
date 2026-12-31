@@ -153,7 +153,7 @@ const PaymentsInboxPage: React.FC = () => {
       width: 115,
       render: (v: string) => (
         <Tag color={v === 'TAM_UNG' ? 'cyan' : 'geekblue'}>
-          {NHAN_LOAI_CHI[v] || v}
+          {NHAN_LOAI_CHI[v as keyof typeof NHAN_LOAI_CHI] || v}
         </Tag>
       ),
     },

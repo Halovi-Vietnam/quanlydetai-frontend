@@ -35,6 +35,7 @@ import {
   Form,
   Input,
   Modal,
+  Radio,
   Row,
   Space,
   Table,
@@ -62,7 +63,7 @@ function canhBaoVuotHanMuc(res: unknown) {
   const vuot = list.some((x: any) => !!x?.overBudget);
   if (vuot) {
     message.warning(
-      'Lũy kế tạm ứng vượt hạn mức khoản chi (đã tính cả hồ sơ đang chờ duyệt).',
+      'Lũy kế tạm ứng, thanh toán vượt hạn mức khoản chi (đã tính cả hồ sơ đang chờ duyệt).',
     );
   }
 }
@@ -86,6 +87,8 @@ export function TabPhieuChi({
   const [loi, setLoi] = useState('');
   const [mo, setMo] = useState(false);
   const [dang, setDang] = useState<PhieuChi | null>(null);
+  const [loai, setLoai] = useState<PhieuChi['kind']>('TAM_UNG');
+  const nhanLoai = NHAN_LOAI_CHI[loai as 'TAM_UNG']?.toLowerCase();
   const [tep, setTep] = useState<TepModule56[]>([]);
   const [dongChi, setDongChi] = useState<DongKhoan[]>([]);
   const [editableKeys, setEditableKeys] = useState<React.Key[]>([]);
@@ -114,17 +117,15 @@ export function TabPhieuChi({
     [dongChi],
   );
 
-  // Tổng tiền các hồ sơ tạm ứng trên danh sách (bỏ phiếu từ chối)
-  const tongTienDanhSach = useMemo(
-    () =>
-      rows
-        .filter((r) => r.status !== 'YCKT_TU_CHOI')
-        .reduce((s, r) => s + Number(r.amount || 0), 0),
-    [rows],
-  );
+  // Tổng tiền từng loại trên danh sách (bỏ phiếu từ chối)
+  const tongTheoLoai = (kind: string) =>
+    rows
+      .filter((r) => r.kind === kind && r.status !== 'YCKT_TU_CHOI')
+      .reduce((s, r) => s + Number(r.amount || 0), 0);
 
   const moThem = () => {
     setDang(null);
+    setLoai('TAM_UNG');
     setTep([]);
     form.setFieldsValue({
       detail: '',
@@ -143,6 +144,7 @@ export function TabPhieuChi({
 
   const moSua = (row: PhieuChi) => {
     setDang(row);
+    setLoai(row.kind);
     setTep(row.attachments || []);
     form.setFieldsValue({
       detail: row.detail,
@@ -191,7 +193,7 @@ export function TabPhieuChi({
       const chung = {
         projectOutlineId: outlineId,
         submit,
-        kind: 'TAM_UNG' as const,
+        kind: loai as 'TAM_UNG' | 'THANH_TOAN',
         detail: v.detail,
         bankAccount: v.bankAccount,
         bankName: v.bankName,
@@ -221,7 +223,7 @@ export function TabPhieuChi({
         });
         canhBaoVuotHanMuc(r);
       }
-      onXong(submit ? 'Đã nộp hồ sơ tạm ứng' : 'Đã lưu nháp tạm ứng');
+      onXong(submit ? `Đã nộp hồ sơ ${nhanLoai}` : `Đã lưu nháp ${nhanLoai}`);
       setMo(false);
       await tai();
     } catch (e: any) {
@@ -236,7 +238,7 @@ export function TabPhieuChi({
   const xoaDong = (id: string) => {
     Modal.confirm({
       title: 'Xóa khoản chi?',
-      content: 'Dòng khoản chi này sẽ bị gỡ khỏi yêu cầu tạm ứng.',
+      content: 'Dòng khoản chi này sẽ bị gỡ khỏi yêu cầu.',
       okText: 'Xóa',
       okType: 'danger',
       cancelText: 'Hủy',
@@ -250,7 +252,7 @@ export function TabPhieuChi({
   // Xóa yêu cầu tạm ứng trên danh sách (nháp / cần bổ sung)
   const xoaPhieu = (row: PhieuChi) => {
     Modal.confirm({
-      title: 'Xóa yêu cầu tạm ứng?',
+      title: 'Xóa yêu cầu?',
       content: `Xóa khoản「${nhanMuc(row.lineCode)}」— ${formatVnd(row.amount)}? Thao tác không hoàn tác.`,
       okText: 'Xóa',
       okType: 'danger',
@@ -258,7 +260,7 @@ export function TabPhieuChi({
       onOk: async () => {
         try {
           await xoaPhieuChi(row.id);
-          onXong('Đã xóa yêu cầu tạm ứng');
+          onXong('Đã xóa yêu cầu');
           await tai();
         } catch (e: any) {
           message.error(bao(e));
@@ -279,7 +281,7 @@ export function TabPhieuChi({
       return;
     }
     Modal.confirm({
-      title: 'Nộp hồ sơ tạm ứng?',
+      title: `Nộp hồ sơ ${NHAN_LOAI_CHI[row.kind as 'TAM_UNG']?.toLowerCase()}?`,
       content:
         'Hồ sơ sẽ chuyển Phòng Khoa học thẩm định. Phòng Khoa học sẽ nhận thông báo.',
       okText: 'Nộp hồ sơ',
@@ -299,7 +301,7 @@ export function TabPhieuChi({
             amount: row.amount,
           });
           canhBaoVuotHanMuc(r);
-          onXong('Đã nộp hồ sơ tạm ứng');
+          onXong('Đã nộp hồ sơ');
           await tai();
         } catch (e: any) {
           message.error(bao(e));
@@ -428,7 +430,7 @@ export function TabPhieuChi({
           <div>
             <Space size={8} align="center">
               <WalletOutlined style={{ color: '#1677ff', fontSize: 16 }} />
-              <Text strong>Hồ sơ tạm ứng</Text>
+              <Text strong>Hồ sơ tạm ứng, thanh toán</Text>
             </Space>
             <div style={{ marginTop: 2, marginLeft: 24 }}>
               <Text type="secondary" style={{ fontSize: 13 }}>
@@ -443,7 +445,10 @@ export function TabPhieuChi({
                 }}
               >
                 <MoneyCollectOutlined style={{ marginRight: 4 }} />
-                {formatVnd(tongTienDanhSach)}
+                {formatVnd(tongTheoLoai('TAM_UNG'))}
+              </Text>
+              <Text type="secondary" style={{ fontSize: 13, marginLeft: 16 }}>
+                Tổng tiền thanh toán: {formatVnd(tongTheoLoai('THANH_TOAN'))}
               </Text>
             </div>
           </div>
@@ -452,7 +457,7 @@ export function TabPhieuChi({
             title={
               vaiTro.canCnnv
                 ? undefined
-                : 'Chỉ chủ nhiệm nhiệm vụ được tạo / nộp hồ sơ tạm ứng'
+                : 'Chỉ chủ nhiệm nhiệm vụ được tạo / nộp hồ sơ'
             }
           >
             <Button
@@ -462,7 +467,7 @@ export function TabPhieuChi({
               disabled={!vaiTro.canCnnv}
               onClick={moThem}
             >
-              Thêm yêu cầu tạm ứng
+              Thêm yêu cầu tạm ứng / thanh toán
             </Button>
           </Tooltip>
         </div>
@@ -473,7 +478,7 @@ export function TabPhieuChi({
         rowKey="id"
         dataSource={rows}
         scroll={{ x: 960 }}
-        locale={{ emptyText: 'Chưa có hồ sơ tạm ứng' }}
+        locale={{ emptyText: 'Chưa có hồ sơ tạm ứng, thanh toán' }}
         columns={[
           {
             title: 'Loại',
@@ -575,7 +580,7 @@ export function TabPhieuChi({
                           </a>
                         </>
                       ) : (
-                        <Tooltip title="Chỉ chủ nhiệm nhiệm vụ được nộp / sửa hồ sơ tạm ứng">
+                        <Tooltip title="Chỉ chủ nhiệm nhiệm vụ được nộp / sửa hồ sơ">
                           <Space>
                             <Button type="link" size="small" disabled>
                               Sửa
@@ -646,7 +651,7 @@ export function TabPhieuChi({
           <Space>
             <WalletOutlined style={{ color: '#1677ff' }} />
             <span>
-              {dang ? 'Sửa yêu cầu tạm ứng' : 'Thêm yêu cầu tạm ứng'}
+              {dang ? 'Sửa' : 'Thêm'} yêu cầu {nhanLoai}
             </span>
           </Space>
         }
@@ -674,7 +679,7 @@ export function TabPhieuChi({
             }}
           >
             <Text type="secondary">
-              Tổng tạm ứng:{' '}
+              Tổng {nhanLoai}:{' '}
               <Text strong type="success">
                 {formatVnd(tongTamUng)}
               </Text>
@@ -685,7 +690,7 @@ export function TabPhieuChi({
                 title={
                   vaiTro.canCnnv
                     ? undefined
-                    : 'Chỉ chủ nhiệm nhiệm vụ được lưu / nộp hồ sơ tạm ứng'
+                    : 'Chỉ chủ nhiệm nhiệm vụ được lưu / nộp hồ sơ'
                 }
               >
                 <Button
@@ -700,7 +705,7 @@ export function TabPhieuChi({
                 title={
                   vaiTro.canCnnv
                     ? undefined
-                    : 'Chỉ chủ nhiệm nhiệm vụ được nộp hồ sơ tạm ứng'
+                    : 'Chỉ chủ nhiệm nhiệm vụ được nộp hồ sơ'
                 }
               >
                 <Button
@@ -709,7 +714,7 @@ export function TabPhieuChi({
                   disabled={!vaiTro.canCnnv}
                   onClick={() => void luu(true)}
                 >
-                  Nộp hồ sơ tạm ứng
+                  Nộp hồ sơ {nhanLoai}
                 </Button>
               </Tooltip>
             </Space>
@@ -723,8 +728,19 @@ export function TabPhieuChi({
           message="Chọn một hoặc nhiều khoản chi từ danh mục 14 mục, nhập kinh phí từng dòng."
         />
 
+        <Form.Item label="Loại yêu cầu">
+          <Radio.Group
+            value={loai}
+            onChange={(e) => setLoai(e.target.value)}
+            options={Object.entries(NHAN_LOAI_CHI).map(([value, label]) => ({
+              value,
+              label,
+            }))}
+          />
+        </Form.Item>
+
         <Title level={5} style={{ marginTop: 0 }}>
-          1. Khoản chi tạm ứng
+          1. Khoản chi {nhanLoai}
         </Title>
         <EditableProTable<DongKhoan>
           rowKey="id"
@@ -771,7 +787,7 @@ export function TabPhieuChi({
         <Divider style={{ margin: '16px 0' }} />
 
         <Title level={5} style={{ marginTop: 0 }}>
-          2. Thông tin nhận tạm ứng
+          2. Thông tin nhận tiền
         </Title>
         <Form form={form} layout="vertical" requiredMark="optional">
           <Form.Item
@@ -781,7 +797,7 @@ export function TabPhieuChi({
           >
             <Input.TextArea
               rows={3}
-              placeholder="Mô tả rõ mục đích tạm ứng, giai đoạn thực hiện…"
+              placeholder="Mô tả rõ mục đích chi, giai đoạn thực hiện…"
               showCount
               maxLength={2000}
             />

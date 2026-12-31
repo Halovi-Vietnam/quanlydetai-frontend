@@ -289,7 +289,7 @@ const ProjectContractDetailPage: React.FC = () => {
               },
               {
                 key: 'tamung',
-                label: nhanTab(<WalletOutlined />, 'Hồ sơ tạm ứng'),
+                label: nhanTab(<WalletOutlined />, 'Tạm ứng & thanh toán'),
                 children: (
                   <TabKhoa
                     mo={daMoTrienKhai}

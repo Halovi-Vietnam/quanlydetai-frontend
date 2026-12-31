@@ -290,6 +290,7 @@ export type HoSoCuoiKy = {
     completeChecker?: string;
     nextAction?: string;
     otherRecommendation?: string;
+    voteDiffReason?: string;
   } | null;
   minutesLocked: boolean;
   minutesFileUrl: string | null;

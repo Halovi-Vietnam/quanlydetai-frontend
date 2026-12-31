@@ -370,9 +370,9 @@ const TrackingListPage: React.FC = () => {
                               m.sheetStatus === 'DA_NOP' ? '#52c41a' : '#faad14',
                             verticalAlign: 'middle',
                           }}
-                          title={`${m.fullName} — ${
+                          {...{ title: `${m.fullName} — ${
                             m.sheetStatus === 'DA_NOP' ? 'Đã nộp' : 'Chưa nộp'
-                          }`}
+                          }` }}
                         >
                           {(m.fullName || '?').charAt(0).toUpperCase()}
                         </Avatar>

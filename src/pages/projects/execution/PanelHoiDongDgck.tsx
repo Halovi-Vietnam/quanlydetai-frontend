@@ -659,7 +659,7 @@ export function PanelHoiDongDgck({
                       style={{ width: '100%' }}
                       placeholder="Tìm theo họ tên…"
                       options={nguoiOpts}
-                      value={undefined}
+                      value={undefined as number | undefined}
                       onSearch={(kw) => void timNguoi(kw)}
                       onChange={(userId, opt) => {
                         const label = (opt as { label?: string })?.label;

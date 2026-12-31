@@ -214,7 +214,9 @@ export function BienBanDgckXem({ hs }: Props) {
               2.2. Nội dung cần làm rõ, hoàn thiện (nếu có)
             </Paragraph>
             <Paragraph style={{ whiteSpace: 'pre-wrap', marginBottom: 12 }}>
-              {(m as any).clarifyContent || m.quality || '—'}
+              {(m as any).clarifyContent ||
+                (m.quality !== m.discussion && m.quality) ||
+                '—'}
             </Paragraph>
             <Paragraph strong style={{ marginBottom: 4 }}>
               2.3. Giải trình của Chủ nhiệm và ý kiến khác biệt (nếu có)
@@ -239,6 +241,8 @@ export function BienBanDgckXem({ hs }: Props) {
               <Text strong>Kết luận: </Text>
               {ketLuanText(hs.classification)}
             </div>
+            {m.voteDiffReason &&
+              dong('Lý do kết luận khác kết quả phiếu:', m.voteDiffReason)}
             {dong('Nội dung cần hoàn thiện (nếu có):', m.recommendation)}
             {dong(
               'Kiến nghị khác:',

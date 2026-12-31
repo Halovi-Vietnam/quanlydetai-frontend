@@ -67,15 +67,15 @@ function tachYKienTuBienBan(raw?: string | null): string[] {
 
 /**
  * Nguồn ý kiến giống màn xem biên bản mục 2.2:
- * clarifyContent || quality || recommendationLines || recommendation
+ * clarifyContent || quality || recommendationLines || recommendation.
+ * Khi 2.2 để trống, quality chỉ là bản sao của nhận xét chung (2.1) nên phải bỏ qua.
  */
 function layNoiDungYKienTuBienBan(m: HoSoCuoiKy['minutes']): string {
   if (!m) return '';
   const tuClarify = (m.clarifyContent || '').trim();
   if (tuClarify) return tuClarify;
   const tuQuality = (m.quality || '').trim();
-  // quality đôi khi = discussion khi 2.2 trống — vẫn dùng nếu có nhiều dòng
-  if (tuQuality) return tuQuality;
+  if (tuQuality && tuQuality !== (m.discussion || '').trim()) return tuQuality;
   const lines = (m as { recommendationLines?: string[] }).recommendationLines;
   if (Array.isArray(lines) && lines.length) return lines.join('\n');
   return (m.recommendation || '').trim();
@@ -199,6 +199,7 @@ function BienBan({
   const [volume, setVolume] = useState('');
   const [quality, setQuality] = useState('');
   const [recommendation, setRecommendation] = useState('');
+  const [voteDiffReason, setVoteDiffReason] = useState('');
   const [marks, setMarks] = useState<Record<string, boolean>>({});
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
@@ -225,6 +226,12 @@ function BienBan({
           label,
         }))}
         onChange={setClassification}
+      />
+      <Input.TextArea
+        rows={2}
+        placeholder="Lý do (bắt buộc khi kết luận khác kết quả phiếu)"
+        value={voteDiffReason}
+        onChange={(e) => setVoteDiffReason(e.target.value)}
       />
       <Input.TextArea
         rows={2}
@@ -271,6 +278,7 @@ function BienBan({
             volume,
             quality,
             recommendation,
+            voteDiffReason,
             productMarks: ten.map((name) => ({ name, met: !!marks[name] })),
           })
             .then(() => onXong())
@@ -348,6 +356,8 @@ export function GiaiTrinh({
   );
   const [dangNop, setDangNop] = useState(false);
   const [dangXacNhan, setDangXacNhan] = useState(false);
+  const [moGiaHan, setMoGiaHan] = useState(false);
+  const [hanMoi, setHanMoi] = useState<dayjs.Dayjs | null>(null);
 
   const stGt = hs.explanation.status;
   const nhanStGt =
@@ -663,7 +673,6 @@ export function GiaiTrinh({
           value={rows}
           onChange={(list) => {
             const next = [...(list || [])].map((r) => ({
-              minhChungFile: null as TepModule56 | null,
               ...r,
               minhChung: r.minhChung || '',
               minhChungFile:
@@ -884,16 +893,37 @@ export function GiaiTrinh({
       {vaiTro.canManage && (
         <Button
           onClick={() => {
-            const deadline = window.prompt('Hạn mới YYYY-MM-DD') || '';
-            if (!deadline.trim()) return;
-            giaHanGiaiTrinh(outlineId, deadline.trim())
-              .then(onXong)
-              .catch((e) => message.error(bao(e)));
+            setHanMoi(null);
+            setMoGiaHan(true);
           }}
         >
           Gia hạn giải trình
         </Button>
       )}
+      <Modal
+        title="Gia hạn giải trình"
+        open={moGiaHan}
+        okText="Gia hạn"
+        cancelText="Hủy"
+        okButtonProps={{ disabled: !hanMoi }}
+        onCancel={() => setMoGiaHan(false)}
+        onOk={() =>
+          giaHanGiaiTrinh(outlineId, hanMoi!.format('YYYY-MM-DD'))
+            .then(() => {
+              setMoGiaHan(false);
+              onXong();
+            })
+            .catch((e) => message.error(bao(e)))
+        }
+      >
+        <DatePicker
+          style={{ width: '100%' }}
+          format="DD/MM/YYYY"
+          placeholder="Hạn mới (dd/mm/yyyy)"
+          value={hanMoi}
+          onChange={setHanMoi}
+        />
+      </Modal>
     </Space>
   );
 }
