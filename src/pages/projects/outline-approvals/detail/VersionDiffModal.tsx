@@ -1,3 +1,4 @@
+import { OUTLINE_VERSION_TYPE_LABEL } from '@/services/api/projectOutlineApprovals';
 import {
   getOutlineRevisionDiff,
   type OutlineFieldDiff,
@@ -323,7 +324,9 @@ const VersionDiffModal: React.FC<VersionDiffModalProps> = ({
     () =>
       sortedVersions.map((v) => ({
         value: v.id,
-        label: `v${v.versionNo} · ${v.versionType}${
+        label: `v${v.versionNo} · ${
+          OUTLINE_VERSION_TYPE_LABEL[v.versionType] || v.versionType
+        }${
           v.uploadedAt
             ? ` (${dayjs(v.uploadedAt).format('DD/MM/YYYY HH:mm')})`
             : ''

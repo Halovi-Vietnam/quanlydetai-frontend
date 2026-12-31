@@ -6,6 +6,7 @@
 import { getCatalogByType, type CatalogOption } from '@/services/api/catalogs';
 import { getDepartmentCatalogOptions } from '@/services/api/departments';
 import { getFieldOptions } from '@/services/api/fields';
+import { PROJECT_LEVEL_MAP, type ProjectLevel } from '@/services/api/ideas';
 import { getProjectProcessTypeOptions } from '@/services/api/projectProcessTypes';
 
 export type SelectOption = { label: string; value: string };
@@ -19,18 +20,6 @@ const PROCESS_TYPE_COLORS: Record<string, string> = {
   'QT-III': 'orange',
   'QT-IV': 'magenta',
   'QT-V': 'cyan',
-};
-
-/** Fallback mã IDEA_LEVEL cũ (dữ liệu lịch sử). */
-const LEGACY_IDEA_LEVEL_COLORS: Record<string, string> = {
-  TRUONG_THUONG_NIEN: 'blue',
-  TRUONG_DAT_HANG: 'cyan',
-  DAI_HOC_DA_NANG: 'geekblue',
-  BO_GDDT: 'purple',
-  NHA_NUOC: 'magenta',
-  NAFOSTED: 'volcano',
-  TINH_THANH_PHO: 'orange',
-  DOANH_NGHIEP: 'gold',
 };
 
 const PROJECT_LEVEL_COLORS: Record<string, string> = {
@@ -129,18 +118,16 @@ export async function loadProjectLevelOptions(): Promise<{
   }
 }
 
-/** Nhãn cấp: ưu tiên meta từ danh mục, fallback mã + màu cố định. */
+/** Nhãn cấp: ưu tiên meta từ danh mục, rồi nhãn của mã cấp cũ, cuối cùng là mã + màu cố định. */
 export function labelLevel(
   code: string,
   meta?: Record<string, LevelMeta>,
 ): LevelMeta {
   if (meta?.[code]) return meta[code];
+  const capCu = PROJECT_LEVEL_MAP[code as ProjectLevel];
+  if (capCu) return capCu;
   return {
     text: code,
-    color:
-      PROCESS_TYPE_COLORS[code] ||
-      LEGACY_IDEA_LEVEL_COLORS[code] ||
-      PROJECT_LEVEL_COLORS[code] ||
-      'blue',
+    color: PROCESS_TYPE_COLORS[code] || PROJECT_LEVEL_COLORS[code] || 'blue',
   };
 }

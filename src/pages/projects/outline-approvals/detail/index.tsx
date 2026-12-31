@@ -6,6 +6,7 @@ import {
   bghRejectOutline,
   getOutlineApprovalDossier,
   hcPublishOutlineDecision,
+  OUTLINE_VERSION_TYPE_LABEL,
   type OutlineApprovalDossier,
 } from '@/services/api/projectOutlineApprovals';
 import { COUNCIL_CONCLUSION_OPTIONS } from '@/services/api/projectOutlineDefenses';
@@ -34,6 +35,7 @@ import {
   Form,
   Input,
   InputNumber,
+  message,
   Modal,
   Row,
   Space,
@@ -41,7 +43,6 @@ import {
   Table,
   Tag,
   Typography,
-  message,
 } from 'antd';
 import dayjs from 'dayjs';
 import { useCallback, useEffect, useState } from 'react';
@@ -390,7 +391,9 @@ const OutlineApprovalDetailPage: React.FC = () => {
                       >
                         <Space wrap>
                           <Tag>
-                            v{v.versionNo} · {v.versionType}
+                            v{v.versionNo} ·{' '}
+                            {OUTLINE_VERSION_TYPE_LABEL[v.versionType] ||
+                              v.versionType}
                           </Tag>
                           {v.outlineFileUrl && (
                             <a
