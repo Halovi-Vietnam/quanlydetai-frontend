@@ -65,6 +65,7 @@ import {
 import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChonTep } from './ChonTep';
+import { nhapLyDo } from './nhapLyDo';
 import type { VaiTro } from './types';
 
 const { Text } = Typography;
@@ -1189,10 +1190,9 @@ export function TabDieuChinh({
                   <Button
                     danger
                     loading={acting}
-                    onClick={() => {
-                      const note = window.prompt('Lý do từ chối') || '';
-                      if (!note.trim()) return;
-                      void tuChoiBgh(note.trim());
+                    onClick={async () => {
+                      const note = await nhapLyDo('Lý do từ chối');
+                      if (note) void tuChoiBgh(note);
                     }}
                   >
                     Từ chối

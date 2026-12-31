@@ -10,6 +10,7 @@ import {
   NHAN_MS,
   nhanMuc,
 } from '@/constants/module56';
+import { uploadFileDon } from '@/services/api/fileUpload';
 import {
   csvcMuaSam,
   dsMuaSam,
@@ -22,7 +23,6 @@ import {
   type TepModule56,
 } from '@/services/api/module56';
 import { formatVnd, vndInputNumberProps } from '@/utils/format';
-import { uploadFileDon } from '@/services/api/fileUpload';
 import {
   CalendarOutlined,
   DeleteOutlined,
@@ -47,6 +47,7 @@ import {
   Form,
   Input,
   Modal,
+  Radio,
   Row,
   Select,
   Space,
@@ -58,6 +59,7 @@ import {
 } from 'antd';
 import dayjs from 'dayjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { nhapLyDo } from './nhapLyDo';
 import type { VaiTro } from './types';
 
 const { Text, Title } = Typography;
@@ -164,8 +166,7 @@ export function TabMuaSam({
     const tuBang = bangHangRef.current?.getRowsData?.() as
       | DongHang[]
       | undefined;
-    const nguon =
-      Array.isArray(tuBang) && tuBang.length > 0 ? tuBang : items;
+    const nguon = Array.isArray(tuBang) && tuBang.length > 0 ? tuBang : items;
     return nguon.map((d) => {
       const qty = Number(d.qty || 0);
       const unitPrice = Number(d.unitPrice ?? 0);
@@ -269,9 +270,30 @@ export function TabMuaSam({
     });
   };
 
-  const lyDo = (nhan: string) => {
-    const reason = window.prompt(nhan) || '';
-    return reason.trim();
+  /** CSVC chọn cách mua rồi mới chuyển cung ứng */
+  const cungUng = (r: PhieuMua) => {
+    let method: 'MUA_TRUC_TIEP' | 'DAU_THAU' = 'MUA_TRUC_TIEP';
+    Modal.confirm({
+      title: 'Chọn hình thức mua sắm',
+      content: (
+        <Radio.Group
+          defaultValue={method}
+          options={[
+            { value: 'MUA_TRUC_TIEP', label: 'Mua trực tiếp' },
+            { value: 'DAU_THAU', label: 'Đấu thầu' },
+          ]}
+          onChange={(e) => {
+            method = e.target.value;
+          }}
+        />
+      ),
+      okText: 'Xác nhận',
+      cancelText: 'Hủy',
+      onOk: () =>
+        csvcMuaSam(r.id, { action: 'supply', method })
+          .then(tai)
+          .catch((e) => message.error(bao(e))),
+    });
   };
 
   const cotHang: ProColumns<DongHang>[] = [
@@ -378,8 +400,8 @@ export function TabMuaSam({
               <Text strong>Đề nghị mua sắm</Text>
               <div>
                 <Text type="secondary" style={{ fontSize: 12 }}>
-                  Lập danh mục hàng hóa, đính kèm báo giá — nộp để PKH nhận thông
-                  báo.
+                  Lập danh mục hàng hóa, đính kèm báo giá — nộp để PKH nhận
+                  thông báo.
                 </Text>
               </div>
             </div>
@@ -462,8 +484,8 @@ export function TabMuaSam({
                       Chuyển CSVC
                     </a>
                     <a
-                      onClick={() => {
-                        const reason = lyDo('Lý do bổ sung');
+                      onClick={async () => {
+                        const reason = await nhapLyDo('Lý do bổ sung');
                         if (!reason) return;
                         pkhMuaSam(r.id, { action: 'return', reason })
                           .then(tai)
@@ -503,25 +525,10 @@ export function TabMuaSam({
                   )}
                 {vaiTro.canCsvc && r.status === 'MS_CHO_CSVC' && (
                   <>
+                    <a onClick={() => cungUng(r)}>Cung ứng</a>
                     <a
-                      onClick={() => {
-                        const method =
-                          window.prompt(
-                            'MUA_TRUC_TIEP hoặc DAU_THAU',
-                            'MUA_TRUC_TIEP',
-                          ) || '';
-                        if (method !== 'MUA_TRUC_TIEP' && method !== 'DAU_THAU')
-                          return;
-                        csvcMuaSam(r.id, { action: 'supply', method })
-                          .then(tai)
-                          .catch((e) => message.error(bao(e)));
-                      }}
-                    >
-                      Cung ứng
-                    </a>
-                    <a
-                      onClick={() => {
-                        const reason = lyDo('Lý do từ chối');
+                      onClick={async () => {
+                        const reason = await nhapLyDo('Lý do từ chối');
                         if (!reason) return;
                         csvcMuaSam(r.id, { action: 'reject', reason })
                           .then(tai)
@@ -618,12 +625,10 @@ export function TabMuaSam({
               {chiXem
                 ? 'Chi tiết yêu cầu mua sắm'
                 : dang
-                  ? 'Sửa đề nghị mua sắm'
-                  : 'Đề nghị mua sắm'}
+                ? 'Sửa đề nghị mua sắm'
+                : 'Đề nghị mua sắm'}
             </span>
-            {dang ? (
-              <Tag>{NHAN_MS[dang.status] || dang.status}</Tag>
-            ) : null}
+            {dang ? <Tag>{NHAN_MS[dang.status] || dang.status}</Tag> : null}
           </Space>
         }
         placement="right"

@@ -43,6 +43,7 @@ import dayjs from 'dayjs';
 import { useEffect, useMemo, useState } from 'react';
 import { ChonTep } from './ChonTep';
 import { hoiMoLaiBienBan } from './hoiMoLaiBienBan';
+import { nhapLyDo } from './nhapLyDo';
 import { PanelHoiDongDgck } from './PanelHoiDongDgck';
 import { PanelQuyetToan } from './PanelQuyetToan';
 import { PanelThanhLy } from './PanelThanhLy';
@@ -282,29 +283,33 @@ export function GiaiTrinh({
       : 'Đang soạn / chưa nộp';
 
   const xacNhan = async (accept: boolean) => {
-    let reason = '';
+    let reason: string | null = null;
     if (!accept) {
-      reason =
-        window.prompt(
-          'Nhập lý do trả lại để CNNV chỉnh sửa thêm (bắt buộc):',
-        ) || '';
-      if (!reason.trim()) {
-        message.warning('Cần nhập lý do trả lại');
-        return;
-      }
-    } else {
-      const ok = window.confirm(
-        toiRole === 'CHU_TICH'
-          ? 'Xác nhận đồng ý bản giải trình và báo cáo tổng kết? Hệ thống chuyển sang chờ quyết toán và thông báo Phòng KH&HTQT.'
-          : 'Xác nhận bản giải trình đạt yêu cầu? Chuyển sang Chủ tịch HĐ.',
+      reason = await nhapLyDo(
+        'Nhập lý do trả lại để CNNV chỉnh sửa thêm (bắt buộc):',
       );
+      if (!reason) return;
+    } else {
+      const ok = await new Promise<boolean>((resolve) => {
+        Modal.confirm({
+          title: 'Xác nhận bản giải trình',
+          content:
+            toiRole === 'CHU_TICH'
+              ? 'Xác nhận đồng ý bản giải trình và báo cáo tổng kết? Hệ thống chuyển sang chờ quyết toán và thông báo Phòng KH&HTQT.'
+              : 'Xác nhận bản giải trình đạt yêu cầu? Chuyển sang Chủ tịch HĐ.',
+          okText: 'Xác nhận',
+          cancelText: 'Hủy',
+          onOk: () => resolve(true),
+          onCancel: () => resolve(false),
+        });
+      });
       if (!ok) return;
     }
     setDangXacNhan(true);
     try {
       await xacNhanGiaiTrinh(outlineId, {
         accept,
-        reason: reason.trim() || undefined,
+        reason: reason || undefined,
       });
       message.success(
         accept

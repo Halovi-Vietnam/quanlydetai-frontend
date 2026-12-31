@@ -41,6 +41,7 @@ import {
 import dayjs from 'dayjs';
 import { useEffect, useMemo, useState } from 'react';
 import { ChonTep } from './ChonTep';
+import { nhapLyDo } from './nhapLyDo';
 import type { VaiTro } from './types';
 
 const NHAN_TL: Record<string, { text: string; color: string; step: number }> = {
@@ -65,35 +66,6 @@ function bao(e: unknown) {
   return x?.data?.message || x?.message || 'Thất bại';
 }
 
-function nhapLyDo(tieuDe: string): Promise<string | null> {
-  let text = '';
-  return new Promise((resolve) => {
-    Modal.confirm({
-      title: tieuDe,
-      content: (
-        <Input.TextArea
-          rows={3}
-          autoFocus
-          placeholder="Nhập lý do…"
-          onChange={(e) => {
-            text = e.target.value;
-          }}
-        />
-      ),
-      okText: 'Xác nhận',
-      cancelText: 'Hủy',
-      onOk: () => {
-        if (!text.trim()) {
-          message.warning('Cần nhập lý do');
-          return Promise.reject();
-        }
-        resolve(text.trim());
-      },
-      onCancel: () => resolve(null),
-    });
-  });
-}
-
 type Props = {
   outlineId: number;
   hs: HoSoCuoiKy;
@@ -104,7 +76,9 @@ type Props = {
 export function PanelThanhLy({ outlineId, hs, vaiTro, onTai }: Props) {
   const tl = hs.liquidation;
   const st = tl.status;
-  const nhan = st ? NHAN_TL[st] || { text: st, color: 'default', step: 0 } : null;
+  const nhan = st
+    ? NHAN_TL[st] || { text: st, color: 'default', step: 0 }
+    : null;
   const coTheSua =
     vaiTro.canManage && (!st || st === 'TL_DRAFT' || st === 'TL_TRA_LAI');
 
@@ -142,7 +116,8 @@ export function PanelThanhLy({ outlineId, hs, vaiTro, onTai }: Props) {
   }, [hs.finance, tl.surplus]);
 
   const xepLoai = hs.classification
-    ? NHAN_XEP_LOAI[hs.classification as keyof typeof NHAN_XEP_LOAI] || hs.classification
+    ? NHAN_XEP_LOAI[hs.classification as keyof typeof NHAN_XEP_LOAI] ||
+      hs.classification
     : '—';
 
   const sanPham = (hs.dossier?.products || [])
@@ -380,7 +355,11 @@ export function PanelThanhLy({ outlineId, hs, vaiTro, onTai }: Props) {
         />
       ) : null}
 
-      <Card size="small" style={{ borderRadius: 12 }} styles={{ body: { paddingBottom: 8 } }}>
+      <Card
+        size="small"
+        style={{ borderRadius: 12 }}
+        styles={{ body: { paddingBottom: 8 } }}
+      >
         <Steps
           size="small"
           current={stepHien}
@@ -675,7 +654,11 @@ export function PanelThanhLy({ outlineId, hs, vaiTro, onTai }: Props) {
       )}
 
       {vaiTro.canBgh && st === 'TL_CHO_BGH' && (
-        <Card size="small" title="BGH — ký biên bản" style={{ borderRadius: 12 }}>
+        <Card
+          size="small"
+          title="BGH — ký biên bản"
+          style={{ borderRadius: 12 }}
+        >
           <Space wrap>
             <Button
               type="primary"
@@ -685,10 +668,18 @@ export function PanelThanhLy({ outlineId, hs, vaiTro, onTai }: Props) {
             >
               Ký biên bản
             </Button>
-            <Button danger loading={dangLuu} onClick={() => void bghXuLy(false)}>
+            <Button
+              danger
+              loading={dangLuu}
+              onClick={() => void bghXuLy(false)}
+            >
               Trả lại
             </Button>
-            <Button icon={<EyeOutlined />} onClick={xemTruoc} disabled={!tl.fileUrl}>
+            <Button
+              icon={<EyeOutlined />}
+              onClick={xemTruoc}
+              disabled={!tl.fileUrl}
+            >
               Xem trước
             </Button>
           </Space>
@@ -702,14 +693,14 @@ export function PanelThanhLy({ outlineId, hs, vaiTro, onTai }: Props) {
           style={{ borderRadius: 12 }}
         >
           <Space wrap>
-            <Button
-              type="primary"
-              loading={dangLuu}
-              onClick={phatHanh}
-            >
+            <Button type="primary" loading={dangLuu} onClick={phatHanh}>
               Phát hành BM
             </Button>
-            <Button icon={<EyeOutlined />} onClick={xemTruoc} disabled={!tl.fileUrl}>
+            <Button
+              icon={<EyeOutlined />}
+              onClick={xemTruoc}
+              disabled={!tl.fileUrl}
+            >
               Xem trước
             </Button>
           </Space>
@@ -731,7 +722,11 @@ export function PanelThanhLy({ outlineId, hs, vaiTro, onTai }: Props) {
             >
               Xác nhận hoàn thành
             </Button>
-            <Button icon={<EyeOutlined />} onClick={xemTruoc} disabled={!tl.fileUrl}>
+            <Button
+              icon={<EyeOutlined />}
+              onClick={xemTruoc}
+              disabled={!tl.fileUrl}
+            >
               Xem biên bản
             </Button>
           </Space>
@@ -746,13 +741,22 @@ export function PanelThanhLy({ outlineId, hs, vaiTro, onTai }: Props) {
           description={
             <Space wrap>
               {tl.publishedAt
-                ? `Phát hành: ${dayjs(tl.publishedAt).format('DD/MM/YYYY HH:mm')}`
+                ? `Phát hành: ${dayjs(tl.publishedAt).format(
+                    'DD/MM/YYYY HH:mm',
+                  )}`
                 : null}
               {tl.cnnvSignedAt
-                ? ` · CNNV xác nhận: ${dayjs(tl.cnnvSignedAt).format('DD/MM/YYYY HH:mm')}`
+                ? ` · CNNV xác nhận: ${dayjs(tl.cnnvSignedAt).format(
+                    'DD/MM/YYYY HH:mm',
+                  )}`
                 : null}
               {tl.fileUrl ? (
-                <Button type="link" size="small" icon={<EyeOutlined />} onClick={xemTruoc}>
+                <Button
+                  type="link"
+                  size="small"
+                  icon={<EyeOutlined />}
+                  onClick={xemTruoc}
+                >
                   Xem BM
                 </Button>
               ) : null}

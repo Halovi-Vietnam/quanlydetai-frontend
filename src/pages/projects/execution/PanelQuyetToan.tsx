@@ -25,7 +25,6 @@ import {
   Card,
   Col,
   DatePicker,
-  Input,
   InputNumber,
   Modal,
   Row,
@@ -37,6 +36,7 @@ import {
 import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChonTep } from './ChonTep';
+import { nhapLyDo } from './nhapLyDo';
 import type { VaiTro } from './types';
 
 const NHAN_QT: Record<string, { text: string; color: string }> = {
@@ -50,35 +50,6 @@ const NHAN_QT: Record<string, { text: string; color: string }> = {
 function bao(e: unknown) {
   const x = e as { data?: { message?: string }; message?: string };
   return x?.data?.message || x?.message || 'Thất bại';
-}
-
-function nhapLyDo(tieuDe: string): Promise<string | null> {
-  let text = '';
-  return new Promise((resolve) => {
-    Modal.confirm({
-      title: tieuDe,
-      content: (
-        <Input.TextArea
-          rows={3}
-          autoFocus
-          placeholder="Nhập lý do…"
-          onChange={(e) => {
-            text = e.target.value;
-          }}
-        />
-      ),
-      okText: 'Xác nhận',
-      cancelText: 'Hủy',
-      onOk: () => {
-        if (!text.trim()) {
-          message.warning('Cần nhập lý do');
-          return Promise.reject();
-        }
-        resolve(text.trim());
-      },
-      onCancel: () => resolve(null),
-    });
-  });
 }
 
 type Props = {
@@ -105,8 +76,7 @@ export function PanelQuyetToan({ outlineId, hs, vaiTro, onTai }: Props) {
     const ct: Record<string, TepModule56[]> = {};
     MUC_CHI.forEach((m) => {
       const daKhai = hs.settlement.lines.find((l) => l.code === m.code);
-      const spent =
-        hs.finance.lines.find((l) => l.code === m.code)?.spent || 0;
+      const spent = hs.finance.lines.find((l) => l.code === m.code)?.spent || 0;
       map[m.code] = daKhai ? Number(daKhai.declaredAmount || 0) : spent;
       ct[m.code] = daKhai?.evidenceFiles?.length
         ? [...daKhai.evidenceFiles]
@@ -121,24 +91,25 @@ export function PanelQuyetToan({ outlineId, hs, vaiTro, onTai }: Props) {
   const tongHop = useMemo(() => {
     const lines = hs.finance.lines || [];
     const theoHd = lines.reduce((s, l) => s + Number(l.planned || 0), 0);
-    const daGiaiNgan = lines.reduce((s, l) => s + Number(l.advanced || 0), 0);
-    const daChi = lines.reduce((s, l) => s + Number(l.spent || 0), 0);
-    const tongKhai = MUC_CHI.reduce(
-      (s, m) => s + Number(khai[m.code] || 0),
+    // Đã cấp lũy kế = tạm ứng + đã chi, như trang thanh lý (QD-14)
+    const daCap = lines.reduce(
+      (s, l) => s + Number(l.advanced || 0) + Number(l.spent || 0),
       0,
     );
+    const daChi = lines.reduce((s, l) => s + Number(l.spent || 0), 0);
+    const tongKhai = MUC_CHI.reduce((s, m) => s + Number(khai[m.code] || 0), 0);
     return {
       theoHd,
-      daGiaiNgan,
+      daCap,
       daChi,
-      tonDu: theoHd - daGiaiNgan,
+      // Số khai là số KH-TC ghi sổ khi chốt quyết toán
+      tonDu: daCap - tongKhai,
       tongKhai,
     };
   }, [hs.finance.lines, khai]);
 
   const coChenh = MUC_CHI.some((m) => {
-    const spent =
-      hs.finance.lines.find((l) => l.code === m.code)?.spent || 0;
+    const spent = hs.finance.lines.find((l) => l.code === m.code)?.spent || 0;
     return Number(khai[m.code] || 0) !== spent;
   });
 
@@ -181,8 +152,7 @@ export function PanelQuyetToan({ outlineId, hs, vaiTro, onTai }: Props) {
         return;
       }
       const thieu = MUC_CHI.filter(
-        (m) =>
-          Number(khai[m.code] || 0) > 0 && !(chungTu[m.code] || []).length,
+        (m) => Number(khai[m.code] || 0) > 0 && !(chungTu[m.code] || []).length,
       );
       if (thieu.length) {
         message.warning(
@@ -331,8 +301,8 @@ export function PanelQuyetToan({ outlineId, hs, vaiTro, onTai }: Props) {
       bg: '#e6f4ff',
     },
     {
-      label: 'Đã giải ngân',
-      value: tongHop.daGiaiNgan,
+      label: 'KP đã cấp',
+      value: tongHop.daCap,
       color: '#d46b08',
       bg: '#fff7e6',
     },
@@ -581,9 +551,7 @@ export function PanelQuyetToan({ outlineId, hs, vaiTro, onTai }: Props) {
                   ) : !r.files.length ? (
                     <Tag>Chưa có</Tag>
                   ) : null}
-                  {coTheSua &&
-                  r.khai > 0 &&
-                  !r.files.length ? (
+                  {coTheSua && r.khai > 0 && !r.files.length ? (
                     <Tag color="warning" style={{ margin: 0 }}>
                       Cần chứng từ
                     </Tag>
@@ -670,11 +638,7 @@ export function PanelQuyetToan({ outlineId, hs, vaiTro, onTai }: Props) {
             >
               Xác nhận quyết toán
             </Button>
-            <Button
-              danger
-              loading={dangLuu}
-              onClick={() => void tcXuLy(false)}
-            >
+            <Button danger loading={dangLuu} onClick={() => void tcXuLy(false)}>
               Từ chối / yêu cầu bổ sung
             </Button>
           </Space>
