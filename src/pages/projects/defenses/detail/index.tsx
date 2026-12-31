@@ -94,10 +94,7 @@ const DefenseDetailPage: React.FC = () => {
 
   const st = session?.status;
   const canPkh = access.canManageOutlineDefense;
-  const canBgh =
-    access.canApproveProjectProposal ||
-    access.canApproveSelectionSession ||
-    access.canApproveOutlineBudget;
+  const canBgh = access.canApproveOutlineRevisionBgh;
   const canTchc = access.canPublishContract;
 
   const handleSubmitBgh = () => {

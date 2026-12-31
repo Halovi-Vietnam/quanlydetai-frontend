@@ -229,7 +229,6 @@ export default function access(initialState: AccessInitialState | undefined) {
       PERM.project.review,
       PERM.project.selection_manage,
       PERM.project.outline_approve,
-      PERM.project.approve,
       PERM.project.contract_publish,
     ]),
     /** PKH gia hạn chỉnh sửa TM sau thẩm định */
@@ -239,16 +238,13 @@ export default function access(initialState: AccessInitialState | undefined) {
       has(PERM.project.review) ||
       has(PERM.project.selection_manage),
     /** BGH phê duyệt thuyết minh cuối */
-    canApproveOutlineRevisionBgh:
-      has(PERM.project.outline_approve) || has(PERM.project.approve),
+    canApproveOutlineRevisionBgh: has(PERM.project.outline_approve),
     /**
      * Menu / trang «TM nhiệm vụ chờ phê duyệt».
      * Chỉ BGH + Phòng Khoa học. Không cấp cho TC-HC (project.contract_publish).
      */
     canViewOutlineApprovals:
       has(PERM.project.outline_approve) ||
-      has(PERM.project.approve) ||
-      has(PERM.project.selection_approve) ||
       has(PERM.project.review) ||
       has(PERM.project.selection_manage) ||
       has(PERM.project.defense_manage),
@@ -329,9 +325,6 @@ export default function access(initialState: AccessInitialState | undefined) {
     canBghDuyetDeXuat: laBghDuyetDeXuat,
     canApproveProjectProposal:
       has(PERM.project.approve) || has(PERM.project.selection_approve),
-    /** BGH / phê duyệt phiên — còn dùng ở thẩm định thuyết minh */
-    canApproveSelectionSession:
-      has(PERM.project.selection_approve) || has(PERM.project.approve),
     canExtendProposalAdjustment:
       has(PERM.project.adjustment_extend) ||
       has(PERM.project.review) ||
