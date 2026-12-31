@@ -43,8 +43,10 @@ import { EditableProTable } from '@ant-design/pro-components';
 import {
   Alert,
   Button,
+  Form,
   Input,
   List,
+  message,
   Modal,
   Select,
   Space,
@@ -144,6 +146,8 @@ interface AuthorsEditorProps {
   addRowLabel?: string;
   /** Trần số dòng. Hết chỗ thì ẩn nút thêm. */
   maxRows?: number;
+  /** Chặn `validateFields` của Form cha khi còn dòng chưa bấm Lưu/Hủy. Chỉ bật khi component nằm trong Form. */
+  chanLuuKhiDangSua?: boolean;
 }
 
 type AuthorEditableRow = Omit<PublicationAuthor, 'id'> & { id: React.Key };
@@ -157,6 +161,7 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
   hideRoleColumns = false,
   addRowLabel,
   maxRows,
+  chanLuuKhiDangSua = false,
 }) => {
   const nhanDong = hideRoleColumns ? 'thành viên' : 'tác giả';
   const nhanThemDong =
@@ -206,6 +211,12 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
             : 'MEMBER',
       }));
     }
+    // Danh sách bị thay (mở bài khác): bỏ trạng thái sửa của dòng không còn, nếu không form bị chặn vì dòng vô hình.
+    const idCu = new Set(dataSourceRef.current.map((r) => String(r.id)));
+    const idMoi = new Set(mapped.map((r) => String(r.id)));
+    setEditableRowKeys((keys) =>
+      keys.filter((k) => !idCu.has(String(k)) || idMoi.has(String(k))),
+    );
     setDataSource(mapped);
   }, [value, hideRoleColumns]);
 
@@ -285,6 +296,20 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
       !dataSource.some((a) => rowMatchesOwner(a, ownerProfileId))
     ) {
       errors.push('Phải có ít nhất một tác giả là bạn (hồ sơ đang đăng nhập)');
+    }
+
+    // Hồ sơ chưa có giới tính: API vẫn nhận, giờ tạm tính không có hệ số nữ và tự đúng lại khi hồ sơ được bổ sung.
+    const hoSoThieuGioiTinh = dataSource.filter(
+      (a) => !laTacGiaNhapTay(a) && !a.gender,
+    );
+    if (!hideRoleColumns && hoSoThieuGioiTinh.length > 0) {
+      warnings.push(
+        `Hồ sơ của ${hoSoThieuGioiTinh
+          .map((a) => a.fullName)
+          .join(
+            ', ',
+          )} chưa có giới tính. Vẫn lưu được, nhưng giờ NCKH chưa tính hệ số nữ × 1,2 cho đến khi hồ sơ được bổ sung giới tính.`,
+      );
     }
 
     const udnNoProfile = dataSource.filter(
@@ -371,6 +396,8 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
       );
       if (byProf) return byProf;
     }
+    // Dòng mới có id riêng: so theo STT sẽ lấy nhầm dòng cũ cùng STT và làm mất người vừa thêm.
+    if (row.id != null) return undefined;
     return prevDs.find((p) => p.authorOrder === row.authorOrder);
   }
 
@@ -470,6 +497,20 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
     dataSourceRef.current = normalized;
     setDataSource(normalized);
     if (onChange) onChange(bangSangTacGiaApi(normalized));
+  };
+
+  /** ProTable nuốt lỗi khi bấm Lưu ở dòng, nên tự kiểm lại để nói rõ lý do. */
+  const baoLyDoKhongLuuDuoc = async (rowKey: React.Key) => {
+    try {
+      await editableFormRef.current?.validateFields([String(rowKey)], {
+        recursive: true,
+      });
+    } catch (e: any) {
+      const lyDo = (e?.errorFields ?? []).flatMap((f: any) => f.errors);
+      if (lyDo.length > 0) {
+        message.error(`Chưa lưu được dòng ${nhanDong}: ${lyDo.join('; ')}`);
+      }
+    }
   };
 
   const openPicker = (record: AuthorEditableRow) => {
@@ -725,7 +766,7 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
       width: 56,
       editable: (_, record) => choPhepSuaThongTin(record),
       formItemProps: {
-        rules: [{ required: true, message: 'Bắt buộc' }],
+        rules: [{ required: true, message: 'Chưa nhập STT' }],
       },
       render: (_, record) => <Text>{record.authorOrder}</Text>,
     },
@@ -742,7 +783,7 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
         return choPhepSuaThongTin(live) && laTacGiaNhapTay(live);
       },
       formItemProps: {
-        rules: [{ required: true, message: 'Bắt buộc' }],
+        rules: [{ required: true, message: 'Chưa nhập họ tên' }],
       },
       fieldProps: {
         placeholder: hideRoleColumns
@@ -868,10 +909,15 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
           : [
               {
                 validator: async (_, value) => {
-                  const row = entity as AuthorEditableRow | undefined;
+                  const dong = entity as AuthorEditableRow | undefined;
+                  // Dòng mới chưa lưu thì entity không có hồ sơ vừa chọn, phải đọc từ khoaSauChonRef.
+                  const row =
+                    khoaSauChonRef.current.get(String(dong?.id)) ?? dong;
                   if (!row || !laTacGiaNhapTay(row)) return;
                   if (value) return;
-                  throw new Error('Bắt buộc với tác giả nhập tay');
+                  throw new Error(
+                    'Chưa chọn giới tính (bắt buộc với tác giả nhập tay)',
+                  );
                 },
               },
             ],
@@ -1170,8 +1216,14 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
           onChange: setEditableRowKeys,
           saveText: 'Lưu',
           cancelText: 'Hủy',
-          actionRender: (_row, _config, defaultDom) => [
-            defaultDom.save,
+          actionRender: (row, _config, defaultDom) => [
+            // Bắt ở pha capture vì nút Lưu của ProTable chặn sự kiện nổi lên.
+            <span
+              key="save"
+              onClickCapture={() => void baoLyDoKhongLuuDuoc(row.id)}
+            >
+              {defaultDom.save}
+            </span>,
             defaultDom.cancel,
           ],
           onSave: async (rowKey, row) => {
@@ -1202,6 +1254,24 @@ const AuthorsEditor: React.FC<AuthorsEditorProps> = ({
         bordered
         size="small"
       />
+      {chanLuuKhiDangSua && (
+        <Form.Item
+          name="dongTacGiaDangSua"
+          noStyle
+          rules={[
+            {
+              validator: async () => {
+                if (editableKeys.length === 0) return;
+                const loi = `Còn ${editableKeys.length} dòng ${nhanDong} chưa lưu. Bấm "Lưu" hoặc "Hủy" ở dòng đó rồi lưu lại.`;
+                message.error(loi);
+                throw new Error(loi);
+              },
+            },
+          ]}
+        >
+          <input type="hidden" />
+        </Form.Item>
+      )}
       {maxRows != null ? (
         <div style={{ marginTop: 8, color: '#8c8c8c', fontSize: 13 }}>
           {dataSource.length}/{maxRows} {nhanDong}. Hết chỗ thì không thêm được

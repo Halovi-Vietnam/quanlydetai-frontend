@@ -422,6 +422,7 @@ const AdminPublicationFormFields: React.FC<AdminPublicationFormFieldsProps> = ({
         value={authors}
         onChange={onAuthorsChange}
         showContribution={show('contributionRate')}
+        chanLuuKhiDangSua
       />
     </Form>
   );

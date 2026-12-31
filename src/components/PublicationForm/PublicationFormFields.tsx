@@ -401,6 +401,7 @@ const PublicationFormFields: React.FC<PublicationFormFieldsProps> = ({
         onChange={onAuthorsChange}
         ownerProfileId={isAdminKeKhai ? undefined : ownerProfileId}
         showContribution={show('contributionRate')}
+        chanLuuKhiDangSua
       />
     </Form>
   );
